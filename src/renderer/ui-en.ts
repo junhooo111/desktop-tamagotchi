@@ -30,7 +30,7 @@ export const UI_EN: Record<string, string> = {
   '새 공지가 있으면 펫이 알려 주기': 'Let the pet tell me about new news',
   '친구 펫': 'Friend pet',
   '친구 창에서 고른 친구의 펫을 내 펫 옆에 보여 주기': 'Show the pet of the friend I picked next to my pet',
-  '끄면 친구 펫이 사라지고 동행 보너스도 멈춰요. 친구 동의는 필요 없고, 친구 펫의 종류와 레벨만 읽어 와요.': 'Turning it off hides the friend pet and stops the companion bonus. No consent is needed from the friend; only the pet species and level are read.',
+  '끄면 친구 펫이 사라지고 동행 보너스도 멈춰요. 친구 동의는 필요 없고, 친구 펫의 종류·레벨·꾸민 모습만 읽어 와요.': 'Turning it off hides the friend pet and stops the companion bonus. No consent is needed from the friend; only the pet species, level and look are read.',
   '이 저장소의 공지 파일(news.json)을 1시간마다 읽어 옵니다. 읽기만 하고 내 정보는 보내지 않아요.': "Reads this repository's news file (news.json) every hour. It only reads and sends none of your information.",
   '접근성 · 스크린 리더(화면을 소리로 듣는 사람)': 'Accessibility · Screen readers (people who listen to the screen)',
   '접근성 · 키보드·손(키보드만 쓰는 사람, 손이 불편한 사람)': 'Accessibility · Keyboard & hands (keyboard-only users, limited hand use)',

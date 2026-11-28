@@ -112,8 +112,12 @@ input:focus-visible {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
+}
+.actions button {
+  white-space: nowrap;
 }
 footer {
   margin-top: 10px;

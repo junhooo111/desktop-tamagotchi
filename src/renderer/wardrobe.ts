@@ -7,7 +7,7 @@ import type { Lang } from '../shared/i18n.js';
 import { startUiLocalization } from './dom-i18n.js';
 import type { DisplayStage } from '../shared/pet.js';
 import { spriteSet, type Accessory, type Effect, type Neck, type Prop, type SpeciesId, type Variant } from '../shared/species.js';
-import { drawProp, paintProp, propSize } from './prop-draw.js';
+import { drawPropHalf, paintProp, propSize } from './prop-draw.js';
 import type { WardrobeEntry, WardrobePatch, WardrobeView } from '../shared/wardrobe.js';
 import { cosmeticItem } from '../shared/cosmetics.js';
 
@@ -60,10 +60,10 @@ function paint(canvas: HTMLCanvasElement, outfit: Outfit): void {
       ctx.fillRect(x * scale, y * scale, scale, scale);
     });
   });
-  // 소품은 펫 오른쪽 아래에 겹쳐 그린다
+  // 소품은 펫 오른쪽 아래 구석에 절반 크기로 겹쳐 그린다(펫을 가리지 않게)
   if (outfit.prop && outfit.prop !== 'none') {
     const { w, h } = propSize(outfit.prop);
-    drawProp(ctx, outfit.prop, canvas.width - (w + 1) * scale, canvas.height - (h + 1) * scale, scale);
+    drawPropHalf(ctx, outfit.prop, canvas.width - (Math.ceil(w / 2) + 1) * scale, canvas.height - (Math.ceil(h / 2) + 1) * scale, scale);
   }
 }
 

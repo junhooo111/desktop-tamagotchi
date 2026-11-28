@@ -209,7 +209,7 @@ Each friend has a **friendship Lv** (1 to 10) with a level badge (its color chan
 
 ### 🐾 Taking a friend's pet along
 
-Press **`🐾 Take along`** on a friend's card and their featured pet follows your pet at **half size** (one friend at a time). No consent is needed from the friend; only the species and level (look) are read.
+Press **`🐾 Take along`** on a friend's card and their featured pet follows your pet at **half size** (one friend at a time). No consent is needed from the friend; only the species, level and look (props included) are read.
 
 - While together, **once an hour** (up to 6 a day): +6 XP for your pet, +6 XP for the friend's pet (collected when they open the app) and +3 friendship. The server decides the amounts and the count.
 - The pet hides while yours climbs a wall or hangs from the mouse.
