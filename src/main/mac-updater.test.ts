@@ -33,13 +33,13 @@ describe('parseManifest', () => {
   it('새 이름(Dotchi-…)과 옛 이름(Desktop-Tamagotchi-…)을 모두 받아들이고, 섞인 이름은 버린다', () => {
     const m = parseManifest(
       manifest('0.9.0', [
-        file('arm64', '0.9.0', { name: 'Dotchi-0.9.0-mac-arm64.zip' }),
+        file('arm64', '0.9.0', { name: 'Dotchi-Pet-0.9.0-mac-arm64.zip' }),
         file('x64', '0.9.0', { name: 'Desktop-Tamagotchi-0.9.0-mac-x64.zip' }),
         file('x64', '0.9.0', { name: 'Dotchi-0.8.0-mac-x64.zip' }), // 버전이 다르다
         file('x64', '0.9.0', { name: 'Other-0.9.0-mac-x64.zip' }), // 모르는 이름
       ]),
     )!;
-    expect(m.files.map((f) => f.name)).toEqual(['Dotchi-0.9.0-mac-arm64.zip', 'Desktop-Tamagotchi-0.9.0-mac-x64.zip']);
+    expect(m.files.map((f) => f.name)).toEqual(['Dotchi-Pet-0.9.0-mac-arm64.zip', 'Desktop-Tamagotchi-0.9.0-mac-x64.zip']);
   });
 
   it('해시는 대문자여도 소문자로 맞춘다', () => {
@@ -114,7 +114,7 @@ function setup(over: Partial<MacUpdaterDeps> = {}, current = '0.8.1', arch: 'x64
 
 describe('MacAutoUpdater 앱 번들 이름', () => {
   it('압축 안에 Dotchi.app 이 있으면 그것을, 없으면 옛 이름 Desktop Tamagotchi.app 을 쓴다', async () => {
-    const onlyNew = setup({ exists: vi.fn((p: string) => p.endsWith('/Dotchi.app')) });
+    const onlyNew = setup({ exists: vi.fn((p: string) => p.endsWith('/Dotchi Pet.app')) });
     await onlyNew.updater.checkForUpdates();
     expect(onlyNew.events.at(-1)).toEqual(['update-downloaded', '0.9.0']);
     const onlyOld = setup({ exists: vi.fn((p: string) => p.endsWith('/Desktop Tamagotchi.app')) });
@@ -200,7 +200,7 @@ describe('MacAutoUpdater 설치', () => {
     updater.quitAndInstall();
     const script = vi.mocked(deps.writeScript).mock.calls[0]![0];
     expect(script).toContain('PID=99');
-    expect(script).toContain("NEW='/tmp/u/extracted/Dotchi.app'"); // 새 이름을 먼저 찾는다(둘 다 있으면)
+    expect(script).toContain("NEW='/tmp/u/extracted/Dotchi Pet.app'"); // 새 이름을 먼저 찾는다(둘 다 있으면)
     expect(script).toContain('open "$APP"');
     expect(deps.spawnScript).toHaveBeenCalledWith('/tmp/u.sh');
     expect(deps.quit).toHaveBeenCalledTimes(1);

@@ -33,6 +33,6 @@ npx vercel deploy --prod --yes     # 저장소 루트에서
 ```
 
 - 해시 라우팅(`#/...`)이라 따로 리다이렉트 설정이 필요 없다.
-- 자동 배포(푸시할 때마다)를 원하면 Vercel 대시보드에서 이 프로젝트에 GitHub 저장소를 연결한다(`vercel git connect`; Vercel 의 GitHub 앱 설치 승인이 필요하다).
+- **자동 배포**: GitHub 저장소 `junhooo111/dotchi-pet` 이 Vercel 프로젝트에 연결돼 있다(`vercel git connect`). `main` 에 푸시하면 production(`dotchi-pet.vercel.app`)에 자동으로 배포되고, 다른 브랜치·PR 은 미리보기 주소로 배포된다. `vercel.json` 의 `ignoreCommand` 가 `web/`·`src/shared`·배포 설정이 바뀐 푸시만 빌드한다(앱만 바뀐 푸시는 건너뛴다).
 - 사용자 지정 도메인은 Vercel 대시보드 → Domains 에서 붙인다.
 - **로그인을 쓰려면** Supabase Authentication → URL Configuration 의 **Redirect URLs** 에 `https://dotchi-pet.vercel.app/**` 를 추가해야 한다(Site URL 은 그대로 둬도 된다).

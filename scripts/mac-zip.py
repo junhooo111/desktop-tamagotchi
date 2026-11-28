@@ -35,8 +35,8 @@ for info in zin.infolist():
     data = zin.read(info)
     if name == OLD + '/Contents/Info.plist':
         plist = plistlib.loads(data)
-        plist['CFBundleName'] = 'Dotchi'
-        plist['CFBundleDisplayName'] = 'Dotchi'
+        plist['CFBundleName'] = 'Dotchi Pet'
+        plist['CFBundleDisplayName'] = 'Dotchi Pet'
         plist['CFBundleExecutable'] = EXE
         plist['CFBundleIdentifier'] = BUNDLE_ID
         plist['CFBundleShortVersionString'] = version

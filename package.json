@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "com.desktop-tamagotchi.app",
-    "productName": "Dotchi",
+    "productName": "Dotchi Pet",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -59,8 +59,8 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Dotchi",
-      "artifactName": "Dotchi-Setup-${version}.${ext}"
+      "shortcutName": "Dotchi Pet",
+      "artifactName": "Dotchi-Pet-Setup-${version}.${ext}"
     },
     "publish": [
       {

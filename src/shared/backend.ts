@@ -17,5 +17,5 @@ export function cardUrl(login: string, base: string = BACKEND.url): string | nul
 /** README 에 그대로 붙여 넣는 마크다운. */
 export function cardMarkdown(login: string, base: string = BACKEND.url): string | null {
   const url = cardUrl(login, base);
-  return url ? `![Dotchi](${url})` : null;
+  return url ? `![Dotchi Pet](${url})` : null;
 }

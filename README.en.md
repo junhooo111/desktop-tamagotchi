@@ -17,7 +17,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 2. Right-click → **`☁ your name` → `Copy card URL for GitHub profile`**. A line like this is copied:
 
    ```markdown
-   ![Dotchi](https://bqsidhjdxoxtrmmymwej.supabase.co/functions/v1/card?user=YOUR_GITHUB_NAME)
+   ![Dotchi Pet](https://bqsidhjdxoxtrmmymwej.supabase.co/functions/v1/card?user=YOUR_GITHUB_NAME)
    ```
 3. On GitHub, paste it into the `README.md` of **your profile repository** (`yourname/yourname`, a public repo with a README) and save. If this is your first time, see [Creating your profile README](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme).
 
@@ -42,7 +42,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 
 ### Windows
 
-1. Download `Dotchi-Setup-<version>.exe` from the **[Releases page](https://github.com/junhooo111/dotchi-pet/releases/latest)**. (`.blockmap` and `latest.yml` are for auto-update; you do not need them.)
+1. Download `Dotchi-Pet-Setup-<version>.exe` from the **[Releases page](https://github.com/junhooo111/dotchi-pet/releases/latest)**. (`.blockmap` and `latest.yml` are for auto-update; you do not need them.)
 2. Double-click it. It installs without a setup window and the pet appears when it finishes. No admin rights are needed, and shortcuts are added to the Start menu and desktop.
 3. **If "Windows protected your PC" appears**: this personal project has no code-signing certificate. Click **`More info`** → **`Run anyway`**.
 
@@ -60,7 +60,7 @@ It is unsigned, so this step is needed. New versions are downloaded by the app a
 
 ### Uninstall and data
 
-- Uninstall: Windows `Settings ▸ Apps ▸ Installed apps` → remove `Dotchi`.
+- Uninstall: Windows `Settings ▸ Apps ▸ Installed apps` → remove `Dotchi Pet`.
 - Pet data lives in `%APPDATA%\desktop-tamagotchi` (on Mac `~/Library/Application Support/desktop-tamagotchi`) and **survives uninstalling and reinstalling.** To start over, quit the app and delete that folder.
 - To build the installer yourself, see the [developer docs](docs/development.md).
 
@@ -310,7 +310,7 @@ New versions are downloaded in the background and installed when you quit the pe
 
 **The roulette takes too long.** Turn off Windows `Settings ▸ Accessibility ▸ Visual effects ▸ Animation effects` and it finishes almost at once.
 
-**The pet does not appear.** Check the tray icon (press `^` to expand). If it is not running, launch `Dotchi` from the Start menu.
+**The pet does not appear.** Check the tray icon (press `^` to expand). If it is not running, launch `Dotchi Pet` from the Start menu.
 
 **Clicks do not work.** Click the pet itself; the transparent area around it passes clicks through on purpose.
 

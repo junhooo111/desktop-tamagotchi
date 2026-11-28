@@ -12,7 +12,7 @@
 
 ## 2. GitHub OAuth App 만들기
 1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**.
-2. Application name: `Dotchi`, Homepage URL: `https://github.com/junhooo111/dotchi-pet`.
+2. Application name: `Dotchi Pet`, Homepage URL: `https://github.com/junhooo111/dotchi-pet`.
 3. **Authorization callback URL**: Supabase 대시보드 → Authentication → Providers → GitHub 에 나오는 `Callback URL (for OAuth)` 를 그대로 붙입니다(`https://<ref>.supabase.co/auth/v1/callback`).
 4. 만든 뒤 **Client ID** 를 확인하고 **Generate a new client secret** 으로 시크릿을 만듭니다.
 5. Client ID·Secret 을 **Supabase 대시보드의 GitHub 제공자 칸에만** 입력하고 Enable 합니다.

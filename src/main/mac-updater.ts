@@ -32,10 +32,10 @@ export interface MacManifest {
 }
 
 const VERSION = /^\d+\.\d+\.\d+$/;
-/** 파일 이름: 옛 이름(Desktop-Tamagotchi-…)과 새 이름(Dotchi-…)을 모두 받아들인다(이름을 바꾸는 전환기). */
-const FILE_NAME = /^(Desktop-Tamagotchi|Dotchi)-\d+\.\d+\.\d+-mac-(x64|arm64)\.zip$/;
+/** 파일 이름: 옛 이름(Desktop-Tamagotchi-…)과 새 이름(Dotchi-Pet-…, Dotchi-…)을 모두 받아들인다(이름을 바꾸는 전환기). */
+const FILE_NAME = /^(Desktop-Tamagotchi|Dotchi-Pet|Dotchi)-\d+\.\d+\.\d+-mac-(x64|arm64)\.zip$/;
 /** zip 안의 앱 번들 이름 후보(새 이름 먼저) */
-const APP_BUNDLE_NAMES = ['Dotchi.app', 'Desktop Tamagotchi.app'] as const;
+const APP_BUNDLE_NAMES = ['Dotchi Pet.app', 'Dotchi.app', 'Desktop Tamagotchi.app'] as const;
 const SHA512 = /^[0-9a-f]{128}$/;
 
 /** latest-mac.json 을 검증한다. 이상하면 null. 파일 이름·해시·크기가 형식에 맞지 않는 항목은 버린다. */
