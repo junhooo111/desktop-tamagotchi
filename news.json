@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.19.0-events",
+      "date": "2026-11-28",
+      "title": "기간 한정 이벤트가 생겼어요",
+      "body": "앞으로 기간 한정 이벤트가 열리면 펫이 알려 줘요. 이벤트 중에는 미션 보상이 늘거나 친구 펫과 함께 다닌 보너스가 배가 될 수 있어요.",
+      "en": {
+        "title": "Limited-time events are here",
+        "body": "When a limited-time event opens, your pet will tell you. During events, mission rewards can grow or the walk-together bonus can double."
+      },
+      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.19.0"
+    },
+    {
       "id": "v0.18.0-daily-missions",
       "date": "2026-11-28",
       "title": "오늘의 미션과 친구 소식",
