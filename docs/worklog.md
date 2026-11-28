@@ -557,3 +557,9 @@
 - 확인한 것: 펫 창(소품 바닥·떠 있는 소품·걷기·벽에서 숨기, 친구 펫 절반 크기·꾸민 모습·친구 소품), 경매장(동물/꾸미기 탭·미리보기·등급표·판매 탭), 친구 창(데리고 다니기·꾸미기 선물), 옷장(소품 구역), 설정(친구 펫), 우클릭 메뉴(이벤트·오늘의 미션).
 - 고친 것: ① 친구 카드 버튼이 5개로 늘어 글자가 세로로 꺾이던 것(`.actions` 줄바꿈 허용·nowrap) ② 옷장 미리보기에서 소품이 펫 몸을 크게 가리던 것(절반 크기로) ③ 설정 안내 글에 "꾸민 모습"도 읽는다고 정정.
 - 못 본 것: 실제 Electron 창 안에서의 위치·투명도·클릭 통과, 말풍선 알림 문구(미션 완료·친구 소식·이벤트).
+
+## 2026-11-28 — 익명 오류 수집
+
+- 설정 `errorReports`(기본 꺼짐) + `설정 → 익명 오류 보내기`. 켠 사람만 오류 **종류와 횟수**·앱 버전·OS 종류를 보낸다(`error-report.ts`). 메시지·경로·사용자 정보는 보내지 않고 로그인 정보도 싣지 않는다.
+- 서버 `0035_error_counts.sql`(운영 적용): `error_counts` + `report_errors`(anon 허용, 형식·개수 제한). 시험 `supabase/tests/error-counts.test.ts`.
+- 수집 종류: `crash_main`(uncaughtExceptionMonitor, 기본 동작 유지), `unhandled_rejection`, `renderer_gone:*`, `child_gone:*`, `rpc_network:<함수>`, `rpc_server:<함수>`. 운영법과 개인정보 설명은 `docs/error-reporting.md`, README 개인정보 절에도 추가했다.

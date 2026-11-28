@@ -17,6 +17,7 @@ import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, type Choice, type ConflictInfo } from './account-sync.js';
 import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind } from './server-game.js';
 import { createCompanion } from './companion.js';
+import { createErrorReporter, sendErrorItems } from './error-report.js';
 import { createMissions } from './missions.js';
 import { createNotifier } from './notifier.js';
 import { SeenStore } from './seen-store.js';
@@ -264,6 +265,20 @@ const randomSpecies = (): SpeciesId => {
   const pick = COMMON_SPECIES[Math.floor(Math.random() * COMMON_SPECIES.length)];
   return (pick ?? SPECIES[0]!).id;
 };
+
+// ---- 익명 오류 수집(설정에서 켠 사람만, 오류 종류와 횟수만; 구현은 error-report.ts) ----
+const errorReporter = createErrorReporter({
+  enabled: () => settings.errorReports,
+  send: (items) => sendErrorItems(process.env.PET_SUPABASE_URL ?? BACKEND.url, process.env.PET_SUPABASE_ANON_KEY ?? BACKEND.anonKey, app.getVersion(), process.platform, items),
+});
+// 감시만 한다: 기본 동작(오류 창·종료)을 바꾸지 않는다.
+process.on('uncaughtExceptionMonitor', () => errorReporter.record('crash_main'));
+process.on('unhandledRejection', (reason) => {
+  console.error('처리되지 않은 거절', reason); // 리스너를 달면 기본 경고가 사라지므로 직접 남긴다
+  errorReporter.record('unhandled_rejection');
+});
+app.on('render-process-gone', (_e, _wc, details) => errorReporter.record(`renderer_gone:${details.reason}`));
+app.on('child-process-gone', (_e, details) => errorReporter.record(`child_gone:${details.type}:${details.reason}`));
 
 // ---- 일일 미션(구현은 missions.ts) ----
 const missionBoard = createMissions({
@@ -2701,6 +2716,8 @@ if (!app.requestSingleInstanceLock()) {
         },
         say: (t) => say(t),
       });
+      auth.onIssue = (kind) => errorReporter.record(kind);
+      setInterval(() => void errorReporter.flush(), 10 * 60_000);
       serverGame = new ServerGame(auth.serverRpc!, app.getPath('userData'), app.getVersion());
       setInterval(() => {
         if (auth?.user) void accountSync?.tick(auth.user.id);
@@ -2795,6 +2812,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => {
+    void errorReporter.flush(); // 끝나기 전에 한 번 더 보낸다(오래 기다리지 않는다)
     if (savePath && pet) persist();
     macUpdater?.installOnQuit(); // 받아 둔 새 버전이 있으면 끝나는 순간 교체한다(맥)
     void demoServer?.close();

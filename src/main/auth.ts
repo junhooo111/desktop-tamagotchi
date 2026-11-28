@@ -262,21 +262,29 @@ export class AuthService {
     };
   }
 
+  /** 서버 호출이 네트워크·서버 문제로 실패했을 때 종류 이름만 알린다(익명 오류 수집용. 메시지는 넘기지 않는다). */
+  onIssue?: (kind: string) => void;
+
   /** 서버 판정 게임(뽑기·뽑기권·컬렉션)을 부르는 통로. 서버가 설정되지 않았으면 null. */
   get serverRpc(): ServerRpc | null {
     const client = this.client;
     if (!client) return null;
     const wrap = <T,>(r: { data: unknown; error: { message: string; hint?: string } | null }) => ({ data: r.data as T | null, error: r.error ? { message: r.error.message, hint: r.error.hint } : null });
     // 네트워크 오류는 예외로 올라올 수 있어서 같은 모양의 오류 결과로 바꾼다.
-    const guard = async <T,>(run: () => PromiseLike<{ data: unknown; error: { message: string; hint?: string } | null }>) => {
+    const issue = (kind: string): void => this.onIssue?.(kind);
+    const guard = async <T,>(run: () => PromiseLike<{ data: unknown; error: { message: string; hint?: string } | null }>, fn = 'unknown') => {
       try {
-        return wrap<T>(await run());
+        const r = wrap<T>(await run());
+        // 서버가 "정상적으로 거절"하는 오류(not_found 같은 규칙 위반)는 세지 않는다. 함수·권한·형식 문제처럼 앱이나 서버가 잘못된 오류만 센다.
+        if (r.error && /does not exist|permission denied|syntax error|invalid input|jwt|schema cache/i.test(r.error.message)) issue(`rpc_server:${fn}`);
+        return r;
       } catch (e) {
+        issue(`rpc_network:${fn}`);
         return { data: null, error: { message: e instanceof Error ? e.message : String(e) } };
       }
     };
     return {
-      call: <T,>(fn: string, args?: Record<string, unknown>) => guard<T>(() => client.rpc(fn, args)),
+      call: <T,>(fn: string, args?: Record<string, unknown>) => guard<T>(() => client.rpc(fn, args), fn),
       select: <T,>(table: string, columns: string) => guard<T[]>(() => client.from(table).select(columns)),
       invoke: async <T,>(name: string) => {
         try {
