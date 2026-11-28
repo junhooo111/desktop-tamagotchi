@@ -5,9 +5,11 @@ import { hasLegendForm, spriteSet, type SpeciesId } from '@shared/species';
  * 크리스마스 시즌 홈 배경: 눈 내리는 마을 — 트리, 굴뚝 있는 집 지붕 위의 산타, 루돌프, 그리고 뛰어노는 펫들.
  * 320x140 의 작은 도트 화면에 그리고 CSS 로 크게 늘린다(image-rendering: pixelated). 펫은 앱과 같은 그림 코드를 쓴다.
  */
-const W = 440;
-const H = 240;
-const GROUND = 176;
+/** 가로 칸 수는 화면 비율에 맞춰 달라진다(넓은 화면이면 더 넓은 마을). 세로는 고정. */
+let W = 440;
+const H = 300;
+const GROUND = 226;
+const MIN_W = 340;
 
 interface Walker {
   id: SpeciesId;
@@ -47,16 +49,16 @@ function drawSky(c: Ctx, t: number): void {
   const bands = ['#16193a', '#1b1f47', '#232857', '#2e3068', '#3b3a78', '#4b4686', '#5e5594'];
   bands.forEach((col, i) => px(c, col, 0, (i * GROUND) / bands.length, W, GROUND / bands.length + 1));
   // 별
-  for (let i = 0; i < 60; i++) {
-    const x = (i * 53 + 11) % W;
-    const y = (i * 29 + 5) % 120;
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 53 + 11 + Math.floor(i / 7) * 31) % W;
+    const y = (i * 29 + 5) % 150;
     const tw = Math.sin(t / 500 + i) > 0.2;
     px(c, tw ? '#fff6c8' : '#8d90c8', x, y);
   }
   // 달
-  px(c, '#fff3b0', 372, 20, 12, 12);
-  px(c, '#fff3b0', 370, 22, 16, 8);
-  px(c, '#16193a', 378, 20, 6, 5);
+  px(c, '#fff3b0', W - 68, 26, 12, 12);
+  px(c, '#fff3b0', W - 70, 28, 16, 8);
+  px(c, '#16193a', W - 62, 26, 6, 5);
   // 먼 언덕(눈 덮인 파란 실루엣)
   for (let x = 0; x < W; x++) {
     const h1 = 8 + Math.sin(x / 23) * 5 + Math.sin(x / 9) * 1.5;
@@ -200,9 +202,19 @@ export function ChristmasScene() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const sets = CAST.map((m) => spriteSet(m.id, hasLegendForm(m.id) ? 'legend' : 'adult', { variant: 'default', accessory: m.hat ? 'santa' : 'none', neck: 'none', effect: 'none' }));
-    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 12 + i * 44, y: GROUND - 40 + ((i * 11) % 62), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
+    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 12 + i * ((W - 60) / CAST.length), y: GROUND - 44 + ((i * 11) % 78), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
     const snow = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % W, y: (i * 61) % H, v: 0.25 + (i % 5) * 0.08, s: i % 7 === 0 ? 2 : 1, p: i }));
-    const rudolph = { x: 170, dir: 1 as 1 | -1 };
+    const rudolph = { x: 200, dir: 1 as 1 | -1 };
+    const fit = (): void => {
+      const cw = canvas.clientWidth || 800;
+      const ch = canvas.clientHeight || 500;
+      W = Math.max(MIN_W, Math.round((H * cw) / ch));
+      if (canvas.width !== W) canvas.width = W; // 크기를 바꾸면 그림이 지워지므로 다음 프레임에 다시 그려진다
+      ctx.imageSmoothingEnabled = false;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(canvas);
     let raf = 0;
     let last = performance.now();
     let frame = 0;
@@ -216,16 +228,16 @@ export function ChristmasScene() {
 
       drawSky(ctx, t);
       drawFarTrees(ctx);
-      drawHouse(ctx, 322, t);
-      drawSanta(ctx, 348, GROUND - 53 - 14, t);
+      drawHouse(ctx, W - 118, t);
+      drawSanta(ctx, W - 92, GROUND - 53 - 14, t);
       drawGround(ctx);
-      drawTree(ctx, 86, t);
+      drawTree(ctx, Math.round(W * 0.2), t);
 
       // 루돌프: 천천히 오가며 걷는다
       if (!reduced) {
         rudolph.x += rudolph.dir * 0.22 * dt;
-        if (rudolph.x > 290) rudolph.dir = -1;
-        if (rudolph.x < 130) rudolph.dir = 1;
+        if (rudolph.x > W - 190) rudolph.dir = -1;
+        if (rudolph.x < W * 0.3) rudolph.dir = 1;
       }
       drawRudolph(ctx, rudolph.x, GROUND - 17, rudolph.dir, t, frame);
 
@@ -239,7 +251,7 @@ export function ChristmasScene() {
             w.pause -= dt;
           } else {
             w.x += w.dir * w.speed * dt;
-            w.y = Math.max(GROUND - 46, Math.min(H - 34, w.y + w.vy * dt));
+            w.y = Math.max(GROUND - 50, Math.min(H - 34, w.y + w.vy * dt));
             if (Math.random() < 0.01) w.vy = (Math.random() - 0.5) * 0.12;
             if (w.x < 6 || w.x > W - 38 || Math.random() < 0.004) {
               w.dir = w.x < 6 ? 1 : w.x > W - 38 ? -1 : ((w.dir * -1) as 1 | -1);
@@ -280,8 +292,11 @@ export function ChristmasScene() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, []);
 
-  return <canvas ref={ref} className="scene" width={W} height={H} role="img" aria-label="눈 내리는 마을에서 펫들이 뛰어노는 크리스마스 풍경" />;
+  return <canvas ref={ref} className="scene" width={440} height={H} role="img" aria-label="눈 내리는 마을에서 펫들이 뛰어노는 크리스마스 풍경" />;
 }

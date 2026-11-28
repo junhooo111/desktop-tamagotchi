@@ -51,7 +51,7 @@ main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
 .btn:focus-visible, input:focus-visible, .chip:focus-visible, .row:focus-visible { outline: 3px solid #4a9bff; outline-offset: 2px; }
 
 .scene-wrap { position: relative; width: 100vw; margin: -20px 0 0 calc(50% - 50vw); }
-.scene { display: block; width: 100%; height: clamp(340px, 52vw, 680px); object-fit: cover; object-position: center bottom; image-rendering: pixelated; background: #16193a; }
+.scene { display: block; width: 100%; height: clamp(420px, 58vw, 88vh); object-fit: cover; object-position: center bottom; image-rendering: pixelated; background: #16193a; }
 .scene-title { position: absolute; inset: 0 0 auto 0; padding: clamp(18px, 4vw, 48px) 16px 0; text-align: center; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 40, 0.5); pointer-events: none; }
 .scene-title h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); margin: 0; letter-spacing: -0.02em; }
 .scene-title p { margin: 4px 0 0; font-size: clamp(0.95rem, 2vw, 1.2rem); opacity: 0.92; }
