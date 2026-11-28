@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { createNotifier } from './notifier.js';
+import { SeenStore } from './seen-store.js';
+import type { ServerGame } from './server-game.js';
+
+const seenFile = () => new SeenStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'notif-')), 's.json'));
+
+function setup(game: Partial<ServerGame>, opts: { on?: boolean } = {}) {
+  const said: string[] = [];
+  const applied: Array<{ cosmetics: boolean }> = [];
+  const seen = seenFile();
+  const n = createNotifier({
+    game: () => game as ServerGame,
+    userId: () => 'u1',
+    serverOn: () => opts.on ?? true,
+    say: (t) => said.push(t),
+    L: (ko) => ko,
+    seen,
+    applyServerState: (o) => applied.push(o),
+  });
+  return { n, said, applied, seen };
+}
+
+describe('notifier', () => {
+  it('로그인하지 않았거나 서버를 안 쓰면 아무것도 부르지 않는다', async () => {
+    const mySales = vi.fn();
+    const { n } = setup({ mySales } as never, { on: false });
+    await n.checkSales();
+    expect(mySales).not.toHaveBeenCalled();
+  });
+
+  it('처음에는 지금부터 시작하고(말하지 않음), 그다음 확인에서 새 판매를 알린다', async () => {
+    const mySales = vi.fn().mockResolvedValue([{ buyer_login: 'kim', species_name: '고양이', level: 3, price: 50, sold_at: '2026-02-01T00:00:00Z' }]);
+    const { n, said, applied, seen } = setup({ mySales, refresh: vi.fn().mockResolvedValue({ ok: true }) } as never);
+    await n.checkSales();
+    expect(mySales).not.toHaveBeenCalled();
+    expect(said).toEqual([]);
+    await n.checkSales();
+    expect(said[0]).toContain('kim');
+    expect(said[0]).toContain('50');
+    expect(applied).toEqual([{ cosmetics: false }]);
+    expect(seen.get('u1')).toBe('2026-02-01T00:00:00Z');
+  });
+
+  it('꾸미기 판매와 받은 선물을 알리고 꾸미기 상태를 반영한다', async () => {
+    const cosmeticSales = vi.fn().mockResolvedValue([{ buyer_login: 'lee', kind: 'neck', item_id: 'goldchain', price: 90, sold_at: 't1' }]);
+    const cosmeticGifts = vi.fn().mockResolvedValue([{ from_login: 'park', kind: 'effect', item_id: 'snow', created_at: 't2' }]);
+    const { n, said, applied, seen } = setup({ cosmeticSales, cosmeticGifts, refresh: vi.fn().mockResolvedValue({ ok: true }) } as never);
+    await n.checkCosmeticTrades(); // 시작
+    await n.checkCosmeticTrades();
+    expect(said).toHaveLength(2);
+    expect(said[0]).toContain('황금 목걸이');
+    expect(said[1]).toContain('park');
+    expect(applied).toEqual([{ cosmetics: true }]);
+    expect(seen.get('u1:cos')).toBe('t1');
+    expect(seen.get('u1:gift')).toBe('t2');
+  });
+
+  it('친구 소식: 동물은 등급만, 꾸미기는 이름을 알리고, 여러 건이면 외 N건을 붙인다', async () => {
+    const friendHighlights = vi.fn().mockResolvedValue([
+      { login: 'kim', kind: 'pet', item_id: '', rarity: 'hidden', at: 't2' },
+      { login: 'kim', kind: 'neck', item_id: 'goldchain', rarity: 'legend', at: 't1' },
+    ]);
+    const { n, said } = setup({ friendHighlights } as never);
+    await n.checkFriendHighlights();
+    await n.checkFriendHighlights();
+    expect(said[0]).toContain('히든 동물');
+    expect(said[0]).toContain('외 1건');
+  });
+});

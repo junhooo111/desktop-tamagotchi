@@ -15,8 +15,11 @@ import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, type Choice, type ConflictInfo } from './account-sync.js';
-import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type Grant, type MissionKind, type MissionState } from './server-game.js';
+import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type Grant, type MissionKind } from './server-game.js';
 import { companionStage } from '../shared/companion.js';
+import { createMissions } from './missions.js';
+import { createNotifier } from './notifier.js';
+import { SeenStore } from './seen-store.js';
 import { AUTH_SCHEME, AuthService, EncryptedFileStorage } from './auth.js';
 import { applyEvent, buildCodex, emptyGrowth, localDay, type Growth, type GrowthEvent } from '../shared/growth.js';
 import { LESSONS, RULE_IDS, type RuleId } from '../shared/lessons.js';
@@ -262,46 +265,21 @@ const randomSpecies = (): SpeciesId => {
   return (pick ?? SPECIES[0]!).id;
 };
 
-// ---- 일일 미션: 쓰다듬기 3 · 돌봄 5 · 지식 1 · 친구와 함께 1 을 모두 채우면 뽑기권(연속이면 보너스) ----
-let missions: MissionState | null = null;
-
-/** 미션 진행을 서버에 알린다(로그인했을 때만). 다 채워 보상을 받으면 펫이 알려 준다. */
-function missionReport(kind: MissionKind): void {
-  const game = serverGame;
-  if (!serverOn() || !game) return;
-  void game.missionReport(kind).then(async (m) => {
-    if (!m) return;
-    missions = m;
-    if (m.reward > 0) {
-      await game.refresh();
-      if (game.state) {
-        collection = mirrorCollection(collection, game.state, Date.now());
-        saveCollectionSafe();
-        refreshCollection();
-      }
-      say(L(`📋 오늘의 미션 완료! 뽑기권 +${m.reward}장 (연속 ${m.streak}일)`, `📋 Daily missions done! +${m.reward} ticket(s) (${m.streak}-day streak)`));
-    }
-  });
-}
-
-async function loadMissions(): Promise<void> {
-  if (!serverOn() || !serverGame) return;
-  missions = await serverGame.missionState();
-}
-
-/** 우클릭 메뉴의 미션 목록(서버를 못 읽었으면 빈 값) */
-function missionMenuItems(): Array<{ id: string; label: string; enabled: false; hint?: string }> {
-  const m = missions;
-  if (!m) return [{ id: 'mission:none', label: L('아직 불러오지 못했어요', 'Not loaded yet'), enabled: false }];
-  const row = (id: string, ko: string, en: string, n: number, goal: number) => ({ id: `mission:${id}`, label: L(ko, en), enabled: false as const, hint: n >= goal ? '✓' : `${n}/${goal}` });
-  return [
-    row('pet', '쓰다듬기', 'Pet it', m.pet, m.goals.pet),
-    row('care', '돌봄(먹이·놀기·씻기·산책)', 'Care (feed, play, wash, stroll)', m.care, m.goals.care),
-    row('learn', 'FE 지식 읽기', 'Read an FE tip', m.learn, m.goals.learn),
-    row('social', '친구와 함께(인사·선물·동행)', 'With a friend (wave, gift, walk)', m.social, m.goals.social),
-    { id: 'mission:streak', label: L(`연속 ${m.streak}일 · 3일째 +1, 7일째 +2장`, `${m.streak}-day streak · +1 at 3, +2 at 7`), enabled: false },
-  ];
-}
+// ---- 일일 미션(구현은 missions.ts) ----
+const missionBoard = createMissions({
+  game: () => serverGame,
+  serverOn: () => serverOn(),
+  say: (t) => say(t),
+  L,
+  applyServerState: () => {
+    if (!serverGame?.state) return;
+    collection = mirrorCollection(collection, serverGame.state, Date.now());
+    saveCollectionSafe();
+    refreshCollection();
+  },
+});
+const missionReport = (kind: MissionKind): void => void missionBoard.report(kind);
+const loadMissions = (): Promise<void> => missionBoard.load();
 
 /** 지금 데리고 다니는 친구 펫(서버 기준). 로그인하지 않았거나 설정을 끄면 쓰지 않는다. */
 let companion: CompanionInfo | null = null;
@@ -1934,161 +1912,28 @@ async function pushCardExtras(): Promise<void> {
   if (await game.pushCardExtras(extras)) lastCardPush = key;
 }
 
-/**
- * 내 펫이 경매장에서 팔렸는지 서버에 물어서 펫이 말해 준다(로그인했을 때만, 5분마다).
- * 어디까지 알렸는지는 사용자별로 market-seen.json 에 적어 둔다. 처음에는 지금 시각부터 시작해서 옛 판매를 쏟아 내지 않는다.
- */
-async function checkSales(): Promise<void> {
-  const game = serverGame;
-  const user = auth?.user;
-  if (!serverOn() || !game || !user) return;
-  const file = path.join(app.getPath('userData'), 'market-seen.json');
-  let seen: Record<string, string> = {};
-  try {
-    seen = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
-  } catch {
-    seen = {};
-  }
-  const save = (iso: string): void => {
-    try {
-      fs.writeFileSync(file, JSON.stringify({ ...seen, [user.id]: iso }));
-    } catch (error) {
-      console.error('판매 확인 기록 저장 실패', error);
-    }
-  };
-  const since = seen[user.id];
-  if (!since) return save(new Date().toISOString());
-  const rows = await game.mySales(since);
-  if (!rows || rows.length === 0) return;
-  save(rows[rows.length - 1]!.sold_at);
-  await game.refresh(); // 게임머니와 가진 동물을 서버 기준으로 다시 읽는다(판 펫은 사라진다)
-  if (game.state) {
-    collection = mirrorCollection(collection, game.state, Date.now());
+/** 서버에서 일어난 일(판매·선물·친구 소식)을 펫이 말해 주는 알림(5분마다). 구현은 notifier.ts. */
+const notifier = createNotifier({
+  game: () => serverGame,
+  userId: () => auth?.user?.id,
+  serverOn: () => serverOn(),
+  say: (t) => say(t),
+  L,
+  seen: new SeenStore(() => path.join(app.getPath('userData'), 'market-seen.json')),
+  applyServerState: ({ cosmetics }) => {
+    if (!serverGame?.state) return;
+    collection = mirrorCollection(collection, serverGame.state, Date.now());
+    if (cosmetics) dropLostCosmetics();
     saveCollectionSafe();
     persist();
     updateTray();
     sendView();
-  }
-  const total = rows.reduce((n, r) => n + r.price, 0);
-  const first = rows[0]!;
-  say(
-    rows.length === 1
-      ? L(
-          `💰 ${first.buyer_login} 님이 ${first.species_name} Lv.${first.level} 을(를) ${first.price} 게임머니에 샀어요!`,
-          `💰 ${first.buyer_login} bought your ${nameEn(first.species_name)} Lv.${first.level} for ${first.price} game money!`,
-        )
-      : L(`💰 경매장에서 펫 ${rows.length}마리가 팔렸어요! 게임머니 +${total}`, `💰 ${rows.length} pets sold in the auction house! Game money +${total}`),
-  );
-}
-
-/**
- * 내 꾸미기가 팔렸는지, 친구가 꾸미기를 선물했는지 서버에 물어서 펫이 말해 준다(5분마다).
- * 어디까지 알렸는지는 펫 판매와 같은 market-seen.json 에 열쇠(<사용자>:cos, <사용자>:gift)로 적는다. 처음에는 지금부터 시작한다.
- */
-/**
- * 친구가 전설·히든 동물이나 꾸미기를 새로 얻으면 펫이 알려 준다(5분마다 확인).
- * 어디까지 알렸는지는 market-seen.json 에 열쇠 <사용자>:fr 로 적는다. 처음에는 지금부터 시작한다.
- */
-async function checkFriendHighlights(): Promise<void> {
-  const game = serverGame;
-  const user = auth?.user;
-  if (!serverOn() || !game || !user) return;
-  const file = path.join(app.getPath('userData'), 'market-seen.json');
-  let seen: Record<string, string> = {};
-  try {
-    seen = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
-  } catch {
-    seen = {};
-  }
-  const key = `${user.id}:fr`;
-  const mark = (iso: string): void => {
-    try {
-      let latest: Record<string, string> = {};
-      try {
-        latest = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
-      } catch {
-        latest = {};
-      }
-      fs.writeFileSync(file, JSON.stringify({ ...latest, [key]: iso }));
-    } catch (error) {
-      console.error('친구 소식 기록 저장 실패', error);
-    }
-  };
-  if (!seen[key]) return mark(new Date().toISOString());
-  const rows = await game.friendHighlights(seen[key]);
-  if (!rows || rows.length === 0) return;
-  mark(rows[0]!.at);
-  const text = (r: (typeof rows)[number]): string => {
-    const grade = r.rarity === 'hidden' ? L('히든', 'Hidden') : L('전설', 'Legendary');
-    if (r.kind === 'pet') return L(`${r.login} 님이 ${grade} 동물을 얻었어요!`, `${r.login} got a ${grade} animal!`);
-    const name = cosmeticName(r.kind as CosmeticKind, r.item_id);
-    return L(`${r.login} 님이 ${grade} 꾸미기 '${name}'(을)를 얻었어요!`, `${r.login} got the ${grade} cosmetic '${nameEn(name)}'!`);
-  };
-  const more = rows.length > 1 ? L(` (외 ${rows.length - 1}건)`, ` (+${rows.length - 1} more)`) : '';
-  say(`🎉 ${text(rows[0]!)}${more}`);
-}
-
-async function checkCosmeticTrades(): Promise<void> {
-  const game = serverGame;
-  const user = auth?.user;
-  if (!serverOn() || !game || !user) return;
-  const file = path.join(app.getPath('userData'), 'market-seen.json');
-  const readSeen = (): Record<string, string> => {
-    try {
-      return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
-    } catch {
-      return {};
-    }
-  };
-  // 다른 확인(펫 판매)이 쓴 열쇠를 덮지 않게, 저장할 때마다 파일을 새로 읽어서 합친다.
-  const mark = (key: string, iso: string): void => {
-    try {
-      fs.writeFileSync(file, JSON.stringify({ ...readSeen(), [key]: iso }));
-    } catch (error) {
-      console.error('꾸미기 알림 기록 저장 실패', error);
-    }
-  };
-  const salesKey = `${user.id}:cos`;
-  const giftKey = `${user.id}:gift`;
-  const seen = readSeen();
-  const now = new Date().toISOString();
-  if (!seen[salesKey]) mark(salesKey, now);
-  if (!seen[giftKey]) mark(giftKey, now);
-  const sales = seen[salesKey] ? await game.cosmeticSales(seen[salesKey]) : null;
-  const gifts = seen[giftKey] ? await game.cosmeticGifts(seen[giftKey]) : null;
-  const changed = (sales?.length ?? 0) > 0 || (gifts?.length ?? 0) > 0;
-  if (sales && sales.length > 0) mark(salesKey, sales[sales.length - 1]!.sold_at);
-  if (gifts && gifts.length > 0) mark(giftKey, gifts[gifts.length - 1]!.created_at);
-  if (!changed) return;
-  await game.refresh();
-  if (game.state) {
-    collection = mirrorCollection(collection, game.state, Date.now());
-    dropLostCosmetics();
-    saveCollectionSafe();
-    persist();
-    updateTray();
-    sendView();
-    refreshWardrobe();
-  }
-  if (sales && sales.length > 0) {
-    const first = sales[0]!;
-    const name = cosmeticName(first.kind, first.item_id);
-    say(
-      sales.length === 1
-        ? L(`💰 ${first.buyer_login} 님이 ${name}${/[가-힣]/.test(name) ? '(을)를' : ''} ${first.price} 게임머니에 샀어요!`, `💰 ${first.buyer_login} bought your ${nameEn(name)} for ${first.price} game money!`)
-        : L(`💰 경매장에서 꾸미기 ${sales.length}개가 팔렸어요! 게임머니 +${sales.reduce((n, r) => n + r.price, 0)}`, `💰 ${sales.length} cosmetics sold! Game money +${sales.reduce((n, r) => n + r.price, 0)}`),
-    );
-  }
-  if (gifts && gifts.length > 0) {
-    const g = gifts[0]!;
-    const name = cosmeticName(g.kind, g.item_id);
-    say(
-      gifts.length === 1
-        ? L(`🎁 ${g.from_login} 님이 ${name}${/[가-힣]/.test(name) ? '(을)를' : ''} 선물했어요!`, `🎁 ${g.from_login} gifted you ${nameEn(name)}!`)
-        : L(`🎁 친구가 꾸미기 ${gifts.length}개를 선물했어요!`, `🎁 Friends gifted you ${gifts.length} cosmetics!`),
-    );
-  }
-}
+    if (cosmetics) refreshWardrobe();
+  },
+});
+const checkSales = (): Promise<void> => notifier.checkSales();
+const checkCosmeticTrades = (): Promise<void> => notifier.checkCosmeticTrades();
+const checkFriendHighlights = (): Promise<void> => notifier.checkFriendHighlights();
 
 /** GitHub 기여를 게임머니로 바꾼다(서버가 읽는다). 로그인 직후와 1시간마다. */
 async function syncGithubCommits(announce: boolean, report = false): Promise<void> {
@@ -2306,7 +2151,7 @@ function buildMenuModel(): MenuModel {
         items: [
           { id: on('friends', () => openFriends()), label: L('친구…', 'Friends…'), icon: 'friends', enabled: logged, ...(pendingFriendRequests() > 0 ? { badge: String(pendingFriendRequests()) } : {}), ...(logged ? {} : { hint: needLogin }) },
           { id: on('market', () => openMarket()), label: L('경매장…', 'Auction house…'), icon: 'shop', enabled: logged, ...(logged ? {} : { hint: needLogin }) },
-          { id: 'missions', label: L('오늘의 미션', 'Daily missions'), icon: 'list', enabled: logged, ...(logged ? { children: missionMenuItems(), ...(missions ? { badge: `${[missions.pet >= 3, missions.care >= 5, missions.learn >= 1, missions.social >= 1].filter(Boolean).length}/4` } : {}) } : { hint: needLogin }) },
+          { id: 'missions', label: L('오늘의 미션', 'Daily missions'), icon: 'list', enabled: logged, ...(logged ? { children: missionBoard.menuItems(), ...(missionBoard.doneCount() !== null ? { badge: `${missionBoard.doneCount()}/4` } : {}) } : { hint: needLogin }) },
           { id: on('ranking', () => openRanking()), label: L('랭킹…', 'Rankings…'), icon: 'trophy', enabled: logged, ...(logged ? {} : { hint: needLogin }) },
           account,
         ],
