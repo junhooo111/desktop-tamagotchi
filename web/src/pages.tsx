@@ -10,7 +10,7 @@ import { go } from './lib/router';
 import { signInWithGithub } from './lib/supabase';
 
 /** 불러오는 중·실패 같은 상태를 한 군데에서 보여 준다 */
-function useLoad<T>(load: () => Promise<T>, deps: unknown[]): { data: T | undefined; loading: boolean } {
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): { data: T | undefined; loading: boolean } {
   const [state, setState] = useState<{ data: T | undefined; loading: boolean }>({ data: undefined, loading: true });
   useEffect(() => {
     let alive = true;
@@ -62,97 +62,6 @@ export function Profile({ login }: { login: string }) {
           <img className="cardimg" alt={`${data.login} 님의 펫 카드`} src={`data:image/svg+xml;utf8,${encodeURIComponent(data.cardSvg)}`} />
           <p className="muted">GitHub 프로필 README 에 이 카드를 붙일 수 있어요(앱의 `프로필 카드 내보내기`).</p>
         </section>
-      )}
-    </>
-  );
-}
-
-const KIND_TITLES: Array<[CosmeticKind, string]> = [
-  ['accessory', '장식'],
-  ['variant', '색'],
-  ['neck', '목 장식'],
-  ['effect', '효과'],
-  ['prop', '소품'],
-];
-
-export function Collection() {
-  const { data, loading } = useLoad<MyCollection | null>(fetchMyCollection, []);
-  if (loading) return <p className="muted center">불러오는 중…</p>;
-  if (!data) return <div className="empty"><p>컬렉션을 불러오지 못했어요. 앱에서 한 번 로그인한 계정인지 확인해 주세요.</p></div>;
-  const ownedCos = new Set(data.cosmetics.map((c) => `${c.kind}:${c.item_id}`));
-  const gachaItems = COSMETIC_ITEMS.filter((i) => i.gacha);
-  const have = SPECIES.filter((s) => data.species[s.id] !== undefined).length;
-  return (
-    <>
-      <section className="card summary">
-        <div><strong>{have}<small> / {SPECIES.length}</small></strong><span>동물 도감</span></div>
-        <div><strong>{gachaItems.filter((i) => ownedCos.has(`${i.kind}:${i.id}`)).length}<small> / {gachaItems.length}</small></strong><span>꾸미기</span></div>
-        <div><strong>{data.tickets}</strong><span>뽑기권</span></div>
-        <div><strong>{data.coins.toLocaleString()}</strong><span>게임머니</span></div>
-      </section>
-      <section>
-        <h2>동물 도감</h2>
-        <div className="grid">
-          {SPECIES.map((s) => {
-            const xp = data.species[s.id];
-            const owned = xp !== undefined;
-            const secret = s.rarity === 'hidden' && !owned;
-            return (
-              <div key={s.id} className={`tile${owned ? '' : ' locked'}`} style={{ ['--grade' as string]: s.rarity === 'hidden' ? '#ff6bd6' : RARITY_COLOR[s.rarity] }}>
-                <Pet speciesId={s.id} xp={xp ?? 400} size={72} silhouette={!owned} />
-                <div className="tile-name">{secret ? '???' : s.name}</div>
-                <GradeTag rarity={s.rarity} />
-                {owned && <div className="tile-sub">Lv.{levelOf(xp)}{hasLegendForm(s.id) && levelOf(xp) >= 10 ? ' · 전설 모습' : ''}</div>}
-                {data.equippedSpeciesId === s.id && <div className="tile-sub">키우는 중</div>}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      {KIND_TITLES.map(([kind, title]) => (
-        <section key={kind}>
-          <h2>{title}</h2>
-          <div className="grid">
-            {gachaItems
-              .filter((i) => i.kind === kind)
-              .map((i) => (
-                <CosmeticCard key={`${i.kind}:${i.id}`} kind={i.kind} item={i.id} owned={ownedCos.has(`${i.kind}:${i.id}`)} species={data.equippedSpeciesId ?? 'cat'} />
-              ))}
-          </div>
-        </section>
-      ))}
-    </>
-  );
-}
-
-export function Friends() {
-  const { data, loading } = useLoad<FriendRow[] | null>(fetchFriends, []);
-  if (loading) return <p className="muted center">불러오는 중…</p>;
-  if (!data) return <div className="empty"><p>친구 목록을 불러오지 못했어요.</p></div>;
-  const friends = data.filter((f) => f.status === 'friend');
-  const incoming = data.filter((f) => f.status === 'incoming').length;
-  return (
-    <>
-      <h1>친구 {friends.length}명</h1>
-      {incoming > 0 && <p className="muted">받은 친구 요청 {incoming}개가 있어요. 앱에서 수락할 수 있어요(웹에서는 2단계에 지원해요).</p>}
-      {friends.length === 0 ? (
-        <div className="empty"><p>아직 친구가 없어요. 앱에서 GitHub 아이디로 친구 요청을 보내 보세요.</p></div>
-      ) : (
-        <div className="list">
-          {friends.map((f) => {
-            const pct = f.next_xp ? Math.min(100, Math.round((f.xp / f.next_xp) * 100)) : 100;
-            return (
-              <button key={f.friendship_id} className="row" onClick={() => go(`/u/${encodeURIComponent(f.login)}`)}>
-                {f.species_id ? <Pet speciesId={f.species_id} xp={f.pet_xp ?? 0} size={56} /> : <div className="pet-empty" />}
-                <div className="row-main">
-                  <strong>{f.login}</strong>
-                  <div className="bar" aria-label={`친밀도 ${f.xp}`}><span style={{ width: `${pct}%` }} /></div>
-                  <span className="muted">친밀도 Lv.{f.level}{(f.companion_hours ?? 0) > 0 ? ` · 함께 다닌 시간 ${f.companion_hours}시간` : ''}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
       )}
     </>
   );

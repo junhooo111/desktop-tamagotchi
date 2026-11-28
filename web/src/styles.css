@@ -116,3 +116,30 @@ details p { margin: 8px 0 2px; color: var(--muted); font-size: 0.93rem; }
 .empty .btn { margin-top: 6px; }
 
 @media (max-width: 560px) { .top { gap: 8px; } .top nav { order: 3; flex-basis: 100%; } }
+
+/* 2단계: 알림·뽑기 결과·경매장 */
+.notice { margin: 10px 0; padding: 9px 14px; border-radius: 12px; font-size: 0.93rem; }
+.notice.ok { background: #e3f6e8; color: #1d5a31; }
+.notice.bad { background: #fde8e8; color: #8a2020; }
+@media (prefers-color-scheme: dark) { .notice.ok { background: #1f3a2a; color: #b8f0c8; } .notice.bad { background: #44232a; color: #ffc4c4; } }
+button:disabled { opacity: 0.5; cursor: default; }
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(10, 10, 30, 0.62); }
+.reveal { background: var(--panel); border: 2px solid var(--grade, var(--line)); border-radius: 22px; padding: 26px 30px; text-align: center; max-width: 340px; width: 100%; box-shadow: 0 0 0 6px color-mix(in srgb, var(--grade, #fff) 25%, transparent), var(--shadow); animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.reveal h2 { margin: 12px 0 6px; }
+.reveal-art { display: grid; place-items: center; min-height: 140px; }
+.reveal.r-legend, .reveal.r-hidden { animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), glow 1.6s ease-in-out infinite alternate; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes glow { from { box-shadow: 0 0 0 6px color-mix(in srgb, var(--grade, #fff) 20%, transparent), 0 0 18px var(--grade, #fff); } to { box-shadow: 0 0 0 10px color-mix(in srgb, var(--grade, #fff) 30%, transparent), 0 0 42px var(--grade, #fff); } }
+@media (prefers-reduced-motion: reduce) { .reveal, .reveal.r-legend, .reveal.r-hidden { animation: none; } }
+.row.static { cursor: default; }
+.row.static:hover { border-color: var(--line); }
+.friend { display: flex; flex-direction: column; gap: 6px; }
+.friend .actions { padding-left: 4px; }
+.filters { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.filters select { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 5px 8px; font: inherit; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+.mini { width: 88px; flex: none; }
+.mini .tile { border-radius: 10px; padding: 4px 2px; }
+.mini .tile-name, .mini .grade { display: none; }
+.sellbox { display: inline-flex; gap: 6px; }
+.sellbox input { width: 100px; padding: 5px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }

@@ -601,3 +601,10 @@
 - 웹 이름은 **Dotchi Pet**(제목·헤더·README 제목). 앱 안의 짧은 이름은 Dotchi 그대로.
 - Vercel 프로젝트를 `dotchi-pet` 으로 바꾸고 `dotchi-pet.vercel.app` 을 쓴다. (`dotchi.vercel.app` 은 다른 사람이 쓰고 있어서 못 썼다.)
 - 수동 연결을 지우고 `vercel domains add dotchi-pet.vercel.app dotchi-pet` 으로 프로젝트 도메인에 붙였다. 재배포 후 https://dotchi-pet.vercel.app 이 공개(200)로 열리고 production URL 이 됐다(옛 `dotchi-eight.vercel.app` 도 계속 열린다).
+
+## 2026-11-28 — 웹 2단계(행동하는 사이트)
+
+- 웹에서 **동물·꾸미기 뽑기**(결과 카드 연출, 등급 색)·**출석 보상**, **경매장**(동물/꾸미기 × 사기/팔기, 정렬·등급·안 가진 것만), **친구**(요청·수락·거절·끊기·인사·뽑기권 선물)를 한다(`web/src/pages-play.tsx`, `lib/actions.ts`). 서버 함수는 앱과 같은 것을 부르고 규칙·상한은 모두 서버가 정한다. 오류 문구는 앱과 같다(`lib/errors.ts`).
+- 웹은 뽑기에 `p_client_version = 999.0.0` 을 보낸다(최소 버전 검사에 막히지 않게; SQL 시험 추가).
+- 일일 미션은 현황만 보여 준다(쓰다듬기·돌봄 같은 진행은 앱에서 쌓인다). 친구 펫 동행·꾸미기 입히기·펫 돌봄은 앱에서만 한다(3단계).
+- 개발 서버 `?demo=1` 에서는 서버를 부르지 않고 성공한 것처럼 동작해 화면을 확인할 수 있다.

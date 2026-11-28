@@ -251,6 +251,9 @@ describe('앱 최소 버전 검사 (app_config.min_client_version)', () => {
       await call(u, 'gacha_pull', '0.15.2-beta');
       await call(u, 'gacha_cosmetic', '1.0.0');
       expect(await ticketsOf(db, u)).toBe(COST.cosmetic);
+      // 웹은 아주 큰 버전(999.0.0)을 보내서 최소 버전을 올려도 막히지 않는다
+      await call(u, 'gacha_cosmetic', '999.0.0');
+      expect(await ticketsOf(db, u)).toBe(0);
     } finally {
       await setMin('0.0.0');
     }
