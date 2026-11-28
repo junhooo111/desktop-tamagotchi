@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.19.1-polish",
+      "date": "2026-11-28",
+      "title": "친구 카드와 옷장 화면을 다듬었어요",
+      "body": "친구 카드의 버튼 글자가 꺾이던 것을 고치고, 옷장 미리보기에서 소품이 펫을 가리지 않게 했어요. 설정의 친구 펫 안내도 바로잡았어요.",
+      "en": {
+        "title": "Friend card and wardrobe polish",
+        "body": "Fixed friend-card button text wrapping, made props stop covering the pet in the wardrobe preview, and corrected the friend pet setting text."
+      },
+      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.19.1"
+    },
+    {
       "id": "v0.19.0-events",
       "date": "2026-11-28",
       "title": "기간 한정 이벤트가 생겼어요",

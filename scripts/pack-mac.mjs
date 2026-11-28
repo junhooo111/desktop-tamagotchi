@@ -22,7 +22,9 @@ fs.mkdirSync(appDir, { recursive: true });
 fs.mkdirSync(outDir, { recursive: true });
 
 // 1) 앱 파일: 빌드 결과·정적 파일·테스트 페이지·package.json, 그리고 실행에 필요한 패키지(devDependencies 제외)
-for (const entry of ['dist', 'static', 'test-pages']) fs.cpSync(path.join(root, entry), path.join(appDir, entry), { recursive: true });
+// 화면 테스트 사이트(static/demo)는 앱에 넣지 않는다
+const demoDir = path.join(root, 'static', 'demo');
+for (const entry of ['dist', 'static', 'test-pages']) fs.cpSync(path.join(root, entry), path.join(appDir, entry), { recursive: true, filter: (src) => src !== demoDir });
 fs.rmSync(path.join(appDir, 'dist', 'shared', 'art', 'dev-preview.js'), { force: true });
 fs.copyFileSync(path.join(root, 'package.json'), path.join(appDir, 'package.json'));
 fs.copyFileSync(path.join(root, 'package-lock.json'), path.join(appDir, 'package-lock.json'));
