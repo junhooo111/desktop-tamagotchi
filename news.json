@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.1-website",
+      "date": "2026-11-28",
+      "title": "웹사이트가 열렸어요",
+      "body": "dotchi-pet.vercel.app 에서 내 컬렉션을 보고 뽑기·경매장·친구를 웹에서도 할 수 있어요. 이름은 Dotchi Pet 으로 통일됐어요.",
+      "en": {
+        "title": "The website is open",
+        "body": "At dotchi-pet.vercel.app you can browse your collection and use gacha, the auction house and friends on the web. The name is now Dotchi Pet."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.1"
+    },
+    {
       "id": "v0.20.0-dotchi",
       "date": "2026-11-28",
       "title": "이름이 Dotchi 로 바뀌었어요",

@@ -7,7 +7,23 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
-> 🐣 **v0.20.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.20.1** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+
+<p align="center">
+  <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
+</p>
+
+### 🌐 웹사이트: [dotchi-pet.vercel.app](https://dotchi-pet.vercel.app)
+
+설치하지 않아도, 앱을 쓰고 있다면 더 많이 할 수 있어요.
+
+| | 로그인 없이 | GitHub 로 로그인하면 |
+|---|---|---|
+| 구경 | 아무 GitHub 이름의 **공개 프로필**(`dotchi-pet.vercel.app/#/u/이름`): 대표 펫과 움직이는 카드 | **내 컬렉션**: 동물 도감과 꾸미기 5종(장식·색·목 장식·효과·소품), 일일 미션 현황 |
+| 하기 | 앱 **설치 안내**(Windows·macOS) | **동물·꾸미기 뽑기**, 출석 보상, **경매장**에서 사고팔기, **친구** 요청·수락·인사·뽑기권 선물 |
+| 겨루기 | | **랭킹**(도감·히든·펫 수·최고 레벨·뽑기·꾸미기) |
+
+계정과 규칙은 앱과 **같은 서버**를 써요. 앱에서 모은 컬렉션과 친구가 웹에 그대로 보이고, 웹에서 뽑은 것도 앱에 그대로 들어와요. 펫을 돌보는 것(쓰다듬기·밥·산책)과 친구 펫 데리고 다니기는 앱에서 해요.
 
 ## 내 펫을 GitHub 프로필에 붙이기 (1분)
 

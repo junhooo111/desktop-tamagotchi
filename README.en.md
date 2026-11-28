@@ -7,7 +7,23 @@ For developers there is a bonus: the pet looks at the `localhost` pages you are 
 
 ![Pets wandering the desktop: 26 animals from common to legendary, and the silhouettes of 5 hidden animals you can only meet through gacha](docs/images/hero.svg)
 
-> 🐣 **v0.20.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.20.1** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+
+<p align="center">
+  <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
+</p>
+
+### 🌐 Website: [dotchi-pet.vercel.app](https://dotchi-pet.vercel.app)
+
+You can do a lot without installing anything, and even more if you already use the app.
+
+| | Without logging in | After logging in with GitHub |
+|---|---|---|
+| Browse | Any GitHub user's **public profile** (`dotchi-pet.vercel.app/#/u/name`): the featured pet and the animated card | **My collection**: the animal codex and 5 kinds of cosmetics (accessories, colors, neck items, effects, props), today's mission progress |
+| Do | **Install guide** for Windows and macOS | **Animal and cosmetic gacha**, the daily ticket, buying and selling in the **auction house**, **friends** (requests, accept, wave, gift a ticket) |
+| Compete | | **Rankings** (codex, hidden, pets, top level, pulls, cosmetics) |
+
+The website uses the **same server and the same rules** as the app. What you collect in the app shows up on the web, and what you pull on the web lands in the app. Caring for your pet (petting, feeding, walks) and taking a friend's pet along happen in the app.
 
 ## Put your pet on your GitHub profile (1 minute)
 
