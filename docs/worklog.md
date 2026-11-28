@@ -600,3 +600,4 @@
 - GitHub 저장소를 `dotchi` → **`dotchi-pet`** 으로 바꿨다(옛 두 이름의 공지 파일·`latest.yml`·`latest-mac.json`·API 주소가 모두 넘어가는 것을 확인). 코드의 주소(`news.ts`·`mac-updater.ts`·`package.json` publish·웹 `brand.ts`)·README·문서를 새 이름으로 바꿨다.
 - 웹 이름은 **Dotchi Pet**(제목·헤더·README 제목). 앱 안의 짧은 이름은 Dotchi 그대로.
 - Vercel 프로젝트를 `dotchi-pet` 으로 바꾸고 `dotchi-pet.vercel.app` 을 쓴다. (`dotchi.vercel.app` 은 다른 사람이 쓰고 있어서 못 썼다.)
+- 수동 연결을 지우고 `vercel domains add dotchi-pet.vercel.app dotchi-pet` 으로 프로젝트 도메인에 붙였다. 재배포 후 https://dotchi-pet.vercel.app 이 공개(200)로 열리고 production URL 이 됐다(옛 `dotchi-eight.vercel.app` 도 계속 열린다).
