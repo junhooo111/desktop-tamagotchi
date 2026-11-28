@@ -1,7 +1,7 @@
 {
   "name": "desktop-tamagotchi",
   "version": "0.19.1",
-  "description": "바탕화면에 띄워 두고 키우는 다마고치형 데스크톱 펫",
+  "description": "바탕화면에 띄워 두고 키우는 도트 데스크톱 펫. 내가 만드는 웹 화면도 살펴 줘요.",
   "private": true,
   "type": "module",
   "main": "dist/main/main.js",
@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "com.desktop-tamagotchi.app",
-    "productName": "Desktop Tamagotchi",
+    "productName": "Dotchi",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -52,14 +52,15 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "executableName": "Desktop Tamagotchi"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Desktop Tamagotchi",
-      "artifactName": "Desktop-Tamagotchi-Setup-${version}.${ext}"
+      "shortcutName": "Dotchi",
+      "artifactName": "Dotchi-Setup-${version}.${ext}"
     },
     "publish": [
       {

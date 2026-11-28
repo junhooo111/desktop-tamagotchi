@@ -1,4 +1,4 @@
-# 데스크톱 다마고치
+# Dotchi
 
 **한국어** · [English](README.en.md)
 
@@ -17,7 +17,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 2. 우클릭 → **`☁ 내 아이디` → `GitHub 프로필용 카드 주소 복사`** 를 누릅니다. 이런 한 줄이 복사돼요.
 
    ```markdown
-   ![Desktop Tamagotchi](https://bqsidhjdxoxtrmmymwej.supabase.co/functions/v1/card?user=내GitHub아이디)
+   ![Dotchi](https://bqsidhjdxoxtrmmymwej.supabase.co/functions/v1/card?user=내GitHub아이디)
    ```
 3. GitHub 에서 **내 프로필 저장소**(`내아이디/내아이디`, README 를 켜 둔 공개 저장소)의 `README.md` 에 붙여 넣고 저장하면 끝이에요. 처음이라면 [GitHub 프로필 README 만들기](https://docs.github.com/ko/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme)를 먼저 보세요.
 
@@ -63,7 +63,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 
 ### Windows
 
-1. **[릴리스 페이지](https://github.com/junhooo111/desktop-tamagotchi/releases/latest)** 에서 `Desktop-Tamagotchi-Setup-<버전>.exe` 를 내려받습니다. (`.blockmap`·`latest.yml` 은 자동 업데이트용이라 받지 않아도 됩니다.)
+1. **[릴리스 페이지](https://github.com/junhooo111/desktop-tamagotchi/releases/latest)** 에서 `Dotchi-Setup-<버전>.exe` 를 내려받습니다. (`.blockmap`·`latest.yml` 은 자동 업데이트용이라 받지 않아도 됩니다.)
 2. 내려받은 파일을 더블클릭합니다. 설치 창 없이 바로 설치되고, 끝나면 펫이 나타납니다. 관리자 권한은 필요 없고 시작 메뉴와 바탕화면에 바로가기가 생깁니다.
 3. **"Windows의 PC 보호" 경고가 뜨면**: 서명 인증서가 없는 개인 프로젝트라서 나오는 경고입니다. 파란 창의 **`추가 정보`** → **`실행`** 을 누르세요. 출처가 이 저장소의 릴리스인지만 확인하면 됩니다.
 
@@ -81,7 +81,7 @@ xattr -cr "/Applications/Desktop Tamagotchi.app"
 
 ### 지우기와 데이터
 
-- 지우기: Windows `설정 ▸ 앱 ▸ 설치된 앱` 에서 `Desktop Tamagotchi` 를 제거합니다.
+- 지우기: Windows `설정 ▸ 앱 ▸ 설치된 앱` 에서 `Dotchi` 를 제거합니다.
 - 펫 기록은 `%APPDATA%\desktop-tamagotchi` 폴더(맥은 `~/Library/Application Support/desktop-tamagotchi`)에 저장되어 **앱을 지웠다 다시 깔아도 남습니다.** 처음부터 다시 키우려면 앱을 종료하고 그 폴더를 지우세요.
 - 새 설치 파일을 직접 만들고 싶다면 [개발자 문서](docs/development.md)를 보세요.
 

@@ -32,7 +32,10 @@ export interface MacManifest {
 }
 
 const VERSION = /^\d+\.\d+\.\d+$/;
-const FILE_NAME = /^Desktop-Tamagotchi-\d+\.\d+\.\d+-mac-(x64|arm64)\.zip$/;
+/** 파일 이름: 옛 이름(Desktop-Tamagotchi-…)과 새 이름(Dotchi-…)을 모두 받아들인다(이름을 바꾸는 전환기). */
+const FILE_NAME = /^(Desktop-Tamagotchi|Dotchi)-\d+\.\d+\.\d+-mac-(x64|arm64)\.zip$/;
+/** zip 안의 앱 번들 이름 후보(새 이름 먼저) */
+const APP_BUNDLE_NAMES = ['Dotchi.app', 'Desktop Tamagotchi.app'] as const;
 const SHA512 = /^[0-9a-f]{128}$/;
 
 /** latest-mac.json 을 검증한다. 이상하면 null. 파일 이름·해시·크기가 형식에 맞지 않는 항목은 버린다. */
@@ -50,15 +53,15 @@ export function parseManifest(raw: unknown): MacManifest | null {
     const sha512 = typeof e['sha512'] === 'string' ? e['sha512'].toLowerCase() : '';
     const size = typeof e['size'] === 'number' && Number.isFinite(e['size']) && e['size'] > 0 ? e['size'] : 0;
     // 파일 이름의 버전·아키텍처가 매니페스트와 어긋나면 믿지 않는다.
-    if (!m || name !== `Desktop-Tamagotchi-${version}-mac-${m[1]}.zip` || !SHA512.test(sha512) || size === 0) continue;
-    files.push({ arch: m[1] as MacArch, name, sha512, size });
+    if (!m || name !== `${m[1]}-${version}-mac-${m[2]}.zip` || !SHA512.test(sha512) || size === 0) continue;
+    files.push({ arch: m[2] as MacArch, name, sha512, size });
   }
   return { version, files };
 }
 
 export { isNewerVersion };
 
-/** 실행 파일 경로에서 앱 번들(…/Desktop Tamagotchi.app)을 찾는다. 개발 실행처럼 .app 안이 아니면 null. */
+/** 실행 파일 경로에서 앱 번들(…/Desktop Tamagotchi.app 또는 …/Dotchi.app)을 찾는다. 개발 실행처럼 .app 안이 아니면 null. */
 export function appBundleOf(execPath: string): string | null {
   const i = execPath.indexOf('.app/');
   return i < 0 ? null : execPath.slice(0, i + 4);
@@ -76,7 +79,7 @@ export function buildInstallScript(opts: { pid: number; appPath: string; newAppP
   const next = shellQuote(opts.newAppPath);
   return [
     '#!/bin/sh',
-    '# Desktop Tamagotchi 업데이트: 앱이 끝나면 새 앱으로 바꾼다(실패하면 되돌린다).',
+    '# Dotchi 업데이트: 앱이 끝나면 새 앱으로 바꾼다(실패하면 되돌린다).',
     `APP=${app}`,
     `NEW=${next}`,
     `PID=${Math.trunc(opts.pid)}`,
@@ -168,8 +171,9 @@ export class MacAutoUpdater implements AutoUpdaterLike {
     if (actual !== file.sha512) throw new Error('받은 파일이 올바르지 않습니다(해시가 다릅니다)');
     const out = `${dir}/extracted`;
     await this.deps.extract(zip, out);
-    const newAppPath = `${out}/Desktop Tamagotchi.app`;
-    if (!this.deps.exists(newAppPath)) throw new Error('받은 파일에서 앱을 찾지 못했습니다');
+    const found = APP_BUNDLE_NAMES.map((n) => `${out}/${n}`).find((p) => this.deps.exists(p));
+    if (!found) throw new Error('받은 파일에서 앱을 찾지 못했습니다');
+    const newAppPath = found;
     this.downloaded = { version, newAppPath };
     this.emit('update-downloaded', { version });
   }

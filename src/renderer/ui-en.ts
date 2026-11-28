@@ -9,7 +9,7 @@ export const UI_EN: Record<string, string> = {
   '확인하는 중…': 'Checking…',
   // 설정
   설정: 'Settings',
-  'Desktop Tamagotchi 설정': 'Desktop Tamagotchi Settings',
+  'Dotchi 설정': 'Dotchi Settings',
   '펫 크기': 'Pet size',
   '1배가 마우스 커서 정도입니다. 크게 하면 도트가 선명하게 커집니다.': 'At 1x the pet is about the size of a mouse cursor. Larger sizes keep the pixels crisp.',
   '1배 (커서 크기)': '1x (cursor size)',

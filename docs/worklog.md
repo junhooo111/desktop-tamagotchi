@@ -580,3 +580,10 @@
 - 홈 하단의 검색·버튼 줄과 푸터를 없애고, 메인을 **소개 → 설치하기(Windows/macOS) → 시작하기 → 자주 묻는 것** 으로 채웠다(`web/src/pages-home.tsx`). 설치 버튼은 GitHub 최신 릴리스에서 버전과 내려받기 주소를 읽어 온다(`web/src/lib/release.ts`, 못 읽으면 릴리스 페이지 링크).
 - 크리스마스 장면을 가로 전체 폭·더 크게(320x140 → 440x240), 펫 10마리가 눈밭 전체를 돌아다니게 했다. 먼 숲 실루엣을 추가했다.
 - 서비스 이름과 저장소 주소는 `web/src/brand.ts` 한 곳에 모았다(이름을 바꿀 때 여기만 고친다).
+
+## 2026-11-28 — 이름을 Dotchi 로 변경(표시 이름만)
+
+- 사용자에게 보이는 이름을 **Dotchi** 로 바꿨다: 앱 표시 이름(`productName`)·설치 파일 `Dotchi-Setup-<버전>.exe`·바로가기·알림·설정 창·트레이·확장 프로그램·웹·README·문서. 상표(Tamagotchi) 문제를 피하려는 변경이라 "다마고치형" 같은 설명도 "도트 펫"으로 바꿨다. (이름 후보 조사에서 Dotchi 는 GitHub 에 비슷한 이름의 저장소 둘 — Nothing Phone 용 펫 앱, macOS 배포 저장소 — 과 `dotchi.com` 등록이 있었으나 사용자가 그대로 쓰기로 했다.)
+- **일부러 바꾸지 않은 것**(기존 사용자가 끊기지 않게, `CLAUDE.md` 에 기록): 앱 id, 데이터 폴더 `desktop-tamagotchi`, 로그인 딥링크 `desktop-tamagotchi://`, 저장소·npm 이름, 윈도 실행 파일 이름(`executableName`), 맥 zip 이름과 안의 `Desktop Tamagotchi.app`(옛 버전의 맥 자동 업데이트가 이 이름만 찾는다).
+- 맥 업데이터는 새 이름(`Dotchi-…-mac-*.zip`, `Dotchi.app`)과 옛 이름을 모두 받아들인다(`mac-updater.ts`, 시험 추가). 대부분 사용자가 이 버전 이상으로 넘어온 뒤 맥 zip·앱 이름도 Dotchi 로 바꾼다.
+- 남은 일: 저장소 이름 변경(GitHub 가 옛 주소를 넘겨 주지만 업데이트 주소를 쓰는 앱이 있어 신중히), 이 변경을 담은 릴리스, Supabase 의 GitHub OAuth 앱 이름·카드 문구 정리.

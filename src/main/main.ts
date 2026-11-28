@@ -1328,7 +1328,7 @@ function openSettings(): void {
     minimizable: false,
     maximizable: false,
     autoHideMenuBar: true,
-    title: L('Desktop Tamagotchi 설정', 'Desktop Tamagotchi Settings'),
+    title: L('Dotchi 설정', 'Dotchi Settings'),
     backgroundColor: '#fffdf5',
     show: false,
     webPreferences: {
@@ -1403,7 +1403,7 @@ async function checkNews(): Promise<void> {
   }
   pick.show.forEach((item, i) => setTimeout(() => say(newsText(item)), i * NEWS_GAP_MS));
   const first = pick.show[0];
-  if (first && Notification.isSupported()) new Notification({ title: L('Desktop Tamagotchi 공지', 'Desktop Tamagotchi news'), body: newsLocal(first, currentLang()).title }).show();
+  if (first && Notification.isSupported()) new Notification({ title: L('Dotchi 공지', 'Dotchi news'), body: newsLocal(first, currentLang()).title }).show();
   updateTray();
 }
 
@@ -1418,7 +1418,7 @@ function remindUpdate(): void {
   if (!r) return;
   say(r.text);
   if (r.toast && Notification.isSupported()) {
-    const n = new Notification({ title: L('Desktop Tamagotchi 새 버전', 'Desktop Tamagotchi update'), body: r.text.replace(/^새 버전 /, '') + '\n' + L('이 알림을 누르면 바로 설치해요.', 'Click this notification to install now.'), silent: false });
+    const n = new Notification({ title: L('Dotchi 새 버전', 'Dotchi update'), body: r.text.replace(/^새 버전 /, '') + '\n' + L('이 알림을 누르면 바로 설치해요.', 'Click this notification to install now.'), silent: false });
     n.on('click', () => void updates?.installNow());
     n.show();
   }
@@ -1953,7 +1953,7 @@ async function askSyncChoice(info: ConflictInfo): Promise<Choice> {
   const when = info.accountUpdatedAt ? new Date(info.accountUpdatedAt).toLocaleString() : '';
   const r = await dialog.showMessageBox({
     type: 'question',
-    title: L('Desktop Tamagotchi — 계정과 맞추기', 'Desktop Tamagotchi — Sync with account'),
+    title: L('Dotchi — 계정과 맞추기', 'Dotchi — Sync with account'),
     message: L('이 PC와 계정에 서로 다른 진행이 있어요. 어느 쪽을 쓸까요?', 'This PC and your account have different progress. Which one should be used?'),
     detail: [line(L('이 PC', 'This PC'), info.local), line(L(`계정(${info.accountDevice ?? '다른 PC'}${when ? ', ' + when : ''})`, `Account (${info.accountDevice ?? 'another PC'}${when ? ', ' + when : ''})`), info.account), '', L('덮어쓰이는 쪽의 진행은 백업돼서 나중에 되돌릴 수 있어요.', 'The progress that gets overwritten is backed up, so you can restore it later.')].join('\n'),
     buttons: [L('계정의 진행을 이 PC에 받기 (다시 시작)', 'Use the account progress on this PC (restarts)'), L('이 PC의 진행을 계정에 올리기', 'Upload this PC progress to the account'), L('나중에', 'Later')],
@@ -2789,7 +2789,7 @@ if (!app.requestSingleInstanceLock()) {
     setupIpc();
     win = createWindow();
     tray = new Tray(trayIcon());
-    tray.setToolTip('desktop-tamagotchi');
+    tray.setToolTip('Dotchi');
     tray.setContextMenu(buildMenu());
     if (SMOKE) runSmoke(win);
 

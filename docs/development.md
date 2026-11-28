@@ -13,7 +13,7 @@ npm install
 npm run dist
 ```
 
-끝나면 `release\Desktop-Tamagotchi-Setup-<버전>.exe` 가 생깁니다.
+끝나면 `release\Dotchi-Setup-<버전>.exe` 가 생깁니다.
 
 ### macOS 배포 파일 만들기
 
@@ -61,7 +61,7 @@ npm run chrome         # 검사용 브라우저 열기 (주소를 붙이면 그 
 npm run icon           # 앱 아이콘(build/icon.*)을 펫 도트에서 다시 만들기
 npm run build:extension # 확장의 content.js 를 앱의 검사 규칙으로 다시 만들기(npm run build 가 함께 실행)
 npm run pack           # 설치 없이 실행해 볼 수 있는 폴더 빌드(release/win-unpacked)
-npm run dist           # 설치 파일(release/Desktop-Tamagotchi-Setup-<버전>.exe) 만들기
+npm run dist           # 설치 파일(release/Dotchi-Setup-<버전>.exe) 만들기
 ```
 
 환경 변수: `PET_CDP_PORT`(크롬 디버그 포트, 기본 9222), `PET_FEED_PORT`(확장 수신 포트, 기본 47831), `PET_DEMO_PORT`(시험 페이지 포트, 기본 5199).
