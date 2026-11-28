@@ -12,7 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "chrome": "npm run build && node scripts/open-chrome.mjs",
-    "demo": "npm run build && node scripts/demo-server.mjs",
+    "demo": "npm run build && npx tsx scripts/make-demo-wardrobe.ts && node scripts/make-demo.mjs",
     "icon": "npm run build && node scripts/make-icon.mjs",
     "pack": "npm run build && electron-builder --win --dir",
     "dist": "npm run build && electron-builder --win --publish never",

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Desktop Tamagotchi 화면 테스트</title>
+    <style>
+      body { margin: 0; font: 14px/1.5 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: #fffdf5; color: #3b2f2f; }
+      header { padding: 10px 16px; border-bottom: 1px solid #eadfc4; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      header h1 { font-size: 16px; margin: 0 12px 0 0; }
+      nav button, .controls button, .controls select { border: 1px solid #d9c9a8; background: #fff; border-radius: 8px; padding: 5px 12px; font: inherit; cursor: pointer; }
+      nav button[aria-selected='true'] { background: #ffe9a8; border-color: #e0b84a; font-weight: 700; }
+      main { padding: 12px 16px; }
+      .controls { display: flex; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+      .controls label { display: inline-flex; gap: 6px; align-items: center; }
+      .stage { position: relative; width: 460px; height: 460px; border: 1px dashed #d9c9a8; border-radius: 10px; background: linear-gradient(#fff6dc, #fffdf5 70%, #e9f3d5 70%); overflow: hidden; }
+      .stage iframe { width: 460px; height: 460px; border: 0; background: transparent; }
+      .win { border: 1px solid #d9c9a8; border-radius: 10px; overflow: hidden; background: #fff; }
+      .win iframe { border: 0; display: block; }
+      .note { color: #7a6a5a; font-size: 12px; margin: 6px 0 0; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🐣 화면 테스트 사이트</h1>
+      <nav id="tabs">
+        <button data-tab="pet" aria-selected="true">펫 화면</button>
+        <button data-tab="market" aria-selected="false">경매장</button>
+        <button data-tab="friends" aria-selected="false">친구</button>
+        <button data-tab="wardrobe" aria-selected="false">옷장</button>
+        <button data-tab="settings" aria-selected="false">설정</button>
+        <button data-tab="menu" aria-selected="false">우클릭 메뉴</button>
+      </nav>
+    </header>
+    <main>
+      <section id="pet">
+        <div class="controls">
+          <label>소품 <select id="prop"></select></label>
+          <label>친구 펫 <select id="comp"></select></label>
+          <label>친구 소품 <select id="cprop"></select></label>
+          <label>동작 <select id="mode"><option value="idle">가만히</option><option value="walk">걷기</option><option value="sleep">졸기</option></select></label>
+          <label>바라보는 쪽 <select id="dir"><option value="right">오른쪽</option><option value="left">왼쪽</option></select></label>
+          <label>자리 <select id="surface"><option value="floor">바닥</option><option value="wallL">벽(왼쪽)</option></select></label>
+          <label>크기 <select id="scale"><option>1</option><option selected>2</option><option>3</option></select></label>
+        </div>
+        <div class="controls">
+          <button data-say="📋 오늘의 미션 완료! 뽑기권 +2장 (연속 3일)">미션 완료 말풍선</button>
+          <button data-say="🎉 kim-dev 님이 전설 동물을 얻었어요! (외 1건)">친구 소식 말풍선</button>
+          <button data-say="🎉 연말 선물 주간 — 미션 보상 +1장, 동행 보너스 2배">이벤트 말풍선</button>
+          <button data-say="🐾 친구 펫과 함께해서 경험치 +18">동행 보너스 말풍선</button>
+          <button data-say="💰 kim 님이 황금 목걸이를 90 게임머니에 샀어요!">판매 알림 말풍선</button>
+        </div>
+        <div class="stage"><iframe id="petFrame" src="index.html" title="펫 화면"></iframe></div>
+        <p class="note">실제 앱과 같은 화면 코드를 가짜 데이터로 돌립니다. 소품과 친구 펫은 위 선택으로 바꿔 보세요(쓰다듬기: 펫 클릭 대신 "좋아하는 모습"은 앱에서 확인).</p>
+      </section>
+      <section id="market" hidden><div class="win" style="width: 505px"><iframe src="market.html" width="505" height="620" title="경매장"></iframe></div></section>
+      <section id="friends" hidden><div class="win" style="width: 505px"><iframe src="friends.html" width="505" height="640" title="친구"></iframe></div></section>
+      <section id="wardrobe" hidden><div class="win" style="width: 505px"><iframe src="wardrobe.html" width="505" height="640" title="옷장"></iframe></div></section>
+      <section id="settings" hidden><div class="win" style="width: 505px"><iframe src="settings.html" width="505" height="640" title="설정"></iframe></div></section>
+      <section id="menu" hidden><div class="win" style="width: 330px"><iframe src="menu.html" width="330" height="540" title="우클릭 메뉴"></iframe></div></section>
+    </main>
+    <script src="hub.js"></script>
+  </body>
+</html>

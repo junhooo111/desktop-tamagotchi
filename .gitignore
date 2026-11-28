@@ -15,3 +15,12 @@ release-mac/
 
 # Supabase CLI 연결 캐시(PC마다 다름)
 supabase/.temp/
+
+# 화면 테스트 사이트에서 자동 생성되는 파일(npm run demo)
+static/demo/index.html
+static/demo/market.html
+static/demo/friends.html
+static/demo/settings.html
+static/demo/wardrobe.html
+static/demo/menu.html
+static/demo/stub-wardrobe.js
