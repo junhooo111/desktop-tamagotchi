@@ -563,3 +563,10 @@
 - 설정 `errorReports`(기본 꺼짐) + `설정 → 익명 오류 보내기`. 켠 사람만 오류 **종류와 횟수**·앱 버전·OS 종류를 보낸다(`error-report.ts`). 메시지·경로·사용자 정보는 보내지 않고 로그인 정보도 싣지 않는다.
 - 서버 `0035_error_counts.sql`(운영 적용): `error_counts` + `report_errors`(anon 허용, 형식·개수 제한). 시험 `supabase/tests/error-counts.test.ts`.
 - 수집 종류: `crash_main`(uncaughtExceptionMonitor, 기본 동작 유지), `unhandled_rejection`, `renderer_gone:*`, `child_gone:*`, `rpc_network:<함수>`, `rpc_server:<함수>`. 운영법과 개인정보 설명은 `docs/error-reporting.md`, README 개인정보 절에도 추가했다.
+
+## 2026-11-28 — 웹사이트 1단계(읽기 전용) 첫 버전
+
+- `web/`(Vite+React+TS)에 사이트를 만들었다. 앱의 그림 코드(`src/shared`)를 `@shared` 별칭으로 그대로 쓴다. 해시 라우팅(`#/`, `#/u/<이름>`, `#/me`, `#/friends`, `#/ranking`).
+- 공개 프로필(로그인 없이): `public_card_data` 로 대표 펫(색·장식·목 장식·효과)과 움직이는 카드(`renderCardFromRow`)를 보여 준다. 실제 계정(junhooo111)으로 확인했다.
+- 내 컬렉션·친구·랭킹(로그인 필요): 도감(가진 것은 컬러·레벨, 못 가진 것은 실루엣, 히든 이름 비밀), 꾸미기 5종(등급 색, 소품 움직임), 친구 목록(친밀도·함께 다닌 시간), 랭킹 6종. 개발 서버의 `?demo=1` 예시 데이터로 화면을 확인했다.
+- 못 한 것: **GitHub 로그인 실제 연결**(Supabase 대시보드의 Redirect URLs 에 사이트 주소를 추가해야 함), 배포(호스팅 결정 필요). CI 에 `web` 빌드 작업을 추가했다.

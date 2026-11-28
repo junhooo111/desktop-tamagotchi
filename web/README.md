@@ -1,0 +1,29 @@
+# 웹사이트 (1단계: 읽기 전용)
+
+앱의 컬렉션·친구·랭킹을 웹에서 보고, 공개 프로필(`#/u/<GitHub 이름>`)을 공유하는 사이트. 계획은 [docs/web-plan.md](../docs/web-plan.md).
+
+Vite + React + TypeScript. 앱의 그림·규칙 코드(`../src/shared`)를 `@shared` 별칭으로 그대로 가져다 쓴다.
+
+## 실행
+
+```powershell
+cd web
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # dist/ 에 정적 파일을 만든다
+```
+
+- **로그인 없이 보기**: 홈의 "친구의 펫 구경하기"나 `#/u/<GitHub 이름>`(공개 프로필)은 로그인 없이 된다.
+- **로그인 화면 미리보기**: 개발 서버에서 주소에 `?demo=1` 을 붙이면(`http://localhost:5173/?demo=1#/me`) 로그인한 것처럼 예시 데이터로 모든 화면을 볼 수 있다(서버·GitHub 로그인 불필요, 배포본에서는 꺼져 있다).
+
+## GitHub 로그인을 쓰려면
+
+Supabase 대시보드 → Authentication → URL Configuration → **Redirect URLs** 에 사이트 주소를 추가한다(개발: `http://localhost:5173`, 배포: 실제 주소). 앱이 쓰는 GitHub OAuth 설정은 그대로 쓴다(콜백 주소는 Supabase 의 것).
+
+## 환경 변수(선택)
+
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 로 서버 주소·공개 키를 덮어쓸 수 있다(기본값은 앱과 같은 프로젝트). 비밀 키는 절대 넣지 않는다.
+
+## 배포
+
+정적 파일(`dist/`)이라 Vercel·GitHub Pages·Cloudflare Pages 어디든 된다. 해시 라우팅이라 따로 리다이렉트 설정이 필요 없다. Vercel 이라면 루트 디렉터리를 `web` 으로, 빌드 명령을 `npm run build`, 출력을 `dist` 로 지정한다.
