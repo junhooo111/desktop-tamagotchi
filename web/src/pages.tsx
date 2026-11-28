@@ -3,6 +3,7 @@ import { COSMETIC_ITEMS, type CosmeticKind } from '@shared/cosmetics';
 import { RARITY_COLOR, RARITY_NAME } from '@shared/rarity';
 import { SPECIES, hasLegendForm, type SpeciesId } from '@shared/species';
 import { levelOf } from '@shared/pet';
+import { ChristmasScene } from './components/ChristmasScene';
 import { CosmeticCard, GradeTag } from './components/Cosmetic';
 import { Pet } from './components/Pet';
 import { METRICS, fetchFriends, fetchLeaderboard, fetchMyCollection, fetchPublicProfile, type FriendRow, type Metric, type MyCollection, type PublicProfile, type RankRow } from './lib/data';
@@ -35,30 +36,10 @@ function NeedLogin() {
 
 export function Home({ loggedIn }: { loggedIn: boolean }) {
   const [name, setName] = useState('');
-  const sample: SpeciesId[] = ['cat', 'fox', 'dragon', 'panda', 'griffin'];
   return (
     <>
-      <section className="hero">
-        <div className="hero-pets">
-          {sample.map((id, i) => (
-            <div key={id} className="hero-pet" style={{ animationDelay: `${i * 0.25}s` }}>
-              <Pet speciesId={id} xp={500} size={88} />
-            </div>
-          ))}
-        </div>
-        <h1>화면 구석에 사는 펫, 이제 웹에서도</h1>
-        <p className="lead">GitHub 계정으로 키우는 데스크톱 펫. 모은 동물과 꾸미기, 친구, 랭킹을 여기서 구경하고 자랑해요.</p>
-        <div className="actions">
-          {loggedIn ? (
-            <button className="btn primary" onClick={() => go('/me')}>내 컬렉션 보기</button>
-          ) : (
-            <button className="btn primary" onClick={() => void signInWithGithub()}>GitHub 로 로그인</button>
-          )}
-          <a className="btn" href="https://github.com/junhooo111/desktop-tamagotchi/releases/latest">앱 받기</a>
-        </div>
-      </section>
-      <section className="card">
-        <h2>친구의 펫 구경하기</h2>
+      <ChristmasScene />
+      <section className="home-actions">
         <form
           className="search"
           onSubmit={(e) => {
@@ -67,10 +48,17 @@ export function Home({ loggedIn }: { loggedIn: boolean }) {
             if (n) go(`/u/${encodeURIComponent(n)}`);
           }}
         >
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="GitHub 이름 (예: octocat)" maxLength={39} aria-label="GitHub 이름" />
-          <button className="btn primary" type="submit">보기</button>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="GitHub 이름으로 펫 찾기" maxLength={39} aria-label="GitHub 이름" />
+          <button className="btn primary" type="submit">찾기</button>
         </form>
-        <p className="muted">앱에 한 번이라도 로그인한 사람의 공개 프로필을 볼 수 있어요. 로그인하지 않아도 돼요.</p>
+        <div className="actions">
+          {loggedIn ? (
+            <button className="btn" onClick={() => go('/me')}>내 컬렉션</button>
+          ) : (
+            <button className="btn" onClick={() => void signInWithGithub()}>GitHub 로그인</button>
+          )}
+          <a className="btn" href="https://github.com/junhooo111/desktop-tamagotchi/releases/latest">앱 받기</a>
+        </div>
       </section>
     </>
   );

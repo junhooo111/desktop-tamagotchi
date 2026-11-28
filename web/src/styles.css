@@ -50,13 +50,10 @@ main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
 .btn.small { padding: 5px 12px; font-size: 0.85rem; }
 .btn:focus-visible, input:focus-visible, .chip:focus-visible, .row:focus-visible { outline: 3px solid #4a9bff; outline-offset: 2px; }
 
-.hero { text-align: center; padding: 28px 0 8px; }
-.hero h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.25; margin: 10px 0; }
-.lead { color: var(--muted); max-width: 560px; margin: 0 auto 18px; }
-.hero-pets { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; min-height: 100px; }
-.hero-pet { animation: bob 2.6s ease-in-out infinite; }
-@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.scene { display: block; width: 100%; aspect-ratio: 320 / 140; image-rendering: pixelated; border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #16193a; }
+.home-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 18px 0; }
+.home-actions .search { flex: 1; min-width: 240px; margin: 0; max-width: 520px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
 .card h2 { margin-top: 0; }
@@ -97,5 +94,4 @@ main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
 .empty { text-align: center; padding: 48px 12px; color: var(--muted); }
 .empty .btn { margin-top: 6px; }
 
-@media (prefers-reduced-motion: reduce) { .hero-pet { animation: none; } }
 @media (max-width: 560px) { .top { gap: 8px; } .top nav { order: 3; flex-basis: 100%; } }

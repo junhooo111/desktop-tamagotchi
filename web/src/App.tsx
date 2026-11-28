@@ -66,7 +66,7 @@ export function App() {
       </header>
       <main>{page}</main>
       <footer className="foot">
-        <span>앱과 같은 계정·같은 규칙을 써요.</span>
+        <span />
         <a href="https://github.com/junhooo111/desktop-tamagotchi" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </>
