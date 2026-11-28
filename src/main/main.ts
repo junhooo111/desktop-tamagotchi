@@ -16,7 +16,7 @@ import { renderProfileCard } from '../shared/card.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, type Choice, type ConflictInfo } from './account-sync.js';
 import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind } from './server-game.js';
-import { companionStage } from '../shared/companion.js';
+import { createCompanion } from './companion.js';
 import { createMissions } from './missions.js';
 import { createNotifier } from './notifier.js';
 import { SeenStore } from './seen-store.js';
@@ -281,20 +281,26 @@ const missionBoard = createMissions({
 const missionReport = (kind: MissionKind): void => void missionBoard.report(kind);
 const loadMissions = (): Promise<void> => missionBoard.load();
 
-/** 지금 데리고 다니는 친구 펫(서버 기준). 로그인하지 않았거나 설정을 끄면 쓰지 않는다. */
-let companion: CompanionInfo | null = null;
-
-/** 친구가 꾸민 모습(서버가 허용 목록으로 걸러 둔 값이지만 한 번 더 확인한다). */
-function companionLook(extras: Record<string, unknown> | null | undefined): { variant?: Variant; accessory?: Accessory; neck?: Neck; effect?: Effect; prop?: Prop } {
-  const e = extras ?? {};
-  return {
-    ...(isVariant(e['variant']) ? { variant: e['variant'] } : {}),
-    ...(isAccessory(e['accessory']) ? { accessory: e['accessory'] } : {}),
-    ...(isNeck(e['neck']) ? { neck: e['neck'] } : {}),
-    ...(isEffect(e['effect']) ? { effect: e['effect'] } : {}),
-    ...(isProp(e['prop']) && e['prop'] !== 'none' ? { prop: e['prop'] } : {}),
-  };
-}
+// ---- 친구 펫 동행(구현은 companion.ts) ----
+const companionMate = createCompanion({
+  game: () => serverGame,
+  serverOn: () => serverOn(),
+  enabled: () => settings.showCompanion,
+  sendView: () => sendView(),
+  gainPetXp: (xp) => {
+    const gained = gainXp(applyElapsedInPlace(), xp);
+    pet = gained.pet;
+    persist();
+    updateTray();
+    sendView();
+    return gained.note;
+  },
+  onTogether: () => missionReport('social'),
+  say: (t) => say(t),
+  L,
+});
+const refreshCompanion = (): Promise<void> => companionMate.refresh();
+const companionLoop = (): Promise<void> => companionMate.loop();
 
 function currentView(): PetView {
   return {
@@ -315,9 +321,7 @@ function currentView(): PetView {
     effect: settings.effect,
     prop: settings.prop,
     dirty: isDirty(pet),
-    ...(companion && settings.showCompanion && serverOn() && isSpeciesId(companion.species_id)
-      ? { companion: { speciesId: companion.species_id, stage: companionStage(companion.species_id, companion.pet_xp), ...companionLook(companion.extras) } }
-      : {}),
+    ...(companionMate.view() ? { companion: companionMate.view() } : {}),
   };
 }
 
@@ -1057,39 +1061,6 @@ interface FriendsView {
   companionId?: string | null;
 }
 
-/** 데리고 다니는 친구를 서버에서 다시 읽어 화면에 반영한다. */
-async function refreshCompanion(): Promise<void> {
-  const before = companion?.species_id + ':' + companion?.pet_xp + ':' + companion?.friendship_id;
-  companion = serverOn() && serverGame && settings.showCompanion ? await serverGame.companionCurrent() : null;
-  if (before !== companion?.species_id + ':' + companion?.pet_xp + ':' + companion?.friendship_id) sendView();
-}
-
-/** 동행 보너스: 서버가 한 시간에 한 번 정해 준 만큼 내 펫이 경험치를 받고, 친구가 쌓아 준 몫도 가져온다. */
-async function companionLoop(): Promise<void> {
-  const game = serverGame;
-  if (!serverOn() || !game) return;
-  await refreshCompanion();
-  let xp = 0;
-  let notes = '';
-  if (companion && settings.showCompanion) {
-    const t = await game.companionTick();
-    if (t?.granted) {
-      xp += t.pet_xp;
-      missionReport('social');
-    }
-  }
-  // 친구가 나를 데리고 다닌 몫(설정과 상관없이 받아 간다. 이미 서버가 상한을 지켜 쌓았다)
-  xp += await game.companionClaim();
-  if (xp <= 0) return;
-  const gained = gainXp(applyElapsedInPlace(), xp);
-  pet = gained.pet;
-  notes = gained.note;
-  persist();
-  updateTray();
-  sendView();
-  say(L(`🐾 친구 펫과 함께해서 경험치 +${xp}${notes ? ' · ' + notes : ''}`, `🐾 Time with a friend's pet: +${xp} XP${notes ? ' · ' + notes : ''}`));
-}
-
 function pendingFriendRequests(): number {
   return friendsCache.filter((f) => f.status === 'incoming').length;
 }
@@ -1119,7 +1090,7 @@ async function friendsData(): Promise<FriendsView> {
   if (!serverOn() || !serverGame) return { ok: false, message: L('로그인하면 친구를 사귈 수 있어요', 'Log in to make friends'), tickets: 0, rows: [] };
   const [ok] = await Promise.all([refreshFriends(), serverGame.refresh()]);
   if (!ok) return { ok: false, message: L('친구 목록을 불러오지 못했어요', 'Could not load your friends'), tickets: 0, rows: [] };
-  return { ok: true, tickets: serverGame.state?.tickets ?? 0, rows: friendsCache, companionId: companion?.friendship_id ?? null };
+  return { ok: true, tickets: serverGame.state?.tickets ?? 0, rows: friendsCache, companionId: companionMate.friendshipId() };
 }
 
 async function friendsAct(run: (g: ServerGame) => Promise<{ ok: boolean; message: string }>): Promise<{ ok: boolean; message: string; view: FriendsView }> {
