@@ -59,6 +59,17 @@ describe('notifier', () => {
     expect(seen.get('u1:gift')).toBe('t2');
   });
 
+  it('이벤트: 처음 보는 이벤트는 한 번만 알리고 목록을 돌려준다', async () => {
+    const ev = { id: 'snow', title_ko: '눈 오는 주간', title_en: 'Snow week', ends_at: '2030-01-01T00:00:00Z', mission_bonus: 1, companion_mult: 2 };
+    const { n, said } = setup({ activeEvents: vi.fn().mockResolvedValue([ev]) } as never);
+    expect(await n.checkEvents()).toEqual([ev]);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain('눈 오는 주간');
+    expect(said[0]).toContain('2배');
+    await n.checkEvents();
+    expect(said).toHaveLength(1); // 두 번째는 조용하다
+  });
+
   it('친구 소식: 동물은 등급만, 꾸미기는 이름을 알리고, 여러 건이면 외 N건을 붙인다', async () => {
     const friendHighlights = vi.fn().mockResolvedValue([
       { login: 'kim', kind: 'pet', item_id: '', rarity: 'hidden', at: 't2' },

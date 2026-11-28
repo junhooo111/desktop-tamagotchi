@@ -77,6 +77,16 @@ export interface FriendHighlight {
   at: string;
 }
 
+/** 지금 열려 있는 기간 한정 이벤트(효과는 서버가 적용한다. 앱은 알려 주기만 한다) */
+export interface GameEvent {
+  id: string;
+  title_ko: string;
+  title_en: string;
+  ends_at: string;
+  mission_bonus: number;
+  companion_mult: number;
+}
+
 export type MissionKind = 'pet' | 'care' | 'learn' | 'social';
 /** 오늘의 일일 미션 현황(서버가 알려 준다) */
 export interface MissionState {
@@ -403,6 +413,12 @@ export class ServerGame {
     const r = await this.rpc.call<FriendActionResult>('friend_gift_cosmetic', { p_friendship: id, p_kind: kind, p_item: item });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
     return { ok: true, message: '', result: r.data };
+  }
+
+  /** 지금 열려 있는 이벤트. 서버가 오래된 버전이거나 오류면 null. */
+  async activeEvents(): Promise<GameEvent[] | null> {
+    const r = await this.rpc.call<GameEvent[]>('active_events');
+    return r.error || !Array.isArray(r.data) ? null : r.data;
   }
 
   /** since 이후 친구가 얻은 전설·히든(최근 순, 최대 10개). */

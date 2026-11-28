@@ -15,7 +15,7 @@ import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, type Choice, type ConflictInfo } from './account-sync.js';
-import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type Grant, type MissionKind } from './server-game.js';
+import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind } from './server-game.js';
 import { companionStage } from '../shared/companion.js';
 import { createMissions } from './missions.js';
 import { createNotifier } from './notifier.js';
@@ -1866,6 +1866,7 @@ async function activateServer(): Promise<void> {
   setTimeout(() => void checkCosmeticTrades(), 26_000);
   setTimeout(() => void companionLoop(), 34_000);
   setTimeout(() => void checkFriendHighlights(), 40_000);
+  setTimeout(() => void refreshEvents(), 16_000);
   setTimeout(() => void loadMissions(), 14_000);
   setTimeout(() => void refreshFriends(), 6_000);
   setTimeout(() => void pushCardExtras(), 12_000);
@@ -1931,6 +1932,11 @@ const notifier = createNotifier({
     if (cosmetics) refreshWardrobe();
   },
 });
+/** 지금 열려 있는 이벤트(메뉴에 보여 준다) */
+let activeEvents: GameEvent[] = [];
+const refreshEvents = async (): Promise<void> => {
+  activeEvents = await notifier.checkEvents();
+};
 const checkSales = (): Promise<void> => notifier.checkSales();
 const checkCosmeticTrades = (): Promise<void> => notifier.checkCosmeticTrades();
 const checkFriendHighlights = (): Promise<void> => notifier.checkFriendHighlights();
@@ -2149,6 +2155,7 @@ function buildMenuModel(): MenuModel {
         label: L('온라인', 'Online'),
         icon: 'shop',
         items: [
+          ...activeEvents.map((e) => ({ id: `event:${e.id}`, label: `🎉 ${L(e.title_ko, e.title_en)}`, enabled: false as const, hint: L(`${new Date(e.ends_at).toLocaleDateString('ko-KR')}까지`, `until ${new Date(e.ends_at).toLocaleDateString('en-US')}`) })),
           { id: on('friends', () => openFriends()), label: L('친구…', 'Friends…'), icon: 'friends', enabled: logged, ...(pendingFriendRequests() > 0 ? { badge: String(pendingFriendRequests()) } : {}), ...(logged ? {} : { hint: needLogin }) },
           { id: on('market', () => openMarket()), label: L('경매장…', 'Auction house…'), icon: 'shop', enabled: logged, ...(logged ? {} : { hint: needLogin }) },
           { id: 'missions', label: L('오늘의 미션', 'Daily missions'), icon: 'list', enabled: logged, ...(logged ? { children: missionBoard.menuItems(), ...(missionBoard.doneCount() !== null ? { badge: `${missionBoard.doneCount()}/4` } : {}) } : { hint: needLogin }) },
@@ -2733,6 +2740,7 @@ if (!app.requestSingleInstanceLock()) {
       setInterval(() => void checkCosmeticTrades(), 5 * 60_000);
       setInterval(() => void companionLoop(), 10 * 60_000);
       setInterval(() => void checkFriendHighlights(), 5 * 60_000);
+      setInterval(() => void refreshEvents(), 10 * 60_000);
       setInterval(() => void loadMissions(), 10 * 60_000); // 날짜가 바뀌면 새 미션을 읽어 온다
       setInterval(() => void refreshFriends(true), 5 * 60_000);
       setInterval(() => void pushCardExtras(), 6 * 3_600_000); // 날짜가 바뀌면 다시 보낸다

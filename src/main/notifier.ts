@@ -5,7 +5,7 @@
 import { cosmeticName } from '../shared/cosmetic-names.js';
 import type { CosmeticKind } from '../shared/cosmetics.js';
 import { nameEn } from '../shared/en-text.js';
-import type { ServerGame } from './server-game.js';
+import type { GameEvent, ServerGame } from './server-game.js';
 import type { SeenStore } from './seen-store.js';
 
 export interface NotifierDeps {
@@ -111,5 +111,23 @@ export function createNotifier(d: NotifierDeps) {
     d.say(`🎉 ${text}${more}`);
   }
 
-  return { checkSales, checkCosmeticTrades, checkFriendHighlights };
+  /** 열려 있는 이벤트를 읽고, 처음 보는 이벤트는 한 번 알린다. 메뉴에 보여 줄 목록을 돌려준다. */
+  async function checkEvents(): Promise<GameEvent[]> {
+    const r = ready();
+    if (!r) return [];
+    const list = await r.game.activeEvents();
+    if (!list) return [];
+    for (const e of list) {
+      const key = `${r.uid}:evt:${e.id}`;
+      if (d.seen.get(key)) continue;
+      d.seen.mark(key, new Date().toISOString());
+      const bits: string[] = [];
+      if (e.mission_bonus > 0) bits.push(d.L(`미션 보상 +${e.mission_bonus}장`, `mission reward +${e.mission_bonus}`));
+      if (e.companion_mult > 1) bits.push(d.L(`동행 보너스 ${e.companion_mult}배`, `companion bonus x${e.companion_mult}`));
+      d.say(`🎉 ${d.L(e.title_ko, e.title_en)}${bits.length > 0 ? ` — ${bits.join(', ')}` : ''}`);
+    }
+    return list;
+  }
+
+  return { checkSales, checkCosmeticTrades, checkFriendHighlights, checkEvents };
 }
