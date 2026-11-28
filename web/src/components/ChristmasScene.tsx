@@ -5,9 +5,9 @@ import { hasLegendForm, spriteSet, type SpeciesId } from '@shared/species';
  * 크리스마스 시즌 홈 배경: 눈 내리는 마을 — 트리, 굴뚝 있는 집 지붕 위의 산타, 루돌프, 그리고 뛰어노는 펫들.
  * 320x140 의 작은 도트 화면에 그리고 CSS 로 크게 늘린다(image-rendering: pixelated). 펫은 앱과 같은 그림 코드를 쓴다.
  */
-const W = 320;
-const H = 140;
-const GROUND = 112;
+const W = 440;
+const H = 240;
+const GROUND = 176;
 
 interface Walker {
   id: SpeciesId;
@@ -33,6 +33,8 @@ const CAST: Array<{ id: SpeciesId; hat: boolean }> = [
   { id: 'lion', hat: false }, // 특별
   { id: 'unicorn', hat: false }, // 전설
   { id: 'dragon', hat: true }, // 전설
+  { id: 'griffin', hat: false }, // 전설
+  { id: 'dog', hat: true }, // 일반
 ];
 
 type Ctx = CanvasRenderingContext2D;
@@ -45,16 +47,16 @@ function drawSky(c: Ctx, t: number): void {
   const bands = ['#16193a', '#1b1f47', '#232857', '#2e3068', '#3b3a78', '#4b4686', '#5e5594'];
   bands.forEach((col, i) => px(c, col, 0, (i * GROUND) / bands.length, W, GROUND / bands.length + 1));
   // 별
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 60; i++) {
     const x = (i * 53 + 11) % W;
-    const y = (i * 29 + 5) % 70;
+    const y = (i * 29 + 5) % 120;
     const tw = Math.sin(t / 500 + i) > 0.2;
     px(c, tw ? '#fff6c8' : '#8d90c8', x, y);
   }
   // 달
-  px(c, '#fff3b0', 262, 14, 10, 10);
-  px(c, '#fff3b0', 260, 16, 14, 6);
-  px(c, '#16193a', 267, 14, 5, 4);
+  px(c, '#fff3b0', 372, 20, 12, 12);
+  px(c, '#fff3b0', 370, 22, 16, 8);
+  px(c, '#16193a', 378, 20, 6, 5);
   // 먼 언덕(눈 덮인 파란 실루엣)
   for (let x = 0; x < W; x++) {
     const h1 = 8 + Math.sin(x / 23) * 5 + Math.sin(x / 9) * 1.5;
@@ -63,6 +65,16 @@ function drawSky(c: Ctx, t: number): void {
   for (let x = 0; x < W; x++) {
     const h2 = 5 + Math.sin(x / 17 + 2) * 4;
     px(c, '#6a78b3', x, GROUND - 4 - h2, 1, h2 + 4);
+  }
+}
+
+/** 먼 숲: 언덕 위의 작은 전나무 실루엣(깊이감) */
+function drawFarTrees(c: Ctx): void {
+  for (let x = 6; x < W; x += 41) {
+    const h = 14 + ((x * 7) % 9);
+    const base = GROUND - 8 - ((x * 3) % 6);
+    for (let i = 0; i < h; i++) px(c, i % 5 === 0 ? '#f4f8ff' : '#2d4a6b', x - Math.round(i / 3.2), base - h + i, Math.round(i / 3.2) * 2 + 1, 1);
+    px(c, '#4a3a33', x, base, 1, 3);
   }
 }
 
@@ -188,9 +200,9 @@ export function ChristmasScene() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const sets = CAST.map((m) => spriteSet(m.id, hasLegendForm(m.id) ? 'legend' : 'adult', { variant: 'default', accessory: m.hat ? 'santa' : 'none', neck: 'none', effect: 'none' }));
-    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 14 + i * 32, y: GROUND - 34 + ((i * 7) % 22), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
+    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 12 + i * 44, y: GROUND - 40 + ((i * 11) % 62), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
     const snow = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % W, y: (i * 61) % H, v: 0.25 + (i % 5) * 0.08, s: i % 7 === 0 ? 2 : 1, p: i }));
-    let rudolph = { x: 150, dir: 1 as 1 | -1 };
+    const rudolph = { x: 170, dir: 1 as 1 | -1 };
     let raf = 0;
     let last = performance.now();
     let frame = 0;
@@ -203,16 +215,17 @@ export function ChristmasScene() {
       const t = reduced ? 0 : now;
 
       drawSky(ctx, t);
-      drawHouse(ctx, 232, t);
-      drawSanta(ctx, 258, GROUND - 53 - 14, t);
+      drawFarTrees(ctx);
+      drawHouse(ctx, 322, t);
+      drawSanta(ctx, 348, GROUND - 53 - 14, t);
       drawGround(ctx);
-      drawTree(ctx, 70, t);
+      drawTree(ctx, 86, t);
 
       // 루돌프: 천천히 오가며 걷는다
       if (!reduced) {
         rudolph.x += rudolph.dir * 0.22 * dt;
-        if (rudolph.x > 205) rudolph.dir = -1;
-        if (rudolph.x < 110) rudolph.dir = 1;
+        if (rudolph.x > 290) rudolph.dir = -1;
+        if (rudolph.x < 130) rudolph.dir = 1;
       }
       drawRudolph(ctx, rudolph.x, GROUND - 17, rudolph.dir, t, frame);
 
@@ -226,7 +239,7 @@ export function ChristmasScene() {
             w.pause -= dt;
           } else {
             w.x += w.dir * w.speed * dt;
-            w.y = Math.max(GROUND - 36, Math.min(GROUND - 12, w.y + w.vy * dt));
+            w.y = Math.max(GROUND - 46, Math.min(H - 34, w.y + w.vy * dt));
             if (Math.random() < 0.01) w.vy = (Math.random() - 0.5) * 0.12;
             if (w.x < 6 || w.x > W - 38 || Math.random() < 0.004) {
               w.dir = w.x < 6 ? 1 : w.x > W - 38 ? -1 : ((w.dir * -1) as 1 | -1);

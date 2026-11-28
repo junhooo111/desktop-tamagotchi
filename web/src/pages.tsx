@@ -3,7 +3,6 @@ import { COSMETIC_ITEMS, type CosmeticKind } from '@shared/cosmetics';
 import { RARITY_COLOR, RARITY_NAME } from '@shared/rarity';
 import { SPECIES, hasLegendForm, type SpeciesId } from '@shared/species';
 import { levelOf } from '@shared/pet';
-import { ChristmasScene } from './components/ChristmasScene';
 import { CosmeticCard, GradeTag } from './components/Cosmetic';
 import { Pet } from './components/Pet';
 import { METRICS, fetchFriends, fetchLeaderboard, fetchMyCollection, fetchPublicProfile, type FriendRow, type Metric, type MyCollection, type PublicProfile, type RankRow } from './lib/data';
@@ -31,36 +30,6 @@ function NeedLogin() {
       <p>로그인하면 볼 수 있어요.</p>
       <button className="btn primary" onClick={() => void signInWithGithub()}>GitHub 로 로그인</button>
     </div>
-  );
-}
-
-export function Home({ loggedIn }: { loggedIn: boolean }) {
-  const [name, setName] = useState('');
-  return (
-    <>
-      <ChristmasScene />
-      <section className="home-actions">
-        <form
-          className="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = name.trim().replace(/^@/, '');
-            if (n) go(`/u/${encodeURIComponent(n)}`);
-          }}
-        >
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="GitHub 이름으로 펫 찾기" maxLength={39} aria-label="GitHub 이름" />
-          <button className="btn primary" type="submit">찾기</button>
-        </form>
-        <div className="actions">
-          {loggedIn ? (
-            <button className="btn" onClick={() => go('/me')}>내 컬렉션</button>
-          ) : (
-            <button className="btn" onClick={() => void signInWithGithub()}>GitHub 로그인</button>
-          )}
-          <a className="btn" href="https://github.com/junhooo111/desktop-tamagotchi/releases/latest">앱 받기</a>
-        </div>
-      </section>
-    </>
   );
 }
 

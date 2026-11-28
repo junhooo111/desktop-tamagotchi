@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Collection, Friends, Home, NeedLogin, Profile, Ranking } from './pages';
+import { Collection, Friends, NeedLogin, Profile, Ranking } from './pages';
+import { Home } from './pages-home';
+import { APP_NAME } from './brand';
 import { go, useRoute } from './lib/router';
 import { isDemo } from './lib/demo';
 import { signInWithGithub, signOut, supabase } from './lib/supabase';
@@ -35,7 +37,7 @@ export function App() {
 
   let page;
   if (route.name === 'profile') page = <Profile login={route.login} />;
-  else if (route.name === 'home') page = <Home loggedIn={loggedIn} />;
+  else if (route.name === 'home') page = <Home />;
   else if (!ready) page = <p className="muted center">불러오는 중…</p>;
   else if (!loggedIn) page = <NeedLogin />;
   else if (route.name === 'me') page = <Collection />;
@@ -45,7 +47,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#/" onClick={() => go('/')}>🐣 <span>Desktop Tamagotchi</span></a>
+        <a className="brand" href="#/" onClick={() => go('/')}>🐣 <span>{APP_NAME}</span></a>
         <nav aria-label="주 메뉴">
           {NAV.map(([to, name]) => (
             <a key={to} href={`#${to}`} className={path === to ? 'on' : ''} aria-current={path === to ? 'page' : undefined}>
@@ -65,10 +67,6 @@ export function App() {
         </div>
       </header>
       <main>{page}</main>
-      <footer className="foot">
-        <span />
-        <a href="https://github.com/junhooo111/desktop-tamagotchi" target="_blank" rel="noreferrer">GitHub</a>
-      </footer>
     </>
   );
 }
