@@ -589,3 +589,8 @@
 - 남은 일: 저장소 이름 변경(GitHub 가 옛 주소를 넘겨 주지만 업데이트 주소를 쓰는 앱이 있어 신중히), 이 변경을 담은 릴리스, Supabase 의 GitHub OAuth 앱 이름·카드 문구 정리.
 
 - **v0.20.0 릴리스**(2026-11-28): Dotchi 이름 변경 + 익명 오류 보내기. 그 뒤 **GitHub 저장소를 `dotchi` 로 이름 변경**했다. 옛 주소의 공지 파일·`latest.yml`·`latest-mac.json`·릴리스 다운로드·API 가 모두 새 저장소로 넘어가는 것을 확인했다. 코드의 주소(`news.ts`·`mac-updater.ts`·`package.json` publish·웹 `brand.ts`)와 README 링크를 새 이름으로 바꿨다.
+
+## 2026-11-28 — 웹 Vercel 배포
+
+- https://dotchi-eight.vercel.app (프로젝트 `dotchi`) 에 올렸다. 루트 `vercel.json`(`cd web && npm ci && npm run build`, 출력 `web/dist`)과 `.vercelignore`. 공개 프로필(`#/u/junhooo111`)이 실제 서버 데이터로 뜨는 것을 확인했다.
+- 남은 일: Supabase Redirect URLs 에 `https://dotchi-eight.vercel.app/**` 추가(대시보드, 사용자 작업) → 그 뒤 GitHub 로그인 후 화면(내 컬렉션·친구·랭킹) 확인. 푸시 때마다 자동 배포하려면 GitHub 저장소를 Vercel 에 연결한다.

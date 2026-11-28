@@ -24,3 +24,6 @@ static/demo/settings.html
 static/demo/wardrobe.html
 static/demo/menu.html
 static/demo/stub-wardrobe.js
+
+.vercel
+.env*

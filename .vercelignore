@@ -1,0 +1,21 @@
+# 웹 배포에는 web/ 과 src/shared(앱과 같은 그림 코드)만 필요하다. 나머지는 올리지 않는다.
+node_modules
+web/node_modules
+web/dist
+dist
+release
+release-mac
+out
+build
+docs
+scripts
+static
+extension
+test-pages
+supabase
+assets
+src/main
+src/renderer
+src/inspect
+.github
+*.log

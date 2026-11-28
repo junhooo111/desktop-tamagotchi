@@ -26,4 +26,13 @@ Supabase 대시보드 → Authentication → URL Configuration → **Redirect UR
 
 ## 배포
 
-정적 파일(`dist/`)이라 Vercel·GitHub Pages·Cloudflare Pages 어디든 된다. 해시 라우팅이라 따로 리다이렉트 설정이 필요 없다. Vercel 이라면 루트 디렉터리를 `web` 으로, 빌드 명령을 `npm run build`, 출력을 `dist` 로 지정한다.
+Vercel 에 올려 두었다: **https://dotchi-eight.vercel.app** (프로젝트 `dotchi`, 계정 junhooo111). 공유하는 그림 코드가 상위 폴더(`src/shared`)에 있어서 저장소 **루트**에서 올린다. 루트의 `vercel.json` 이 빌드(`cd web && npm ci && npm run build`)와 출력 폴더(`web/dist`)를 정하고, `.vercelignore` 가 웹에 필요 없는 폴더를 뺀다.
+
+```powershell
+npx vercel deploy --prod --yes     # 저장소 루트에서
+```
+
+- 해시 라우팅(`#/...`)이라 따로 리다이렉트 설정이 필요 없다.
+- 자동 배포(푸시할 때마다)를 원하면 Vercel 대시보드에서 이 프로젝트에 GitHub 저장소를 연결한다(`vercel git connect`; Vercel 의 GitHub 앱 설치 승인이 필요하다).
+- 사용자 지정 도메인은 Vercel 대시보드 → Domains 에서 붙인다.
+- **로그인을 쓰려면** Supabase Authentication → URL Configuration 의 **Redirect URLs** 에 `https://dotchi-eight.vercel.app/**` 를 추가해야 한다(Site URL 은 그대로 둬도 된다).
