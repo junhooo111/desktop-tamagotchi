@@ -2,7 +2,7 @@
  * 개발 전용 데모 모드: 주소에 ?demo=1 을 붙이면 로그인한 것처럼 예시 데이터로 모든 화면을 볼 수 있다(서버·GitHub 로그인 없이).
  * 배포본(import.meta.env.DEV 가 false)에서는 항상 꺼져 있다.
  */
-import type { FriendRow, MyCollection, RankRow } from './data';
+import type { FriendRow, MyCollection, MyPetView, RankRow } from './data';
 
 export const isDemo = (): boolean => import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
@@ -24,3 +24,18 @@ export const demoFriends: FriendRow[] = [
 
 export const demoRanks = (metric: string): RankRow[] =>
   ['alpha', 'bravo', 'charlie', 'demo-user', 'echo'].map((n, i) => ({ rank: i + 1, github_login: n, avatar_url: null, value: 30 - i * 4 + (metric === 'level' ? 20 : 0), is_me: n === 'demo-user' }));
+
+export const demoMyPet = (): MyPetView => ({
+  updatedAt: new Date(Date.now() - 7 * 60_000).toISOString(),
+  device: 'DESKTOP-DEMO',
+  activeId: 'fox',
+  name: '여름이',
+  look: { accessory: 'santa', neck: 'scarf' },
+  owned: [
+    { id: 'dragon', xp: 900, name: '', count: 1 },
+    { id: 'fox', xp: 520, name: '여름이', count: 2 },
+    { id: 'panda', xp: 300, name: '', count: 1 },
+    { id: 'cat', xp: 160, name: '', count: 1 },
+  ],
+  petAt: (now) => ({ speciesId: 'fox', xp: 520, hunger: Math.max(0, 82 - (now - Date.now()) / 360_000), happiness: 64, clean: 71, lastTickAt: Date.now(), lastTouchAt: Date.now() - 3_600_000 }),
+});

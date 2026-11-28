@@ -143,3 +143,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .mini .tile-name, .mini .grade { display: none; }
 .sellbox { display: inline-flex; gap: 6px; }
 .sellbox input { width: 100px; padding: 5px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+
+/* 3단계(읽기): 내 펫 */
+.mypet { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.mypet-main { flex: 1; min-width: 260px; }
+.mypet-main h1 { margin-bottom: 2px; }
+.stat { display: grid; grid-template-columns: 56px 1fr 56px; gap: 10px; align-items: center; margin: 8px 0; font-size: 0.9rem; }
+.stat b { text-align: right; font-variant-numeric: tabular-nums; }
+.stat .bar { margin: 0; height: 12px; }
+.fill { display: block; height: 100%; border-radius: 99px; }
+.fill.food { background: #ff9b2e; }
+.fill.mood { background: #ff6b8b; }
+.fill.clean { background: #4a9bff; }
+.fill.xp { background: #9b6bff; }
+.small { font-size: 0.82rem; margin-top: 12px; }

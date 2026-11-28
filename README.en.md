@@ -19,7 +19,7 @@ You can do a lot without installing anything, and even more if you already use t
 
 | | Without logging in | After logging in with GitHub |
 |---|---|---|
-| Browse | Any GitHub user's **public profile** (`dotchi-pet.vercel.app/#/u/name`): the featured pet and the animated card | **My collection**: the animal codex and 5 kinds of cosmetics (accessories, colors, neck items, effects, props), today's mission progress |
+| Browse | Any GitHub user's **public profile** (`dotchi-pet.vercel.app/#/u/name`): the featured pet and the animated card | **My pet** (name, level, hunger, mood, cleanliness) and **my collection**: the animal codex and 5 kinds of cosmetics, today's mission progress |
 | Do | **Install guide** for Windows and macOS | **Animal and cosmetic gacha**, the daily ticket, buying and selling in the **auction house**, **friends** (requests, accept, wave, gift a ticket) |
 | Compete | | **Rankings** (codex, hidden, pets, top level, pulls, cosmetics) |
 

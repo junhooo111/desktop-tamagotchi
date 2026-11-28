@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { NeedLogin, Profile, Ranking } from './pages';
 import { Market, PlayCollection, PlayFriends } from './pages-play';
+import { MyPet } from './pages-pet';
 import { Home } from './pages-home';
 import { APP_NAME } from './brand';
 import { go, useRoute } from './lib/router';
@@ -24,6 +25,7 @@ function useSession(): { session: Session | null; ready: boolean } {
 
 const NAV: Array<[string, string]> = [
   ['/', '홈'],
+  ['/pet', '내 펫'],
   ['/me', '내 컬렉션'],
   ['/market', '경매장'],
   ['/friends', '친구'],
@@ -45,6 +47,7 @@ export function App() {
   else if (route.name === 'me') page = <PlayCollection />;
   else if (route.name === 'friends') page = <PlayFriends />;
   else if (route.name === 'market') page = <Market />;
+  else if (route.name === 'pet') page = <MyPet />;
   else page = <Ranking />;
 
   return (
