@@ -1,4 +1,4 @@
-# Dotchi
+# Dotchi Pet
 
 [한국어](README.md) · **English**
 
@@ -7,7 +7,7 @@ For developers there is a bonus: the pet looks at the `localhost` pages you are 
 
 ![Pets wandering the desktop: 26 animals from common to legendary, and the silhouettes of 5 hidden animals you can only meet through gacha](docs/images/hero.svg)
 
-> 🐣 **v0.20.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi/releases/latest)
+> 🐣 **v0.20.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 ## Put your pet on your GitHub profile (1 minute)
 
@@ -42,7 +42,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 
 ### Windows
 
-1. Download `Dotchi-Setup-<version>.exe` from the **[Releases page](https://github.com/junhooo111/dotchi/releases/latest)**. (`.blockmap` and `latest.yml` are for auto-update; you do not need them.)
+1. Download `Dotchi-Setup-<version>.exe` from the **[Releases page](https://github.com/junhooo111/dotchi-pet/releases/latest)**. (`.blockmap` and `latest.yml` are for auto-update; you do not need them.)
 2. Double-click it. It installs without a setup window and the pet appears when it finishes. No admin rights are needed, and shortcuts are added to the Start menu and desktop.
 3. **If "Windows protected your PC" appears**: this personal project has no code-signing certificate. Click **`More info`** → **`Run anyway`**.
 
@@ -322,4 +322,4 @@ New versions are downloaded in the background and installed when you quit the pe
 
 - [Inspection guide](docs/inspection-guide.md) (in Korean)
 - [Developer docs](docs/development.md) (in Korean)
-- [Releases](https://github.com/junhooo111/dotchi/releases)
+- [Releases](https://github.com/junhooo111/dotchi-pet/releases)

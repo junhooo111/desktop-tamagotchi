@@ -1,4 +1,4 @@
-# Dotchi
+# Dotchi Pet
 
 **한국어** · [English](README.en.md)
 
@@ -7,7 +7,7 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
-> 🐣 **v0.20.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi/releases/latest)
+> 🐣 **v0.20.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 ## 내 펫을 GitHub 프로필에 붙이기 (1분)
 
@@ -63,7 +63,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 
 ### Windows
 
-1. **[릴리스 페이지](https://github.com/junhooo111/dotchi/releases/latest)** 에서 `Dotchi-Setup-<버전>.exe` 를 내려받습니다. (`.blockmap`·`latest.yml` 은 자동 업데이트용이라 받지 않아도 됩니다.)
+1. **[릴리스 페이지](https://github.com/junhooo111/dotchi-pet/releases/latest)** 에서 `Dotchi-Setup-<버전>.exe` 를 내려받습니다. (`.blockmap`·`latest.yml` 은 자동 업데이트용이라 받지 않아도 됩니다.)
 2. 내려받은 파일을 더블클릭합니다. 설치 창 없이 바로 설치되고, 끝나면 펫이 나타납니다. 관리자 권한은 필요 없고 시작 메뉴와 바탕화면에 바로가기가 생깁니다.
 3. **"Windows의 PC 보호" 경고가 뜨면**: 서명 인증서가 없는 개인 프로젝트라서 나오는 경고입니다. 파란 창의 **`추가 정보`** → **`실행`** 을 누르세요. 출처가 이 저장소의 릴리스인지만 확인하면 됩니다.
 
@@ -461,7 +461,7 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 3. 프로필 `README.md` 에 아래 한 줄을 넣습니다.
 
 ```html
-<a href="https://github.com/junhooo111/dotchi"><img src="./assets/pet-card.svg" width="420" alt="내가 키우는 펫" /></a>
+<a href="https://github.com/junhooo111/dotchi-pet"><img src="./assets/pet-card.svg" width="420" alt="내가 키우는 펫" /></a>
 ```
 
 카드는 **내보낸 순간의 모습**이에요. 레벨이나 장식이 바뀌면 다시 내보내서 덮어쓰세요. 꾸미기 창에서 가진 동물 중 **카드에 나올 동물**을 고를 수 있고, 카드에는 그 동물 자신의 레벨이 나와요.

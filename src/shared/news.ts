@@ -19,7 +19,7 @@ export interface NewsItem {
   url: string;
 }
 
-export const NEWS_URL = 'https://raw.githubusercontent.com/junhooo111/dotchi/main/news.json';
+export const NEWS_URL = 'https://raw.githubusercontent.com/junhooo111/dotchi-pet/main/news.json';
 /** 공지 링크로 허용하는 주소의 앞부분 */
 export const NEWS_LINK_PREFIX = 'https://github.com/junhooo111/';
 

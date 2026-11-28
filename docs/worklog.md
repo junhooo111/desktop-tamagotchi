@@ -594,3 +594,9 @@
 
 - https://dotchi-eight.vercel.app (프로젝트 `dotchi`) 에 올렸다. 루트 `vercel.json`(`cd web && npm ci && npm run build`, 출력 `web/dist`)과 `.vercelignore`. 공개 프로필(`#/u/junhooo111`)이 실제 서버 데이터로 뜨는 것을 확인했다.
 - 남은 일: Supabase Redirect URLs 에 `https://dotchi-eight.vercel.app/**` 추가(대시보드, 사용자 작업) → 그 뒤 GitHub 로그인 후 화면(내 컬렉션·친구·랭킹) 확인. 푸시 때마다 자동 배포하려면 GitHub 저장소를 Vercel 에 연결한다.
+
+## 2026-11-28 — 이름 통일: Dotchi Pet
+
+- GitHub 저장소를 `dotchi` → **`dotchi-pet`** 으로 바꿨다(옛 두 이름의 공지 파일·`latest.yml`·`latest-mac.json`·API 주소가 모두 넘어가는 것을 확인). 코드의 주소(`news.ts`·`mac-updater.ts`·`package.json` publish·웹 `brand.ts`)·README·문서를 새 이름으로 바꿨다.
+- 웹 이름은 **Dotchi Pet**(제목·헤더·README 제목). 앱 안의 짧은 이름은 Dotchi 그대로.
+- Vercel 프로젝트를 `dotchi-pet` 으로 바꾸고 `dotchi-pet.vercel.app` 을 쓴다. (`dotchi.vercel.app` 은 다른 사람이 쓰고 있어서 못 썼다.)
