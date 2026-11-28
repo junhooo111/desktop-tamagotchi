@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.0-dotchi",
+      "date": "2026-11-28",
+      "title": "이름이 Dotchi 로 바뀌었어요",
+      "body": "앱 이름이 Dotchi 로 바뀌었어요. 펫 기록과 로그인은 그대로 이어져요. 설정에서 익명 오류 보내기를 켤 수 있어요(기본은 꺼짐).",
+      "en": {
+        "title": "We are now called Dotchi",
+        "body": "The app is now called Dotchi. Your pet data and login carry over. You can turn on anonymous error reports in Settings (off by default)."
+      },
+      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.20.0"
+    },
+    {
       "id": "v0.19.1-polish",
       "date": "2026-11-28",
       "title": "친구 카드와 옷장 화면을 다듬었어요",

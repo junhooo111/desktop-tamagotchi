@@ -19,7 +19,7 @@ export function Home() {
         <ChristmasScene />
         <div className="scene-title">
           <h1>{APP_NAME}</h1>
-          <p>화면 구석에 사는 도트 펫. 내가 만든 웹 화면도 같이 봐 줘요.</p>
+          <p>화면 구석의 나만의 펫</p>
         </div>
       </div>
 
