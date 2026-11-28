@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { spriteSet, type SpeciesId } from '@shared/species';
+import { hasLegendForm, spriteSet, type SpeciesId } from '@shared/species';
 
 /**
  * 크리스마스 시즌 홈 배경: 눈 내리는 마을 — 트리, 굴뚝 있는 집 지붕 위의 산타, 루돌프, 그리고 뛰어노는 펫들.
@@ -22,13 +22,17 @@ interface Walker {
   hat: boolean;
 }
 
+/** 등급별로 골고루: 일반 · 고급 · 특별 · 전설(전설은 큰 모습). 산타 모자를 쓴 아이도 섞는다. */
 const CAST: Array<{ id: SpeciesId; hat: boolean }> = [
-  { id: 'cat', hat: true },
-  { id: 'fox', hat: false },
-  { id: 'rabbit', hat: true },
-  { id: 'panda', hat: false },
-  { id: 'dog', hat: true },
-  { id: 'dragon', hat: false },
+  { id: 'cat', hat: true }, // 일반
+  { id: 'rabbit', hat: false }, // 일반
+  { id: 'bear', hat: true }, // 고급
+  { id: 'hamster', hat: false }, // 고급
+  { id: 'panda', hat: true }, // 특별
+  { id: 'redpanda', hat: false }, // 특별
+  { id: 'lion', hat: false }, // 특별
+  { id: 'unicorn', hat: false }, // 전설
+  { id: 'dragon', hat: true }, // 전설
 ];
 
 type Ctx = CanvasRenderingContext2D;
@@ -113,10 +117,11 @@ function drawHouse(c: Ctx, x: number, t: number): void {
   px(c, '#5e372b', x + 31, GROUND - 26, 2, 11);
   px(c, '#5e372b', x + 26, GROUND - 21, 12, 2);
   px(c, '#ffffff', x + 25, GROUND - 15, 14, 2);
-  // 지붕(눈이 소복이 쌓였다)
+  // 지붕(위가 좁고 아래가 넓은 삼각형, 눈이 소복이 쌓였다)
   for (let i = 0; i < 18; i++) {
-    px(c, '#8b3a4a', x - 5 + i * 1.6, GROUND - 52 + i, 68 - i * 3.2, 1);
-    px(c, '#f4f8ff', x - 5 + i * 1.6, GROUND - 53 + i, 68 - i * 3.2, 1);
+    const w = 8 + i * 3.5;
+    px(c, '#8b3a4a', x + 29 - w / 2, GROUND - 52 + i, w, 1);
+    px(c, '#f4f8ff', x + 29 - w / 2, GROUND - 53 + i, w, 1);
   }
   px(c, '#f4f8ff', x - 6, GROUND - 36, 70, 2);
   // 굴뚝과 연기
@@ -182,8 +187,8 @@ export function ChristmasScene() {
     ctx.imageSmoothingEnabled = false;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sets = CAST.map((m) => spriteSet(m.id, 'adult', { variant: 'default', accessory: m.hat ? 'santa' : 'none', neck: 'none', effect: 'none' }));
-    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 30 + i * 38, y: GROUND - 34 + ((i * 7) % 22), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
+    const sets = CAST.map((m) => spriteSet(m.id, hasLegendForm(m.id) ? 'legend' : 'adult', { variant: 'default', accessory: m.hat ? 'santa' : 'none', neck: 'none', effect: 'none' }));
+    const walkers: Walker[] = CAST.map((m, i) => ({ id: m.id, x: 14 + i * 32, y: GROUND - 34 + ((i * 7) % 22), dir: i % 2 === 0 ? 1 : -1, vy: 0, speed: 0.18 + (i % 3) * 0.06, pause: 0, hop: 0, hat: m.hat }));
     const snow = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % W, y: (i * 61) % H, v: 0.25 + (i % 5) * 0.08, s: i % 7 === 0 ? 2 : 1, p: i }));
     let rudolph = { x: 150, dir: 1 as 1 | -1 };
     let raf = 0;
@@ -191,7 +196,8 @@ export function ChristmasScene() {
     let frame = 0;
 
     const tick = (now: number): void => {
-      const dt = Math.min(48, now - last) / 16.7;
+      // rAF 의 시각이 effect 시작 시각보다 이를 수 있어서 음수가 되지 않게 막는다(음수면 프레임 번호가 틀어져 그림이 사라진다)
+      const dt = Math.max(0, Math.min(48, now - last)) / 16.7;
       last = now;
       frame += dt;
       const t = reduced ? 0 : now;
@@ -232,7 +238,7 @@ export function ChristmasScene() {
           if (w.hop >= 2) w.hop = 0;
         }
         const set = sets[i]!;
-        const rows = w.pause > 0 ? set.frames.idleA : set.frames[(['walk1', 'walk2', 'walk3', 'walk4'] as const)[Math.floor(frame / 8) % 4]!];
+        const rows = w.pause > 0 ? set.frames.idleA : set.frames[(['walk1', 'walk2', 'walk3', 'walk4'] as const)[(((Math.floor(frame / 8) % 4) + 4) % 4)]!];
         const jump = w.hop > 0 ? Math.round(Math.sin((w.hop - 1) * Math.PI) * 9) : 0;
         const oy = Math.round(w.y - jump);
         rows.forEach((row, ry) => {
