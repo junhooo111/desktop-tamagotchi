@@ -7,8 +7,8 @@
 [Node.js](https://nodejs.org/) (LTS)가 필요합니다.
 
 ```powershell
-git clone https://github.com/junhooo111/desktop-tamagotchi.git
-cd desktop-tamagotchi
+git clone https://github.com/junhooo111/dotchi.git
+cd dotchi
 npm install
 npm run dist
 ```

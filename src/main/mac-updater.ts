@@ -13,7 +13,7 @@ import { isNewerVersion } from '../shared/version.js';
 import type { AutoUpdaterLike, UpdateInfoLike } from './updater.js';
 
 /** 업데이트 파일은 이 저장소의 릴리스에서만 받는다(매니페스트가 주는 주소는 쓰지 않는다). */
-export const MAC_RELEASE_BASE = 'https://github.com/junhooo111/desktop-tamagotchi/releases';
+export const MAC_RELEASE_BASE = 'https://github.com/junhooo111/dotchi/releases';
 export const MAC_MANIFEST_URL = `${MAC_RELEASE_BASE}/latest/download/latest-mac.json`;
 
 export type MacArch = 'x64' | 'arm64';

@@ -1,4 +1,4 @@
-# Dotchi (저장소 이름: desktop-tamagotchi) — 작업 지침(하네스)
+# Dotchi — 작업 지침(하네스)
 
 개발은 Claude Code 에게 지시하는 방식으로 진행한다. 새 세션은 이 문서부터 읽는다.
 **개발하다가 이슈·개선점·배운 점이 생기면 이 문서에 계속 추가한다**(같은 변경에서 함께 커밋). 지침이 낡았으면 고친다.
@@ -55,4 +55,5 @@
 - **CI**: `.github/workflows/ci.yml` 이 푸시마다 Windows·macOS 에서 타입검사·시험·앱 스모크를 돌린다(스모크는 러너 환경에 따라 실패해도 넘어간다). 맥 문제는 여기서 먼저 잡는다.
 - **이벤트 운영**: 기간 한정 이벤트(미션 보상·동행 보너스 배수)는 `game_events` 표에 한 줄을 넣으면 앱 업데이트 없이 열린다. 방법은 `docs/events.md`.
 - **화면 테스트 사이트**: `npm run demo` 가 실제 렌더러 코드를 가짜 통로·예시 데이터로 브라우저에서 띄우는 페이지(`static/demo/`)를 만든다. 프로젝트 폴더를 정적 서버로 띄우고 `/static/demo/hub.html` 을 열면 펫 화면(소품·친구 펫 조작, 말풍선 시험)·경매장·친구·옷장·설정·우클릭 메뉴를 한 곳에서 볼 수 있다. 메인 프로세스·서버는 쓰지 않으므로 Electron 창 안의 투명도·클릭 통과는 여기서 확인할 수 없다.
-- **이름(Dotchi)과 옛 식별자**: 사용자에게 보이는 이름만 Dotchi 로 바꿨다(앱 표시 이름·설치 파일·알림·웹·README). **바꾸지 않은 것**(바꾸면 기존 사용자가 끊긴다): 앱 id `com.desktop-tamagotchi.app`, 데이터 폴더 `desktop-tamagotchi`(`%APPDATA%`), 로그인 딥링크 `desktop-tamagotchi://`(Supabase·GitHub 설정에도 등록돼 있다), 저장소·npm 이름, 윈도 실행 파일 이름(`Desktop Tamagotchi.exe`: 로그인 시 자동 실행 등록이 이 경로를 가리킨다), **맥 zip 이름 `Desktop-Tamagotchi-<버전>-mac-*.zip` 과 그 안의 `Desktop Tamagotchi.app`**(옛 버전의 맥 자동 업데이트가 이 이름만 찾는다). 새 맥 업데이터는 `Dotchi-…` 이름도 받아들인다. 대부분 사용자가 새 버전으로 넘어온 뒤 맥 zip·앱 이름도 Dotchi 로 바꾼다.
+- **이름(Dotchi)과 옛 식별자**: 사용자에게 보이는 이름만 Dotchi 로 바꿨다(앱 표시 이름·설치 파일·알림·웹·README). **바꾸지 않은 것**(바꾸면 기존 사용자가 끊긴다): 앱 id `com.desktop-tamagotchi.app`, 데이터 폴더 `desktop-tamagotchi`(`%APPDATA%`), 로그인 딥링크 `desktop-tamagotchi://`(Supabase·GitHub 설정에도 등록돼 있다), npm 패키지 이름(`desktop-tamagotchi`), 윈도 실행 파일 이름(`Desktop Tamagotchi.exe`: 로그인 시 자동 실행 등록이 이 경로를 가리킨다), **맥 zip 이름 `Desktop-Tamagotchi-<버전>-mac-*.zip` 과 그 안의 `Desktop Tamagotchi.app`**(옛 버전의 맥 자동 업데이트가 이 이름만 찾는다). 새 맥 업데이터는 `Dotchi-…` 이름도 받아들인다. 대부분 사용자가 새 버전으로 넘어온 뒤 맥 zip·앱 이름도 Dotchi 로 바꾼다.
+- **저장소 이름**: 2026-11-28 에 GitHub 저장소를 `junhooo111/desktop-tamagotchi` → `junhooo111/dotchi` 로 바꿨다. 옛 주소(raw 공지 파일·릴리스 다운로드·API)는 GitHub 가 넘겨 줘서(확인함) 이미 설치된 앱의 업데이트·공지는 그대로 동작한다. 앞으로 만드는 앱은 새 주소를 쓴다.

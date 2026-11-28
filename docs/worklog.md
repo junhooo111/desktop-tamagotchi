@@ -587,3 +587,5 @@
 - **일부러 바꾸지 않은 것**(기존 사용자가 끊기지 않게, `CLAUDE.md` 에 기록): 앱 id, 데이터 폴더 `desktop-tamagotchi`, 로그인 딥링크 `desktop-tamagotchi://`, 저장소·npm 이름, 윈도 실행 파일 이름(`executableName`), 맥 zip 이름과 안의 `Desktop Tamagotchi.app`(옛 버전의 맥 자동 업데이트가 이 이름만 찾는다).
 - 맥 업데이터는 새 이름(`Dotchi-…-mac-*.zip`, `Dotchi.app`)과 옛 이름을 모두 받아들인다(`mac-updater.ts`, 시험 추가). 대부분 사용자가 이 버전 이상으로 넘어온 뒤 맥 zip·앱 이름도 Dotchi 로 바꾼다.
 - 남은 일: 저장소 이름 변경(GitHub 가 옛 주소를 넘겨 주지만 업데이트 주소를 쓰는 앱이 있어 신중히), 이 변경을 담은 릴리스, Supabase 의 GitHub OAuth 앱 이름·카드 문구 정리.
+
+- **v0.20.0 릴리스**(2026-11-28): Dotchi 이름 변경 + 익명 오류 보내기. 그 뒤 **GitHub 저장소를 `dotchi` 로 이름 변경**했다. 옛 주소의 공지 파일·`latest.yml`·`latest-mac.json`·릴리스 다운로드·API 가 모두 새 저장소로 넘어가는 것을 확인했다. 코드의 주소(`news.ts`·`mac-updater.ts`·`package.json` publish·웹 `brand.ts`)와 README 링크를 새 이름으로 바꿨다.

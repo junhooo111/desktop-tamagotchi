@@ -45,7 +45,7 @@ describe('sanitizeNews', () => {
 
   it('링크는 이 저장소 주소만 허용한다(다른 주소·javascript:·공백 포함은 비운다)', () => {
     const url = (u: unknown) => sanitizeNews({ items: [item({ url: u })] })[0]!.url;
-    expect(url('https://github.com/junhooo111/desktop-tamagotchi/releases')).toBe('https://github.com/junhooo111/desktop-tamagotchi/releases');
+    expect(url('https://github.com/junhooo111/dotchi/releases')).toBe('https://github.com/junhooo111/dotchi/releases');
     expect(url('https://evil.example.com/')).toBe('');
     expect(url('https://github.com/other/repo')).toBe('');
     expect(url('javascript:alert(1)')).toBe('');
