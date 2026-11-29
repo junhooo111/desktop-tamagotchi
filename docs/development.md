@@ -112,3 +112,4 @@ npm run dist           # 설치 파일(release/Dotchi-Pet-Setup-<버전>.exe) �
 
 Electron + TypeScript. 테스트는 Vitest(jsdom, PGlite 로 SQL 검증). 도트 그림은 이미지 파일 없이 전부 코드로 그립니다.
 
+다른 PC 에서 이어서 작업한다면 [새 PC 준비 체크리스트](new-pc-setup.md)를 먼저 보세요.
