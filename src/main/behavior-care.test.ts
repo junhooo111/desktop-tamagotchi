@@ -8,6 +8,7 @@ import {
   STROLL_MS,
   WASH_MS,
   canInspect,
+  cancelStroll,
   clearHome,
   createBehavior,
   drop,
@@ -164,6 +165,28 @@ describe('산책', () => {
     const next = step(s, ctxOf({ now: 10_100 }));
     expect(next.then).toBe('alert');
     expect(next.x).toBeGreaterThan(s.x);
+  });
+});
+
+describe('산책 끝내기', () => {
+  it('산책 중이던 것을 그 자리에서 멈추고, 쉬는 시간 없이 바로 평소로 돌아간다', () => {
+    const walking = { ...startStroll(base({ x: 100, y: 400 }), ctxOf()), mode: 'run' as const };
+    expect(isStrolling(walking, 10_000)).toBe(true);
+    const s = cancelStroll(walking, 10_500);
+    expect(isStrolling(s, 10_500)).toBe(false);
+    expect(s.strollUntil).toBe(0);
+    expect(s.restUntil).toBe(0); // 산책을 다 마쳤을 때와 달리 지쳐서 쉬지 않는다
+    expect(s.mode).toBe('idle');
+    expect(s.x).toBe(walking.x);
+  });
+
+  it('산책 중이 아니면 그대로, 떨어지는 중 같은 동작은 끊지 않고 산책만 끝낸다', () => {
+    const idle = base();
+    expect(cancelStroll(idle, 10_000)).toBe(idle);
+    const falling = { ...startStroll(base(), ctxOf()), mode: 'fall' as const };
+    const s = cancelStroll(falling, 10_500);
+    expect(s.strollUntil).toBe(0);
+    expect(s.mode).toBe('fall');
   });
 });
 

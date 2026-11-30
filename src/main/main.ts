@@ -120,6 +120,7 @@ import {
   setHome,
   startPoop,
   startStroll,
+  cancelStroll,
   startWash,
   step,
   trigger,
@@ -1504,6 +1505,8 @@ function finishCard(kind: 'confirm' | 'later' | 'ignore', choice: number | null 
 
 /** 산책 중인지 지난 틱의 값(끝나는 순간을 알아채기 위해) */
 let wasStrolling = false;
+/** 산책을 도중에 그만둔 것이면 마친 보상(경험치·미션)을 주지 않는다. */
+let strollCancelled = false;
 /** 우클릭 메뉴를 연 화면 위치(혼자 놀게 두기의 중심) */
 let menuPoint: { x: number; y: number } | null = null;
 let nextPoopAt = 0;
@@ -1563,6 +1566,20 @@ function startStrollNow(): void {
   if (!isStrolling(behavior, now)) return; // 다른 일을 하느라 시작하지 못했다
   nextPoopAt = now + 12_000 + Math.random() * 10_000;
   say(can.message);
+  updateTray();
+  sendView();
+}
+
+/** 산책을 도중에 끝낸다(메뉴). 보상은 없다. */
+function endStrollNow(): void {
+  const now = Date.now();
+  if (!isStrolling(behavior, now)) {
+    say(L('지금은 산책 중이 아니에요', 'Not on a walk right now'));
+    return;
+  }
+  behavior = cancelStroll(behavior, now);
+  strollCancelled = true;
+  say(L('산책을 그만둘게요. 끝까지 안 가서 보상은 없어요', 'Walk cancelled. No reward since it did not finish'));
   updateTray();
   sendView();
 }
@@ -2102,7 +2119,7 @@ function buildMenuModel(): MenuModel {
       { id: on('care:feed', () => act('feed')), label: L('밥 주기', 'Feed'), icon: 'feed', enabled: !egg },
       { id: on('care:play', () => act('play')), label: L('놀아주기', 'Play'), icon: 'play', enabled: !egg },
       { id: on('care:wash', () => act('wash')), label: L('씻기기', 'Wash'), icon: 'wash', enabled: !egg },
-      { id: on('care:walk', () => startStrollNow()), label: strolling ? L('산책 중…', 'Walking…') : L('산책하기', 'Walk'), icon: 'walk', enabled: !egg && !strolling },
+      { id: on('care:walk', () => (strolling ? endStrollNow() : startStrollNow())), label: strolling ? L('산책 끝내기', 'End walk') : L('산책하기', 'Walk'), icon: 'walk', enabled: !egg },
     ],
     tabs: [
       {
@@ -2406,7 +2423,7 @@ function updateStroll(now: number): void {
     nextPoopAt = now + 15_000 + Math.random() * 15_000;
     persist();
   }
-  if (wasStrolling && !strolling && behavior.strollUntil === 0) {
+  if (wasStrolling && !strolling && behavior.strollUntil === 0 && !strollCancelled) {
     const result = finishStroll(applyElapsed(pet, now));
     missionReport('care');
     pet = result.pet;
@@ -2415,6 +2432,7 @@ function updateStroll(now: number): void {
     updateTray();
     recordGrowth({ kind: 'stroll' });
   }
+  if (!strolling) strollCancelled = false;
   wasStrolling = strolling;
 }
 

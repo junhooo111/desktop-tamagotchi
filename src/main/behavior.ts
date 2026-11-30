@@ -322,6 +322,17 @@ export function startStroll(s: BehaviorState, ctx: StepContext): BehaviorState {
   };
 }
 
+/**
+ * 산책을 도중에 그만둔다(메뉴의 산책 끝내기). 지쳐서 쉬는 시간도, 산책을 마친 보상도 없다.
+ * 마우스를 따라가던 중이면 그 자리에서 가만히 서고, 떨어지는 중·반응 중 같은 다른 동작은 그대로 이어 간다.
+ */
+export function cancelStroll(s: BehaviorState, now: number): BehaviorState {
+  if (s.strollUntil <= now) return s;
+  const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'sit', 'doze', 'sleep'];
+  if (!FOLLOWING.includes(s.mode) || s.then !== 'none') return { ...s, strollUntil: 0 };
+  return { ...s, strollUntil: 0, mode: 'idle', surface: 'floor', since: now, until: now + 1_500, then: 'none' };
+}
+
 /** 산책 중에 응가를 한다(웅크려서 잠시 멈춘다). */
 export function startPoop(s: BehaviorState, now: number): BehaviorState {
   return { ...s, mode: 'poop', surface: 'floor', since: now, until: now + POOP_MS, then: 'none' };
