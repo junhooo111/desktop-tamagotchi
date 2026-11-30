@@ -177,6 +177,7 @@ export function friendlyError(message: string): string {
   if (/github_unavailable/.test(message)) return 'GitHub 에서 기여 수를 읽지 못했어요. 잠시 뒤에 다시 시도해요';
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
+  if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
   if (/last_pet/.test(message)) return '마지막 한 마리는 팔 수 없어요';
   if (/already_listed/.test(message)) return '이미 경매장에 올라가 있어요';
   if (/listing_unavailable/.test(message)) return '이미 팔렸거나 내려간 펫이에요';
@@ -201,6 +202,8 @@ export function friendlyError(message: string): string {
 
 /** 펫 맡아주기 함수가 돌려주는 오류 글(같은 코드라도 친구 찾기와 뜻이 달라서 따로 둔다) */
 export function sittingError(message: string): string {
+  if (/client_outdated/.test(message)) return '앱이 오래돼서 할 수 없어요. 새 버전으로 업데이트해 주세요';
+  if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
   if (/already_sitting/.test(message)) return '이미 맡기는 중이거나 요청 중인 펫이에요';
   if (/declined_recently/.test(message)) return '방금 거절당했어요. 하루 뒤에 다시 요청할 수 있어요';
   if (/egg_not_allowed/.test(message)) return '알은 맡길 수 없어요. 부화한 뒤에 해 주세요';
@@ -449,12 +452,12 @@ export class ServerGame {
 
   /** 맡김 요청. as 가 'owner' 면 내 펫을 맡기겠다는 부탁(펫 상태를 함께 보낸다), 'sitter' 면 내가 돌봐 주겠다는 제안. */
   sittingRequest(friendshipId: string, as: 'owner' | 'sitter', state?: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
-    return this.sittingCall('sitting_request', { p_friendship: friendshipId, p_as: as, p_state: as === 'owner' ? (state ?? null) : null });
+    return this.sittingCall('sitting_request', { p_friendship: friendshipId, p_as: as, p_state: as === 'owner' ? (state ?? null) : null, p_client_version: this.clientVersion });
   }
 
   /** 요청에 답한다. 주인이 수락할 때는 지금 펫 상태를 함께 보낸다(돌보미가 제안한 요청일 때 필수). */
   sittingRespond(id: string, accept: boolean, state?: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
-    return this.sittingCall('sitting_respond', { p_id: id, p_accept: accept, p_state: state ?? null });
+    return this.sittingCall('sitting_respond', { p_id: id, p_accept: accept, p_state: state ?? null, p_client_version: this.clientVersion });
   }
 
   sittingCancel(id: string): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {

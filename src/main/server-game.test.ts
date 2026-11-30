@@ -352,7 +352,7 @@ describe('ServerGame 일일 미션·동행', () => {
 describe('펫 맡아주기 서버 호출', () => {
   const game = (handlers: Record<string, (args?: Record<string, unknown>) => RpcResult<unknown>>) => {
     const f = fakeRpc(handlers);
-    return { g: new ServerGame(f.rpc, tmpDir()), calls: f.calls };
+    return { g: new ServerGame(f.rpc, tmpDir(), '0.20.11'), calls: f.calls };
   };
 
   it('내 맡김 목록을 읽고, 모양이 이상한 줄은 버리며, 서버에 함수가 없으면 null 이다', async () => {
@@ -369,6 +369,14 @@ describe('펫 맡아주기 서버 호출', () => {
     await g.sittingRequest('f1', 'sitter', state);
     expect(calls[0]!.args).toMatchObject({ p_friendship: 'f1', p_as: 'owner', p_state: state });
     expect(calls[1]!.args).toMatchObject({ p_as: 'sitter', p_state: null });
+    // 서버가 옛 앱을 거르도록 앱 버전을 함께 보낸다
+    expect(calls[0]!.args).toMatchObject({ p_client_version: '0.20.11' });
+  });
+
+  it('옛 앱 거절과 맡긴 펫 보호 오류는 알아볼 수 있는 문구로 바뀐다', async () => {
+    expect(sittingError('client_outdated')).toMatch(/업데이트/);
+    expect(sittingError('pet_away')).toMatch(/맡겨 둔/);
+    expect(friendlyError('pet_away')).toMatch(/맡겨 둔/);
   });
 
   it('수락할 때 보낸 상태가 서버 호출에 실린다', async () => {
@@ -376,7 +384,7 @@ describe('펫 맡아주기 서버 호출', () => {
     await g.sittingRespond('x', true, { hunger: 1 });
     await g.sittingRespond('x', false);
     expect(calls[0]!.args).toMatchObject({ p_id: 'x', p_accept: true, p_state: { hunger: 1 } });
-    expect(calls[1]!.args).toMatchObject({ p_accept: false, p_state: null });
+    expect(calls[1]!.args).toMatchObject({ p_accept: false, p_state: null, p_client_version: '0.20.11' });
   });
 
   it('돌보기 결과(돌보미 경험치·친밀도)를 data 로 돌려준다', async () => {

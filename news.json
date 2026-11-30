@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.12-december-snow",
+      "date": "2026-11-30",
+      "title": "12월의 눈송이 달이 열렸어요",
+      "body": "12월 한 달 동안 친구 펫을 데리고 다니면 펫 경험치가 2배예요. 해마다 12월에 열려요. 맡긴 동안에는 키우는 펫을 팔거나 바꿀 수 없어요.",
+      "en": {
+        "title": "December snow month is on",
+        "body": "All December, taking a friend's pet along gives double pet XP. It returns every December. While your pet is handed over, you cannot sell or swap the pet you are raising."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.12"
+    },
+    {
       "id": "v0.20.11-pet-sitting",
       "date": "2026-11-30",
       "title": "친구 펫 맡아주기가 열렸어요",
@@ -317,17 +328,6 @@
       "en": {
         "title": "GitHub account, rankings, profile card",
         "body": "Log in with GitHub (optional) to keep the same collection on any PC, see rankings, and use a profile card. It all still works without logging in."
-      }
-    },
-    {
-      "id": "2026-11-26-news",
-      "date": "2026-11-26",
-      "title": "공지 기능이 생겼어요",
-      "body": "앞으로 새 소식이 있으면 이렇게 알려 드릴게요. 설정에서 끌 수 있어요.",
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases",
-      "en": {
-        "title": "News is here",
-        "body": "From now on I will tell you about news like this. You can turn it off in Settings."
       }
     }
   ]
