@@ -11,16 +11,16 @@
   src: url('./fonts/Pretendard-Bold.subset.woff2') format('woff2');
 }
 :root {
-  --ink: #3b2a20;
-  --paper: #fff4d6;
-  --paper2: #ffe7a8;
-  --paper3: #f3d894;
-  --accent: #e8a21c;
-  --muted: #8a7355;
+  --ink: #2b2b2b;
+  --paper: #ffffff;
+  --paper2: #efefef;
+  --paper3: #dcdcdc;
+  --accent: #8c8c8c;
+  --muted: #777777;
   --focus: #2563eb;
-  --low: #e0523f;
-  --mid: #f2b134;
-  --high: #5fbf5a;
+  --low: #4a4a4a;
+  --mid: #8a8a8a;
+  --high: #bdbdbd;
   font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
 }
 html,
@@ -62,7 +62,8 @@ button:focus-visible {
   color: var(--ink);
   font-size: 14px;
   line-height: 1.35;
-  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 3px 6px 0 0 rgba(59, 42, 32, 0.3), 6px 3px 0 0 rgba(59, 42, 32, 0.3);
+  filter: grayscale(1); /* 아이콘·등급 색 등 남은 색도 흑백으로 */
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 3px 6px 0 0 rgba(0, 0, 0, 0.25), 6px 3px 0 0 rgba(0, 0, 0, 0.25);
 }
 .pbox {
   background: var(--paper2);
@@ -100,7 +101,7 @@ button:focus-visible {
   font-weight: 800;
 }
 .sub {
-  color: #6b563f;
+  color: #5a5a5a;
   font-size: 12px;
   margin-top: 1px;
 }
@@ -119,7 +120,7 @@ button:focus-visible {
   width: 44px;
   font-size: 12px;
   font-weight: 600;
-  color: #6b563f;
+  color: #5a5a5a;
 }
 .bar {
   display: flex;
@@ -128,7 +129,7 @@ button:focus-visible {
 .seg {
   width: 14px;
   height: 8px;
-  background: #e6d3a3;
+  background: #e2e2e2;
 }
 .seg.on.low {
   background: var(--low);
@@ -143,7 +144,7 @@ button:focus-visible {
 /* 새 버전 안내 */
 .row.update {
   margin: 4px 0 6px;
-  background: #ffd24a;
+  background: #e4e4e4;
   font-weight: 800;
   box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink);
 }
@@ -170,7 +171,7 @@ button:focus-visible {
 }
 .care:hover:not([aria-disabled='true']),
 .foot:hover:not([aria-disabled='true']) {
-  background: #ffd77a;
+  background: #e9e9e9;
 }
 
 /* 탭 */
@@ -221,7 +222,7 @@ button:focus-visible {
   text-align: left;
 }
 .row:hover:not([aria-disabled='true']) {
-  background: #ffd77a;
+  background: #e9e9e9;
 }
 .icon-gap {
   width: 32px;
@@ -240,7 +241,7 @@ button:focus-visible {
 .hint {
   font-size: 12px;
   font-weight: 400;
-  color: #6b563f;
+  color: #5a5a5a;
   overflow-wrap: anywhere;
 }
 .badge {
