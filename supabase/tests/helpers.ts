@@ -43,6 +43,8 @@ export async function createDb(): Promise<Db> {
   await db.exec(SUPABASE_SHIM);
   const files = fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
   for (const file of files) await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), 'utf8'));
+  // 마이그레이션이 넣어 둔 실제 이벤트는 시험 날짜에 따라 열려 있을 수 있어서(보상이 배가 됨) 비운다. 이벤트 시험은 직접 넣는다.
+  await db.exec('delete from public.game_events');
   return db;
 }
 

@@ -54,6 +54,42 @@ describe('기간 한정 이벤트', () => {
     expect(claimed).toBe(12);
   });
 
+  it('해마다 되풀이되는 이벤트는 지난해 기간이 올해 다시 열린다', async () => {
+    const u = await signUp(db, 'ev-y1');
+    const addYearly = (id: string, start: string, end: string, yearly: boolean) =>
+      admin(
+        db,
+        `insert into public.game_events (id, title_ko, title_en, starts_at, ends_at, mission_bonus, companion_mult, yearly)
+         values ($1, '눈송이 달', 'Snow month', now() + $2::interval, now() + $3::interval, 0, 2, $4)`,
+        [id, start, end, yearly],
+      );
+    // 2년 전에 시작해 지금이 그 기간 한가운데에 해당하는 이벤트(되풀이)와, 같은 모양이지만 되풀이가 아닌 것
+    await addYearly('ev-yearly', "-2 years -1 hour", "-2 years +1 day", true);
+    await addYearly('ev-once', "-2 years -1 hour", "-2 years +1 day", false);
+    // 되풀이지만 올해는 아직 안 열린 것(지난해 같은 때 + 한 달 뒤)
+    await addYearly('ev-yearly-later', "-1 year +30 days", "-1 year +40 days", true);
+    const ids = (await events(u)).map((e) => e.id);
+    expect(ids).toContain('ev-yearly');
+    expect(ids).not.toContain('ev-once');
+    expect(ids).not.toContain('ev-yearly-later');
+    const open = (await events(u)).find((e) => e.id === 'ev-yearly')!;
+    expect(open.companion_mult).toBe(2);
+  });
+
+  it('해가 바뀌는 되풀이 기간도 열린다', async () => {
+    const u = await signUp(db, 'ev-y2');
+    // 지난해 12-31 쯤 시작해 올해 1-2 쯤 끝나는 모양을 지금 기준으로 흉내 낸다: 시작이 지금보다 1시간 전, 끝이 3일 뒤인 기간을 3년 앞으로 밀어 둔다
+    await admin(
+      db,
+      `insert into public.game_events (id, title_ko, title_en, starts_at, ends_at, mission_bonus, companion_mult, yearly)
+       values ('ev-cross', '새해 달', 'New year', date_trunc('year', now()) - interval '3 years' - interval '1 day', date_trunc('year', now()) - interval '3 years' + interval '3 days', 0, 2, true)`,
+    );
+    // 올해 1월 1일 직후라면 열려 있어야 하고, 그 밖의 날이면 닫혀 있어야 한다(날짜에 따라 기대가 바뀐다)
+    const inWindow = (await db.query<{ ok: boolean }>(`select (now() >= date_trunc('year', now()) - interval '1 day' and now() < date_trunc('year', now()) + interval '3 days') or now() >= date_trunc('year', now()) + interval '1 year' - interval '1 day' as ok`)).rows[0]!.ok;
+    const ids = (await events(u)).map((e) => e.id);
+    expect(ids.includes('ev-cross')).toBe(inWindow);
+  });
+
   it('로그인하지 않으면 못 부르고 표를 직접 읽을 수 없다', async () => {
     expect(await errorOf(() => as(db, null, () => db.query('select * from public.active_events()')))).toMatch(/permission denied/);
     const u = await signUp(db, 'ev-e');
