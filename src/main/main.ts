@@ -14,7 +14,9 @@ import { SnapshotFeed, mergeScans } from '../inspect/feed.js';
 import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
-import { AccountSync, type Choice, type ConflictInfo } from './account-sync.js';
+import { AccountSync, backupLocal, type Choice, type ConflictInfo } from './account-sync.js';
+import { awayLook, mergeReturn, returnFromView, returnText, type SittingReturn } from '../shared/sitting-return.js';
+import { clearPending, loadPending, savePending } from './sitting-return-store.js';
 import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind } from './server-game.js';
 import { createCompanion } from './companion.js';
 import { createErrorReporter, sendErrorItems } from './error-report.js';
@@ -138,7 +140,7 @@ import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from
 import { buildStatus } from '../shared/status.js';
 import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
 import { addPull, historyRows } from '../shared/pull-history.js';
-import { PET_SITTING_ENABLED, diffSittings, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
+import { PET_SITTING_ENABLED, diffSittings, elapsedText, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
 import { GIFT_LIFE_MS, GIFT_WINDOW, friendGiftArrival, friendGiftOpened, giftHtml, giftSpot, giftText, nextGiftDelayMs, offerGift, rollGift } from '../shared/gift.js';
 import { POOP_LIFE_MS, POOP_SIZE, poopHtml } from '../shared/poop.js';
 import { fetchNews, loadSeen, saveSeen } from './news.js';
@@ -340,6 +342,7 @@ function currentView(): PetView {
     effect: settings.effect,
     prop: settings.prop,
     dirty: isDirty(pet),
+    ...(awaySitting() ? { away: { who: awaySitting()?.sitter_login ?? '' } } : {}),
     ...(companionMate.view() ? { companion: companionMate.view() } : {}),
   };
 }
@@ -612,7 +615,7 @@ function resolveGift(): void {
 
 /** 1분마다: 때가 되었고 오늘 한도(3번)가 남았으면 선물을 가져온다. */
 function maybeOfferGift(now: number): void {
-  if (!collectionPath || (giftWin && !giftWin.isDestroyed()) || stageOf(pet) === 'egg' || now < nextGiftAt) return;
+  if (!collectionPath || (giftWin && !giftWin.isDestroyed()) || stageOf(pet) === 'egg' || now < nextGiftAt || awaySitting()) return;
   const r = offerGift(collection, localDay(now));
   collection = r.collection;
   if (!r.ok) {
@@ -1139,13 +1142,29 @@ async function refreshFriends(notify = false): Promise<boolean> {
   return true;
 }
 
-// ---- 펫 맡아주기(서버 0037, 설계 docs/pet-sitting-design.md). 스위치 PET_SITTING_ENABLED 가 꺼져 있으면 아무것도 하지 않는다 ----
+// ---- 펫 맡아주기(서버 0037, 설계 docs/pet-sitting-design.md). 스위치 sittingOn() 가 꺼져 있으면 아무것도 하지 않는다 ----
+/** 맡아주기를 켰는지: 코드의 스위치, 또는 시험용 환경 변수 TAMA_SITTING=1(두 계정으로 시험할 때 쓴다) */
+function sittingOn(): boolean {
+  return PET_SITTING_ENABLED || process.env['TAMA_SITTING'] === '1';
+}
+
 let sittingsCache: SittingView[] = [];
 /** 마지막으로 읽은 맡김 상태(id → 상태). 바뀐 것만 펫이 말한다. null 이면 아직 한 번도 안 읽었다. */
 let sittingSeen: Map<string, SittingStatus> | null = null;
 /** 내가 직접 답하거나 끝낸 맡김(내가 한 일은 알림으로 다시 알리지 않는다) */
 const sittingMine = new Set<string>();
 let lastSittingPollAt = 0;
+
+/** 내 펫이 지금 친구에게 맡겨져 여행 중이면 그 맡김 */
+function awaySitting(): SittingView | undefined {
+  return sittingOn() ? sittingsCache.find((s) => s.role === 'owner' && s.status === 'active') : undefined;
+}
+
+/** 팻말을 누르거나 돌볼 수 없는 동작을 했을 때 펫이 하는 말 */
+function awayMessage(s: SittingView): string {
+  const who = s.sitter_login ?? L('친구', 'a friend');
+  return L(`🏠 ${who} 님 집에 놀러 갔어요 · ${elapsedText(s, Date.now())}. 메뉴의 '데려오기'로 데려올 수 있어요`, `🏠 Visiting ${who} · ${elapsedText(s, Date.now())}. Use 'Bring back' in the menu to get it back`);
+}
 
 /** 맡기거나 수락할 때 서버에 보내는 내 펫의 지금 상태 */
 function ownerPetState(): Record<string, unknown> {
@@ -1158,10 +1177,84 @@ function canHandOver(): boolean {
   return stageOf(pet) !== 'egg' && !sittingsCache.some((s) => s.role === 'owner' && isOpen(s));
 }
 
+const sittingApplying = new Set<string>();
+
+/** 돌아온 결과를 내 펫에 합친다(보관 파일도 지운다). 종이 달라 못 합치면 경험치만 그 동물에 더한다. */
+function finishReturn(ret: SittingReturn): void {
+  const r = mergeReturn(applyElapsedInPlace(), ret, Date.now());
+  if (r.applied) {
+    pet = r.pet;
+    persist();
+    updateTray();
+    sendView();
+  } else if (isSpeciesId(ret.species_id)) {
+    const owned = collection.owned[ret.species_id];
+    if (owned) {
+      collection = { ...collection, owned: { ...collection.owned, [ret.species_id]: { ...owned, pet: gainXp(owned.pet, ret.xp_gained).pet } } };
+      saveCollectionSafe();
+    }
+  }
+  clearPending(app.getPath('userData'));
+  say(returnText(ret, r.note, L));
+}
+
+/**
+ * 끝난 맡김의 결과를 받는다. 순서: 서버에 받았다고 알림(처음 한 번만 first) → 이 PC 파일 백업 → 보관 파일에 기록 → 합치고 저장.
+ * 앱이 중간에 꺼져도 보관 파일이 남아 있어서 다음에 켤 때 이어서 합친다.
+ */
+async function applySittingReturn(s: SittingView): Promise<void> {
+  const game = serverGame;
+  const ret = returnFromView(s);
+  if (!game || !ret || sittingApplying.has(s.id)) return;
+  sittingApplying.add(s.id);
+  try {
+    const ack = await game.sittingAck(s.id);
+    if (!ack) return; // 서버에 닿지 않았다: 다음에 다시 한다
+    if (!ack.first) {
+      say(L('🏠 펫이 돌아왔어요(다른 PC 에서 이미 받았어요)', '🏠 Your pet is back (another PC already received it)'));
+      return;
+    }
+    try {
+      backupLocal(app.getPath('userData'), 'sitting-return');
+    } catch (error) {
+      console.error('돌아오기 전 백업 실패', error);
+    }
+    savePending(app.getPath('userData'), ret);
+    finishReturn(ret);
+  } finally {
+    sittingApplying.delete(s.id);
+  }
+}
+
+/** 메뉴의 "데려오기": 한 번 더 묻고, 서버에 끝내 달라고 한 뒤 결과를 바로 합친다. */
+async function recallPet(): Promise<void> {
+  const s = awaySitting();
+  const game = serverGame;
+  if (!s || !game) return;
+  const who = s.sitter_login ?? L('친구', 'your friend');
+  const r = await dialog.showMessageBox({
+    type: 'question',
+    title: 'Dotchi Pet',
+    message: L(`${who} 님이 돌보던 펫을 데려올까요?`, `Bring your pet back from ${who}?`),
+    buttons: [L('데려오기', 'Bring back'), L('취소', 'Cancel')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (r.response !== 0) return;
+  sittingMine.add(s.id);
+  const res = await game.sittingEnd(s.id);
+  if (!res.ok) {
+    say(res.message);
+    return;
+  }
+  await refreshSittings(); // 끝난 결과를 바로 합친다
+}
+
 /** 서버에서 내 맡김 목록을 읽고, 바뀐 것을 펫이 말하고, 돌보미 보상(뽑기권)을 받아 온다. 읽었으면 true. */
 async function refreshSittings(): Promise<boolean> {
   const game = serverGame;
-  if (!PET_SITTING_ENABLED || !serverOn() || !game) {
+  if (!sittingOn() || !serverOn() || !game) {
     sittingsCache = [];
     return false;
   }
@@ -1169,10 +1262,19 @@ async function refreshSittings(): Promise<boolean> {
   lastSittingPollAt = Date.now();
   if (!list) return false;
   const events = diffSittings(sittingSeen, list, sittingMine);
+  const wasAway = awaySitting() !== undefined;
   sittingsCache = list;
+  if (!wasAway && awaySitting()) {
+    // 여행을 떠나는 순간: 하던 일을 멈추고 선물 상자는 거둔다
+    closeGift();
+    behavior = { ...behavior, mode: 'idle', until: Date.now() + 1_500 };
+  }
   sittingSeen = new Map(list.map((s) => [s.id, s.status]));
   if (events.length > 0) say(events.map((e) => eventText(e, L)).slice(0, 2).join(' '));
   for (const s of list) {
+    // 주인 쪽: 요청 중이면 그사이 바뀐 내 펫 상태를 최신으로 보내고, 끝난 맡김은 결과를 합친다
+    if (s.role === 'owner' && s.status === 'requested' && s.initiator === 'owner') void game.sittingStatePush(s.id, ownerPetState());
+    if (s.role === 'owner' && s.status === 'ended' && s.owner_applied === false) await applySittingReturn(s);
     if (!rewardReady(s, Date.now())) continue;
     if (await game.sittingRewardClaim(s.id)) {
       if (game.state) collection = mirrorCollection(collection, game.state, Date.now());
@@ -1186,21 +1288,21 @@ async function refreshSittings(): Promise<boolean> {
 
 /** 30초마다: 요청이나 맡김이 있거나 친구 창이 열려 있으면 바로 읽고, 아니면 5분에 한 번만 읽는다(평소 서버 부담을 줄인다). */
 function pollSittings(): void {
-  if (!PET_SITTING_ENABLED) return;
+  if (!sittingOn()) return;
   const busy = sittingsCache.some(isOpen) || (friendsWin !== null && !friendsWin.isDestroyed());
   if (busy || Date.now() - lastSittingPollAt >= 5 * 60_000) void refreshSittings();
 }
 
 async function friendsData(): Promise<FriendsView> {
   if (!serverOn() || !serverGame) return { ok: false, message: L('로그인하면 친구를 사귈 수 있어요', 'Log in to make friends'), tickets: 0, rows: [] };
-  const [ok] = await Promise.all([refreshFriends(), serverGame.refresh(), PET_SITTING_ENABLED ? refreshSittings() : Promise.resolve(false)]);
+  const [ok] = await Promise.all([refreshFriends(), serverGame.refresh(), sittingOn() ? refreshSittings() : Promise.resolve(false)]);
   if (!ok) return { ok: false, message: L('친구 목록을 불러오지 못했어요', 'Could not load your friends'), tickets: 0, rows: [] };
   return {
     ok: true,
     tickets: serverGame.state?.tickets ?? 0,
     rows: friendsCache,
     companionId: companionMate.friendshipId(),
-    ...(PET_SITTING_ENABLED ? { sitting: { list: sittingsCache, canHandOver: canHandOver() } } : {}),
+    ...(sittingOn() ? { sitting: { list: sittingsCache, canHandOver: canHandOver() } } : {}),
   };
 }
 
@@ -1642,6 +1744,11 @@ function spawnPoop(): void {
 
 /** 산책을 시작한다(메뉴). 알이거나 너무 배고프거나 쉬는 중이면 이유를 말풍선으로 알린다. */
 function startStrollNow(): void {
+  const away = awaySitting();
+  if (away) {
+    say(awayMessage(away));
+    return;
+  }
   const now = Date.now();
   const can = canStroll(applyElapsedInPlace());
   if (!can.ok) {
@@ -1680,6 +1787,12 @@ function endStrollNow(): void {
 }
 
 function act(type: 'touch' | 'feed' | 'play' | 'wash'): ActionResult {
+  // 친구에게 맡겨져 여행 중이면 팻말을 누른 것이다: 돌보지 않고 어디 있는지만 말한다.
+  const away = awaySitting();
+  if (away) {
+    say(awayMessage(away));
+    return { pet, ok: false, message: '' };
+  }
   // 문제를 찾아 알리는 중에 펫을 누르면 쓰다듬기 대신 배움 카드가 열린다.
   if (type === 'touch' && active && behavior.mode === 'alert') {
     openCard();
@@ -1712,6 +1825,7 @@ function act(type: 'touch' | 'feed' | 'play' | 'wash'): ActionResult {
 
 /** 가진 동물 중 하나를 꺼내서 키운다(한 번에 한 마리). 지금 동물은 상태를 저장해 넣어 둔다. */
 function switchPet(id: SpeciesId): { ok: boolean; message: string } {
+  if (awaySitting()) return { ok: false, message: L('펫이 여행 중이라 동물을 바꿀 수 없어요', 'Your pet is away, so you cannot switch animals') };
   if (id === collection.active) return { ok: false, message: L('이미 키우고 있어요', 'Already raising this one') };
   const now = Date.now();
   const r = switchActive(collection, id, applyElapsedInPlace(), settings.petName, now);
@@ -2133,7 +2247,9 @@ function buildMenuModel(): MenuModel {
   const strolling = isStrolling(behavior, now);
   const logged = serverOn();
   const needLogin = L('로그인하면 쓸 수 있어요', 'Log in to use');
-  const st = buildStatus(applyElapsedInPlace(), settings.petName, settings.displayStage);
+  const away = awaySitting();
+  // 여행 중에는 서버가 계산한 상태를 보여 준다(내 PC 의 값은 의미가 없다)
+  const st = buildStatus(away ? awayLook(applyElapsedInPlace(), away) : applyElapsedInPlace(), settings.petName, settings.displayStage);
 
   const demo = (id: string, label: string, what: Trigger): MenuItem => ({
     id: on(id, () => {
@@ -2244,11 +2360,11 @@ function buildMenuModel(): MenuModel {
       ? { id: on('update:install', () => void updates?.installNow()), label: L('새 버전 ', 'Install version ') + updates.ready + L(' 설치하고 다시 시작', ' and restart'), icon: 'update' }
       : null,
     care: [
-      { id: on('care:touch', () => act('touch')), label: L('쓰다듬기', 'Pet'), icon: 'touch' },
-      { id: on('care:feed', () => act('feed')), label: L('밥 주기', 'Feed'), icon: 'feed', enabled: !egg },
-      { id: on('care:play', () => act('play')), label: L('놀아주기', 'Play'), icon: 'play', enabled: !egg },
-      { id: on('care:wash', () => act('wash')), label: L('씻기기', 'Wash'), icon: 'wash', enabled: !egg },
-      { id: on('care:walk', () => (strolling ? endStrollNow() : startStrollNow())), label: strolling ? L('산책 끝내기', 'End walk') : L('산책하기', 'Walk'), icon: 'walk', enabled: !egg },
+      { id: on('care:touch', () => act('touch')), label: L('쓰다듬기', 'Pet'), icon: 'touch', enabled: !away },
+      { id: on('care:feed', () => act('feed')), label: L('밥 주기', 'Feed'), icon: 'feed', enabled: !egg && !away },
+      { id: on('care:play', () => act('play')), label: L('놀아주기', 'Play'), icon: 'play', enabled: !egg && !away },
+      { id: on('care:wash', () => act('wash')), label: L('씻기기', 'Wash'), icon: 'wash', enabled: !egg && !away },
+      { id: on('care:walk', () => (strolling ? endStrollNow() : startStrollNow())), label: strolling ? L('산책 끝내기', 'End walk') : L('산책하기', 'Walk'), icon: 'walk', enabled: !egg && !away },
     ],
     tabs: [
       {
@@ -2256,6 +2372,7 @@ function buildMenuModel(): MenuModel {
         label: L('내 펫', 'My pet'),
         icon: 'paw',
         items: [
+          ...(away ? [{ id: on('sitting:recall', () => void recallPet()), label: L('데려오기', 'Bring back'), icon: 'home' as const, hint: L(`${away.sitter_login ?? '친구'} 님 집에 놀러 갔어요 · ${elapsedText(away, now)}`, `Visiting ${away.sitter_login ?? 'a friend'} · ${elapsedText(away, now)}`) }] : []),
           { id: on('wardrobe', () => openWardrobe()), label: L('꾸미기…', 'Customize…'), icon: 'star' },
           { id: on('pets', () => openPets()), label: L('내 펫…', 'My pets…'), icon: 'paw' },
           { id: on('collection', () => openCollection()), label: L('뽑기…', 'Gacha…'), icon: 'ticket', badge: String(collection.tickets) },
@@ -2532,7 +2649,7 @@ function updateInspection(now: number, dtMs: number): void {
   }
   const next = queue[0];
   if (!next || drag || cardWin || (giftWin && !giftWin.isDestroyed()) || now - lastInspectAt < INSPECT_GAP_MS) return;
-  if (!canInspect(behavior, stageOf(pet))) return;
+  if (!canInspect(behavior, stageOf(pet)) || awaySitting()) return;
 
   queue = queue.slice(1);
   active = next;
@@ -2594,7 +2711,7 @@ function tick(lastAt: number): number {
   sendView();
 
   const hungryDue = now - lastHungryNoticeAt > HUNGRY_NOTICE_MS;
-  if (hungryDue && moodOf(applyElapsedInPlace()) === 'hungry' && stageOf(pet) !== 'egg') {
+  if (hungryDue && moodOf(applyElapsedInPlace()) === 'hungry' && stageOf(pet) !== 'egg' && !awaySitting()) {
     lastHungryNoticeAt = now;
     say(L('배고파요…', 'I am hungry…'));
   }
@@ -2613,6 +2730,7 @@ function setupIpc(): void {
   });
   ipcMain.on('pet:drag', (_event, phase: unknown) => {
     closeContextMenu();
+    if (awaySitting()) return; // 팻말은 끌 수 없다
     const now = Date.now();
     if (phase === 'start') {
       const p = screen.getCursorScreenPoint();
@@ -2758,7 +2876,7 @@ function setupIpc(): void {
   // ---- 펫 맡아주기(기능이 꺼져 있으면 모두 거절한다) ----
   const sittingOff = () => badFriendReq();
   ipcMain.handle('friends:sitting-request', (_e, id: unknown, as: unknown) =>
-    PET_SITTING_ENABLED && isUuid(id) && (as === 'owner' || as === 'sitter')
+    sittingOn() && isUuid(id) && (as === 'owner' || as === 'sitter')
       ? friendsAct(async (g) => {
           if (as === 'owner' && !canHandOver()) return { ok: false, message: L('지금은 펫을 맡길 수 없어요(알이거나 이미 맡기는 중이에요)', 'You cannot hand over your pet right now (egg, or already handed over)') };
           const r = await g.sittingRequest(id, as, as === 'owner' ? ownerPetState() : undefined);
@@ -2767,7 +2885,7 @@ function setupIpc(): void {
       : sittingOff(),
   );
   ipcMain.handle('friends:sitting-respond', (_e, id: unknown, accept: unknown) =>
-    PET_SITTING_ENABLED && isUuid(id) && typeof accept === 'boolean'
+    sittingOn() && isUuid(id) && typeof accept === 'boolean'
       ? friendsAct(async (g) => {
           const s = sittingsCache.find((x) => x.id === id);
           sittingMine.add(id);
@@ -2779,7 +2897,7 @@ function setupIpc(): void {
       : sittingOff(),
   );
   ipcMain.handle('friends:sitting-cancel', (_e, id: unknown) =>
-    PET_SITTING_ENABLED && isUuid(id)
+    sittingOn() && isUuid(id)
       ? friendsAct(async (g) => {
           sittingMine.add(id);
           const r = await g.sittingCancel(id);
@@ -2788,7 +2906,7 @@ function setupIpc(): void {
       : sittingOff(),
   );
   ipcMain.handle('friends:sitting-care', (_e, id: unknown, kind: unknown) =>
-    PET_SITTING_ENABLED && isUuid(id) && (kind === 'touch' || kind === 'feed' || kind === 'play' || kind === 'wash')
+    sittingOn() && isUuid(id) && (kind === 'touch' || kind === 'feed' || kind === 'play' || kind === 'wash')
       ? friendsAct(async (g) => {
           const r = await g.sittingCare(id, kind as CareKind);
           if (!r.ok) return r;
@@ -2806,7 +2924,7 @@ function setupIpc(): void {
       : sittingOff(),
   );
   ipcMain.handle('friends:sitting-end', (_e, id: unknown) =>
-    PET_SITTING_ENABLED && isUuid(id)
+    sittingOn() && isUuid(id)
       ? friendsAct(async (g) => {
           sittingMine.add(id);
           const r = await g.sittingEnd(id);
@@ -3010,6 +3128,11 @@ if (!app.requestSingleInstanceLock()) {
       setTimeout(() => say(`🎟 새 기능! 뽑기권 ${collection.tickets}장을 드렸어요.\n메뉴의 '뽑기…'에서 새 동물을 뽑아 보세요`), 6_000);
     }
     lastUptimeAt = Date.now();
+    // 돌아온 펫의 결과를 합치다 앱이 꺼졌으면 이어서 합친다(기능이 꺼져 있어도 잃지 않게 항상 본다)
+    setTimeout(() => {
+      const pending = loadPending(app.getPath('userData'));
+      if (pending) finishReturn(pending);
+    }, 3_000);
     setInterval(() => accrueUptime(), 60_000);
     // 개발 확인용: TAMA_GIFT_SOON=1 이면 켠 지 10초 뒤에 첫 선물이 온다(하루 한도는 그대로 적용).
     nextGiftAt = Date.now() + (process.env['TAMA_GIFT_SOON'] === '1' ? 10_000 : nextGiftDelayMs(Math.random, true));

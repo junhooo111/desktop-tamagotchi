@@ -466,6 +466,18 @@ export class ServerGame {
     return this.sittingCall('sitting_care', { p_id: id, p_kind: kind });
   }
 
+  /** 요청 중에 주인이 상태를 최신으로 고쳐 보낸다(그사이 밥을 줬을 수 있어서). 실패해도 요청은 그대로다. */
+  async sittingStatePush(id: string, state: Record<string, unknown>): Promise<boolean> {
+    const r = await this.rpc.call<unknown>('sitting_state_push', { p_id: id, p_state: state });
+    return !r.error;
+  }
+
+  /** 주인 앱이 끝난 맡김의 결과를 받았다고 알린다. 처음 한 번만 first = true(여러 PC 가 있어도 한 번만 합친다). 닿지 않으면 null. */
+  async sittingAck(id: string): Promise<{ first: boolean } | null> {
+    const r = await this.rpc.call<{ first?: boolean }>('sitting_ack', { p_id: id });
+    return r.error || !r.data ? null : { first: r.data.first === true };
+  }
+
   /** 주인이 데려오거나 돌보미가 그만둔다. */
   sittingEnd(id: string): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
     return this.sittingCall('sitting_end', { p_id: id });

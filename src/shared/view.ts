@@ -29,6 +29,8 @@ export interface PetView {
   prop?: Prop;
   /** 더러워서 냄새가 난다(청결이 낮다) */
   dirty?: boolean;
+  /** 친구에게 맡겨져 여행 중이면 펫 대신 팻말을 그린다(who 는 돌보는 친구). 없으면 평소처럼 펫을 그린다. */
+  away?: { who: string };
   /** 내 펫 옆을 따라다니는 친구의 펫(절반 크기). 없으면 그리지 않는다. */
   companion?: { speciesId: SpeciesId; stage: 'baby' | 'adult' | 'legend'; variant?: Variant; accessory?: Accessory; neck?: Neck; effect?: Effect; prop?: Prop };
 }

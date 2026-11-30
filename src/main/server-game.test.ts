@@ -393,6 +393,20 @@ describe('펫 맡아주기 서버 호출', () => {
     expect(await game({ sitting_reward_claim: () => fail('boom') }).g.sittingRewardClaim('x')).toBe(false);
   });
 
+  it('주인 앱이 받았다고 알리면 first 를 돌려주고(처음 한 번만 true), 서버에 닿지 않으면 null 이다', async () => {
+    const { g } = game({ sitting_ack: () => ok({ first: true, sitting: {} }) });
+    expect(await g.sittingAck('x')).toEqual({ first: true });
+    expect(await game({ sitting_ack: () => ok({ first: false, sitting: {} }) }).g.sittingAck('x')).toEqual({ first: false });
+    expect(await game({ sitting_ack: () => fail('fetch failed') }).g.sittingAck('x')).toBeNull();
+  });
+
+  it('요청 중인 펫 상태를 최신으로 고쳐 보내고, 실패하면 false 다', async () => {
+    const { g, calls } = game({ sitting_state_push: () => ok({ id: 'x' }) });
+    expect(await g.sittingStatePush('x', { hunger: 60 })).toBe(true);
+    expect(calls[0]!.args).toMatchObject({ p_id: 'x', p_state: { hunger: 60 } });
+    expect(await game({ sitting_state_push: () => fail('not_requested') }).g.sittingStatePush('x', {})).toBe(false);
+  });
+
   it('서버 오류 코드를 친구 찾기와 헷갈리지 않는 쉬운 말로 바꾼다', () => {
     expect(sittingError('not_found')).toBe('맡김 기록을 찾지 못했어요'); // 친구 찾기의 not_found 문구가 아니다
     expect(sittingError('already_sitting')).toContain('이미 맡기는 중');

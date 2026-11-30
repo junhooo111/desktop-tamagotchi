@@ -2,6 +2,7 @@
 import { resolvePose } from '../shared/animation.js';
 import { BUBBLE_GAP, WINDOW, drawScale, petPixelSize } from '../shared/layout.js';
 import { boundsOf, orientRows } from '../shared/pixel.js';
+import { SIGN_PALETTE, signRows } from '../shared/art/sign.js';
 import type { Lang } from '../shared/i18n.js';
 import { spriteSet, type FrameName, type SpriteSet } from '../shared/species.js';
 import type { StatusBubble } from '../shared/status.js';
@@ -207,9 +208,30 @@ function drawStink(centerX: number, top: number, now: number): void {
   ctx.globalAlpha = 1;
 }
 
+/** 친구에게 맡겨져 여행 중: 펫이 있던 자리에 팻말이 서고, 비행기 뒤의 점선이 번갈아 켜진다. */
+function drawAway(v: PetView, now: number): void {
+  const scale = drawScale(v.stage, v.scale);
+  const rect = petRect(v);
+  const rows = signRows(effectPhaseAt(now));
+  rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const color = SIGN_PALETTE[ch];
+      if (!color) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(rect.x + x * scale, rect.y + y * scale, scale, scale);
+    });
+  });
+  const b = boundsOf(rows);
+  figure = b ? { x0: rect.x + b.x0 * scale, y0: rect.y + b.y0 * scale, x1: rect.x + (b.x1 + 1) * scale, y1: rect.y + (b.y1 + 1) * scale } : null;
+}
+
 function draw(now: number): void {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!view) return;
+  if (view.away) {
+    drawAway(view, now);
+    return;
+  }
   const scale = drawScale(view.stage, view.scale);
   const rect = petRect(view);
   const pose = resolvePose(view, now);
