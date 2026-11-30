@@ -47,7 +47,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 | What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult |
 | Collecting | Collect 31 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
 | Dressing up | 28 accessories, 6 neck items, 5 effects and 3 colors in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
-| Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house |
+| Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |
 | Platforms | **Windows 10/11 (64-bit)**, macOS (preview) |
 | Requirements | Just install it (no admin rights, no Node.js) |
 | Internet | Not needed unless you log in (only used to check for updates and news). Gacha and rankings need login |
@@ -108,7 +108,7 @@ Clicks on the transparent part around the pet **pass straight through to the win
 | Feed | It eats in front of you; it will not eat when full (90+) | Fullness +30, XP +5 |
 | Play | It hops or rolls; it will not play when too hungry (under 15) | Mood +25, XP +8 |
 | **Wash** | Soap bubbles pile up | Cleanliness full, mood +5, XP +4 |
-| **Take a walk** | It **follows your mouse** for 1 to 2 minutes, then sits and rests for 2 minutes | Mood +15, XP +6 when done |
+| **Take a walk** | It **follows your mouse** for 1 to 2 minutes, then sits and rests for 2 minutes | Mood +15, XP +6 when done. You can stop midway with **End walk** in the menu (no reward, no rest) |
 | **Let it play alone** | It only plays near where you right-clicked (about 220px). Release with `Let it roam freely` | Resets on restart |
 
 ## Growth and levels
@@ -166,7 +166,7 @@ When you pull an animal or a cosmetic, a strip of cells **spins sideways.** It s
 
 ### My pets window
 
-Right-click → **`My pets…`**. It shows only the animals you own: **the one you are raising comes first**, then the rest by level, each with level, stage, name, and a grade tag. **`Take out`** saves the current animal's state and puts it to rest. Names are set in [Customize](#customize).
+Right-click → **`My pets…`**. It shows only the animals you own: **the one you are raising comes first**, then the rest by level, each with level, stage, name, and a grade tag. **`Take out`** saves the current animal's state and puts it to rest. Names are set in [Customize](#customize). **Pull history** (in the gacha window) shows your last 100 pulls, and each animal's best level and stage are synced to the server every 5 minutes so the website stays current.
 
 ### Gift box
 
@@ -218,7 +218,7 @@ Each friend has a **friendship Lv** (1 to 10) with a level badge (its color chan
 | Way to raise it | Friendship |
 |---|---|
 | **👋 Wave** | Once a day each. +3, +1 more per 30 days of friendship (up to +3 more), and +2 if you both wave the same day |
-| **🎟️ Gift a ticket** | Sending 1 ticket gives +5. Once per friend per day, and three times a day in total |
+| **🎟️ Gift a ticket** | Sending 1 ticket gives +5 (you are asked once more before it is sent). Once per friend per day, and three times a day in total. The sender's pet gets +30 XP, and the receiver's pet **brings a gift box to the middle of the screen** to tell them |
 | **🏪 Auction trade** | +10 when friends trade a pet |
 | **🐾 Take along** | +3 once an hour (up to 6 a day) |
 | **🎀 Gift a cosmetic** | +5, up to 3 a day |
@@ -239,6 +239,26 @@ Press **`🐾 Take along`** on a friend's card and their featured pet follows yo
 - There are achievements too: **First friend, Friend collector (3 friends), Best buddies (Lv3), Close friends (Lv5), Soul mates (Lv10)**.
 - You can have up to 20 sent requests at once, and friends plus requests together are capped at 100.
 
+## Pet-sitting
+
+When you will be away for a while, a friend can look after your pet. Open the Friends window (`Online` tab → `👥 Friends…`); each friend's card has two buttons.
+
+- **🏠 Hand over my pet**: you ask them to look after it.
+- **🤝 Offer to look after it**: you offer to look after theirs.
+
+It starts when the other person **accepts** (a request that nobody accepts within 24 hours disappears). Only friends can do it, and an egg or a pet that is already handed over cannot. There is no fixed length: it ends when the owner presses `Bring back` or the sitter presses `Stop`.
+
+| | Owner | Sitter |
+|---|---|---|
+| What happens | Your pet **goes on a trip**. A small pixel "On a trip" sign stands where it was | In the Friends window you see the pet's **level and fullness, mood, cleanliness** and can pet, feed, play and wash it |
+| What is visible | Care count and state while it is away | The pet's name, species and look stay **hidden** (level and state only) |
+| Benefit | Your pet does not starve or get dirty | Each care gives your own pet +3 XP (up to 40 a day) and +2 friendship with the owner. **Caring for over 6 hours (3 or more cares) earns 1 ticket** |
+
+- While it is away, actions on that pet on your PC (feeding, selling, renaming) are blocked. Logging in on another PC shows the same sign.
+- When it returns, your pet says hello, and the state and XP from the care are merged into your pet. **Your save files are always backed up before merging** (`userData/backups`).
+- The ticket reward is limited to once per 7 days for the same owner–sitter pair, plus a daily cap (the server decides).
+- The pet's state while it is away is calculated by the server. Design and reasons: [docs/pet-sitting-design.md](docs/pet-sitting-design.md) (Korean).
+
 ## Customize
 
 Right-click → **`My pet` tab → `Customize…`**. The **preview and name field stay pinned at the top** while the list below scrolls, so you always see what your pet is wearing. Everything appears as closet tiles, each showing **your pet wearing it**, with a **grade-colored line** under each tile. Hats sit on top of the head **in the adult form too**. You can name your pet there, and **names you give are never translated**.
@@ -246,7 +266,7 @@ Right-click → **`My pet` tab → `Customize…`**. The **preview and name fiel
 - **Color**: pastel / deep / mono (body color only).
 - **Accessories** (28): hats, glasses, wings and more. Achievements unlock some, and the rest come only from cosmetic gacha.
 - **Neck items** (6): bell collar, scarf, bow tie, pearl necklace, star necklace, gold chain.
-- **Effects** (5): sparkles, hearts, music notes, snowflakes, and a **flame aura** that wraps around your pet's outline.
+- **Effects** (5): sparkles, hearts, music notes, snowflakes, and a **flame aura** that wraps around your pet's outline. They **move** in two steps every 0.45 seconds (snow drifts down, hearts float up).
 - **Props** (12): ball, bone, fish, balloon, flower pot, butterfly, lantern, dragon egg, ball of yarn, kite, snowman, rain cloud. Pull-only and tradable. Ground props (ball, bone, fish, pot, dragon egg) bounce in front of your pet; the balloon, butterfly and lantern float at head height. They hide while your pet climbs a wall or hangs from the mouse.
 
 ### Cosmetic gacha and grades
@@ -281,12 +301,12 @@ It only looks at `localhost`, `127.0.0.1`, and `*.localhost` pages. Right-click 
 
 ## Right-click menu at a glance
 
-Right-click the pet to open a **pixel-style menu**. You can use the mouse or the keyboard (arrow keys, Enter, Esc). Clicking outside closes it.
+Right-click the pet to open a white-and-gray **pixel-style menu** that appears right away. You can use the mouse or the keyboard (arrow keys, Enter, Esc). Clicking outside closes it.
 
 | Area | What is in it |
 |---|---|
 | **Header** | Pet name, level rank, and bars for XP, fullness, mood, and cleanliness (the old `Show status`) |
-| **5 care buttons** | Pet · Feed · Play · Wash · Walk |
+| **5 care buttons** | Pet · Feed · Play · Wash · Walk (**End walk** while walking) |
 | Tab **My pet** | Customize… · My pets… · 🎟 Gacha… (ticket count) · Codex & records… · Let it play alone (here only) / Let it roam freely · Export profile card… |
 | Tab **Online** | 👥 Friends… · 🏪 Auction house… · 🏆 Rankings… (logged-in players) · ☁ Log in with GitHub / your account (sync, contribution check, copy card URL, log out) |
 | Tab **Dev** | Inspect now · Inspection results… · FE tip of the day · Inspection tools (inspection browser, demo page, Chrome extension folder) |
