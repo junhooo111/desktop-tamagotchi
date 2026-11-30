@@ -237,6 +237,8 @@ let collection: Collection;
 let collectionPath = '';
 let collectionWin: BrowserWindow | null = null;
 let petsWin: BrowserWindow | null = null;
+let fusionWin: BrowserWindow | null = null;
+let growthWin: BrowserWindow | null = null;
 let newsPath = '';
 /** 마지막으로 가져온 공지(메뉴에 보여 준다) */
 let newsItems: NewsItem[] = [];
@@ -1852,6 +1854,8 @@ function switchPet(id: string): { ok: boolean; message: string } {
 function refreshCollection(): void {
   if (collectionWin && !collectionWin.isDestroyed()) collectionWin.webContents.send('collection:refresh');
   if (petsWin && !petsWin.isDestroyed()) petsWin.webContents.send('collection:refresh');
+  if (fusionWin && !fusionWin.isDestroyed()) fusionWin.webContents.send('collection:refresh');
+  if (growthWin && !growthWin.isDestroyed()) growthWin.webContents.send('collection:refresh');
 }
 
 function closeCollection(): void {
@@ -1859,6 +1863,10 @@ function closeCollection(): void {
   collectionWin = null;
   if (petsWin && !petsWin.isDestroyed()) petsWin.close();
   petsWin = null;
+  if (fusionWin && !fusionWin.isDestroyed()) fusionWin.close();
+  fusionWin = null;
+  if (growthWin && !growthWin.isDestroyed()) growthWin.close();
+  growthWin = null;
 }
 
 /** 꾸미기 뽑기로 아직 얻을 수 있는 장식·색 수 */
@@ -2003,16 +2011,26 @@ function openPets(): void {
   openCollectionWindow('pets');
 }
 
-function openCollectionWindow(kind: 'gacha' | 'pets'): void {
-  const existing = kind === 'gacha' ? collectionWin : petsWin;
+/** 조합 창(fusion.html): 같은 등급 펫·꾸미기 3개를 합친다 */
+function openFusion(): void {
+  openCollectionWindow('fusion');
+}
+
+/** 성장 창(growth.html): 남는 펫을 먹여서 키울 펫의 경험치를 올린다 */
+function openGrowth(): void {
+  openCollectionWindow('growth');
+}
+
+function openCollectionWindow(kind: 'gacha' | 'pets' | 'fusion' | 'growth'): void {
+  const existing = kind === 'gacha' ? collectionWin : kind === 'pets' ? petsWin : kind === 'fusion' ? fusionWin : growthWin;
   if (existing && !existing.isDestroyed()) {
     existing.show();
     existing.focus();
     return;
   }
   const area = screen.getDisplayNearestPoint({ x: Math.round(behavior.x), y: Math.round(behavior.y) }).workArea;
-  const width = 560;
-  const height = Math.min(720, area.height - 40);
+  const width = kind === 'fusion' || kind === 'growth' ? 640 : 560;
+  const height = Math.min(kind === 'fusion' || kind === 'growth' ? 820 : 720, area.height - 40);
   const w = new BrowserWindow({
     x: area.x + Math.round((area.width - width) / 2),
     y: area.y + Math.round((area.height - height) / 2),
@@ -2022,7 +2040,7 @@ function openCollectionWindow(kind: 'gacha' | 'pets'): void {
     minimizable: false,
     maximizable: false,
     autoHideMenuBar: true,
-    title: kind === 'gacha' ? L('뽑기', 'Gacha') : L('내 펫', 'My pets'),
+    title: kind === 'gacha' ? L('뽑기', 'Gacha') : kind === 'pets' ? L('내 펫', 'My pets') : kind === 'fusion' ? L('조합', 'Fusion') : L('성장', 'Growth'),
     backgroundColor: '#fffdf5',
     show: false,
     webPreferences: {
@@ -2038,10 +2056,14 @@ function openCollectionWindow(kind: 'gacha' | 'pets'): void {
   w.on('closed', () => {
     if (collectionWin === w) collectionWin = null;
     if (petsWin === w) petsWin = null;
+    if (fusionWin === w) fusionWin = null;
+    if (growthWin === w) growthWin = null;
   });
-  void w.loadFile(path.join(projectRoot, 'static', kind === 'gacha' ? 'collection.html' : 'pets.html'));
+  void w.loadFile(path.join(projectRoot, 'static', { gacha: 'collection.html', pets: 'pets.html', fusion: 'fusion.html', growth: 'growth.html' }[kind]));
   if (kind === 'gacha') collectionWin = w;
-  else petsWin = w;
+  else if (kind === 'pets') petsWin = w;
+  else if (kind === 'fusion') fusionWin = w;
+  else growthWin = w;
 }
 
 function applyElapsedInPlace(): PetState {
@@ -2095,6 +2117,25 @@ async function handleAuthUrl(url: string): Promise<void> {
 }
 
 /** 로그인하고 저장분 동기화가 끝난 뒤: 기존 진행을 서버로 한 번 가져오고, 서버 상태를 앱의 컬렉션에 반영한다. */
+/** 진행 중인 이벤트의 메뉴 설명: 어떤 효과를 주는지와 언제까지인지(한국 시간) */
+function eventHint(e: GameEvent): string {
+  const ko: string[] = [];
+  const enText: string[] = [];
+  if (e.companion_mult > 1) {
+    ko.push(`친구 펫 동행 경험치 ${e.companion_mult}배`);
+    enText.push(`Companion XP x${e.companion_mult}`);
+  }
+  if (e.mission_bonus > 0) {
+    ko.push(`일일 미션 완료 시 뽑기권 +${e.mission_bonus}장`);
+    enText.push(`+${e.mission_bonus} ticket(s) for completing daily missions`);
+  }
+  const end = new Date(e.ends_at);
+  const until = L(`${end.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}까지`, `until ${end.toLocaleDateString('en-US', { timeZone: 'Asia/Seoul' })}`);
+  const effect = L(ko.join(' · '), enText.join(' · '));
+  return effect ? `${effect}
+${until}` : until;
+}
+
 // ---- 조합과 경험치 먹이기(판정은 서버. 로그인한 사용자만) ----
 
 const NEED_LOGIN = (): string => L('로그인하면 쓸 수 있어요', 'Log in to use this');
@@ -2209,7 +2250,8 @@ async function doFeedPet(target: unknown, foods: unknown) {
   const lv = levelOf(collection.pets[target]?.pet.xp ?? r.result.target_xp);
   const name = collection.pets[target]?.name || (collection.pets[target] ? getSpecies(collection.pets[target]!.pet.speciesId).name : '');
   const message = L(`${name}에게 ${r.result.eaten}마리를 먹였어요! 경험치 +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`, `Fed ${r.result.eaten} animal(s) to ${nameEn(name)}! XP +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`);
-  return { ok: true as const, message, view: collectionData() };
+  say(message);
+  return { ok: true as const, message, result: { ...r.result, level_before: before, level_after: lv }, view: collectionData() };
 }
 
 async function activateServer(): Promise<void> {
@@ -2499,6 +2541,8 @@ function buildMenuModel(): MenuModel {
           ...(away ? [{ id: on('sitting:recall', () => void recallPet()), label: L('데려오기', 'Bring back'), icon: 'home' as const, hint: L(`${away.sitter_login ?? '친구'} 님 집에 놀러 갔어요 · ${elapsedText(away, now)}`, `Visiting ${away.sitter_login ?? 'a friend'} · ${elapsedText(away, now)}`) }] : []),
           { id: on('wardrobe', () => openWardrobe()), label: L('꾸미기…', 'Customize…'), icon: 'star' },
           { id: on('pets', () => openPets()), label: L('내 펫…', 'My pets…'), icon: 'paw' },
+          { id: on('fusion', () => openFusion()), label: L('조합…', 'Fusion…'), icon: 'tool' },
+          { id: on('growth', () => openGrowth()), label: L('성장…', 'Growth…'), icon: 'update' },
           { id: on('collection', () => openCollection()), label: L('뽑기…', 'Gacha…'), icon: 'ticket', badge: String(collection.tickets) },
           { id: on('codex', () => openCodex()), label: L('도감·기록…', 'Codex & records…'), icon: 'book' },
           behavior.home
@@ -2528,7 +2572,7 @@ function buildMenuModel(): MenuModel {
         label: L('온라인', 'Online'),
         icon: 'shop',
         items: [
-          ...activeEvents.map((e) => ({ id: `event:${e.id}`, label: `🎉 ${L(e.title_ko, e.title_en)}`, enabled: false as const, hint: L(`${new Date(e.ends_at).toLocaleDateString('ko-KR')}까지`, `until ${new Date(e.ends_at).toLocaleDateString('en-US')}`) })),
+          ...activeEvents.map((e) => ({ id: `event:${e.id}`, label: `🎉 ${L(e.title_ko, e.title_en)}`, enabled: false as const, hint: eventHint(e) })),
           { id: on('friends', () => openFriends()), label: L('친구…', 'Friends…'), icon: 'friends', enabled: logged, ...(pendingFriendRequests() > 0 ? { badge: String(pendingFriendRequests()) } : {}), ...(logged ? {} : { hint: needLogin }) },
           { id: on('market', () => openMarket()), label: L('경매장…', 'Auction house…'), icon: 'shop', enabled: logged, ...(logged ? {} : { hint: needLogin }) },
           { id: 'missions', label: L('오늘의 미션', 'Daily missions'), icon: 'list', enabled: logged, ...(logged ? { children: missionBoard.menuItems(), ...(missionBoard.doneCount() !== null ? { badge: `${missionBoard.doneCount()}/4` } : {}) } : { hint: needLogin }) },

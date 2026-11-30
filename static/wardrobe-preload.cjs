@@ -7,9 +7,6 @@ contextBridge.exposeInMainWorld('wardrobeApi', {
   get: () => ipcRenderer.invoke('wardrobe:get'),
   // patch 는 메인 프로세스가 다시 검증한다(잠긴 것은 적용되지 않는다). 바뀐 전체 상태를 돌려준다.
   set: (patch) => ipcRenderer.invoke('wardrobe:set', patch),
-  // 꾸미기 조합: 현황과 재료 목록 읽기, 조합 요청(판정은 서버가 한다)
-  fusionGet: () => ipcRenderer.invoke('fusion:get'),
-  fuseCosmetics: (items) => ipcRenderer.invoke('fusion:cosmetics', items),
   onRefresh: (callback) => ipcRenderer.on('wardrobe:refresh', () => callback()),
   close: () => ipcRenderer.send('wardrobe:close'),
 });

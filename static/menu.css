@@ -276,6 +276,7 @@ button:focus-visible {
   font-weight: 500;
   color: #4d4d4d;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .badge {
   padding: 0 6px;

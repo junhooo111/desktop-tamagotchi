@@ -10,14 +10,13 @@ import { spriteSet, type Accessory, type Effect, type Neck, type Prop, type Spec
 import { drawPropHalf, paintProp, propSize } from './prop-draw.js';
 import type { WardrobeEntry, WardrobePatch, WardrobeView } from '../shared/wardrobe.js';
 import { cosmeticItem } from '../shared/cosmetics.js';
-import { mountCosmeticFusion, type CosmeticFusionApi } from './cosmetic-fusion.js';
 
 /** 메인이 stage(미리보기에 쓸 단계)를 덧붙여 준다. 알이면 새끼 모습으로 보여 준다. */
 export interface WardrobeData extends WardrobeView {
   stage: 'baby' | 'adult' | 'legend';
 }
 
-interface WardrobeApi extends CosmeticFusionApi {
+interface WardrobeApi {
   get(): Promise<WardrobeData>;
   lang?(): Promise<Lang>;
   set(patch: WardrobePatch): Promise<WardrobeData>;
@@ -154,10 +153,6 @@ $('close').addEventListener('click', () => window.wardrobeApi.close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.wardrobeApi.close();
 });
-const cosmeticFusion = mountCosmeticFusion(window.wardrobeApi);
-window.wardrobeApi.onRefresh(() => {
-  void refresh();
-  void cosmeticFusion.refresh(); // 거래·조합으로 가진 꾸미기가 바뀌었을 수 있다
-});
+window.wardrobeApi.onRefresh(() => void refresh());
 void startUiLocalization(window.wardrobeApi.lang?.bind(window.wardrobeApi));
 void refresh();

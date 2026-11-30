@@ -216,6 +216,21 @@ h2 {
   font: 700 12px 'Malgun Gothic', sans-serif;
 }
 
+.pet .name-edit {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.pet .name-edit input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 2px solid #3b2f2f;
+  border-radius: 8px;
+  font: 700 12px 'Malgun Gothic', sans-serif;
+}
+
 .select-bar {
   position: sticky;
   bottom: 0;

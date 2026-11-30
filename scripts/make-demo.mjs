@@ -16,6 +16,8 @@ const pages = [
   ['settings', 'settings', 'settings'],
   ['wardrobe', 'wardrobe', 'wardrobe'],
   ['menu', 'menu', 'menu'],
+  ['fusion', 'fusion', 'fusion'],
+  ['growth', 'growth', 'growth'],
 ];
 for (const [name, script, stub] of pages) {
   const html = fs.readFileSync(path.join(root, 'static', `${name}.html`), 'utf8');

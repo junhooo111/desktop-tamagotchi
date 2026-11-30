@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title>조합</title>
+    <link rel="stylesheet" href="./fusion.css" />
+  </head>
+  <body>
+    <main>
+      <h1>조합</h1>
+      <div class="tabs" role="tablist" aria-label="조합 종류">
+        <button id="tab-pet" class="tab" role="tab" aria-selected="true" type="button">🐾 펫 조합</button>
+        <button id="tab-cosmetic" class="tab" role="tab" aria-selected="false" type="button">👗 꾸미기 조합</button>
+      </div>
+      <p class="hint" id="intro"></p>
+
+      <section id="altar" class="altar" aria-label="조합대">
+        <div class="slots" id="slots"></div>
+        <div class="funnel" aria-hidden="true">▼ ▼ ▼</div>
+        <div class="core" id="core" aria-live="polite"></div>
+        <div class="burst" id="burst" aria-hidden="true"></div>
+        <div class="flash" aria-hidden="true"></div>
+      </section>
+
+      <p class="status" id="status" role="status"></p>
+      <div class="actions">
+        <button id="go" class="primary" type="button" disabled>🔨 합치기</button>
+        <button id="clear" type="button">비우기</button>
+      </div>
+      <div id="confirm" class="confirm" hidden>
+        <p id="confirm-text"></p>
+        <button id="confirm-yes" class="primary" type="button">합칠래요</button>
+        <button id="confirm-no" type="button">취소</button>
+      </div>
+
+      <section class="pick">
+        <h2>재료 고르기</h2>
+        <div class="chips" id="chips" role="group" aria-label="등급 고르기"></div>
+        <div class="grid" id="grid"></div>
+        <p class="hint" id="empty" hidden></p>
+      </section>
+
+      <footer>
+        <button id="close" type="button">닫기</button>
+      </footer>
+    </main>
+    <script type="module" src="../dist/renderer/fusion.js"></script>
+  </body>
+</html>

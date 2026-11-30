@@ -26,9 +26,6 @@ function centeredProp(prop: Prop): string[] {
 }
 import { RARITY_NAME, RARITY_NAME_EN, isRarity, type Rarity } from '../shared/rarity.js';
 import type { CollectionEntry, CollectionView, PetEntry } from '../shared/collection.js';
-import { FEED_MAX, canFeed, checkPetFusion, feedPreview, triesUntilSure } from '../shared/fusion.js';
-import { levelOf } from '../shared/pet.js';
-import type { FusionData } from './cosmetic-fusion.js';
 import { DEFAULT_PET_LIST, defaultDescFor, listPets, type LockFilter, type PetListOptions, type PetSortKey } from '../shared/pet-list.js';
 import { levelTier } from '../shared/pet.js';
 import { ACCESSORIES, VARIANTS, spriteSet, type Accessory, type SpeciesId, type Variant } from '../shared/species.js';
@@ -47,9 +44,6 @@ interface CollectionApi {
   switchTo(id: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   setLocked?(id: string, locked: boolean): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   rename?(id: string, name: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
-  fusionGet?(): Promise<FusionData>;
-  fusePets?(ids: string[]): Promise<{ ok: boolean; message: string; view: CollectionView }>;
-  feed?(target: string, foods: string[]): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   onRefresh(callback: () => void): void;
   close(): void;
 }
@@ -310,24 +304,6 @@ function petCard(e: PetEntry): HTMLElement {
   actions.append(button, lock, rename);
 
   box.append(canvas, name, meta, xp);
-  if (selecting) {
-    const pick = document.createElement('label');
-    pick.className = 'pick';
-    const box2 = document.createElement('input');
-    box2.type = 'checkbox';
-    box2.checked = selected.has(e.petId);
-    box2.disabled = !canFeed(e);
-    box2.setAttribute('aria-label', '고르기');
-    box2.addEventListener('change', () => {
-      if (box2.checked) selected.add(e.petId);
-      else selected.delete(e.petId);
-      box.classList.toggle('picked', box2.checked);
-      renderSelectBar();
-    });
-    pick.append(box2, box2.disabled ? (e.active ? ' 키우는 중' : ' 잠김') : ' 고르기');
-    box.classList.toggle('picked', selected.has(e.petId));
-    box.append(pick);
-  }
   box.append(actions);
   return box;
 }
@@ -338,7 +314,6 @@ function render(): void {
   renderGacha();
   renderPets();
   renderHistory();
-  renderSelectBar();
 }
 
 /** 최근 뽑기 기록(최근 것이 위). 이름은 메인이 정한 글자라 textContent 로만 넣는다. */
@@ -384,159 +359,6 @@ function renderPets(): void {
   for (const e of shown) grid.append(petCard(e));
   if (has('list-count')) setText('list-count', shown.length === data.pets.length ? `${shown.length}마리` : `${shown.length}마리 / 전체 ${data.pets.length}마리`);
   if (has('list-empty')) $('list-empty').hidden = shown.length > 0;
-}
-
-// ---- 골라서 조합·먹이기 ----
-
-let selecting = false;
-const selected = new Set<string>();
-let fusion: FusionData | null = null;
-
-const isEn = (): boolean => currentUiLang() === 'en';
-const gradeLabel = (r: Rarity): string => gradeName(r);
-/** 이름이 있으면 이름, 없으면 종 이름(히든은 비밀) */
-const petLabel = (e: PetEntry): string => e.name || (e.hidden ? '???' : e.speciesName);
-
-async function refreshFusion(): Promise<void> {
-  if (!window.collectionApi.fusionGet) return;
-  fusion = await window.collectionApi.fusionGet();
-  renderSelectBar();
-}
-
-function selectedEntries(): PetEntry[] {
-  return data.pets.filter((p) => selected.has(p.petId));
-}
-
-function renderSelectBar(): void {
-  if (!has('select-bar')) return;
-  $('select-bar').hidden = !selecting;
-  if (!selecting) return;
-  const en = isEn();
-  const picks = selectedEntries();
-  for (const id of [...selected]) if (!data.pets.some((p) => p.petId === id)) selected.delete(id);
-  const loggedIn = fusion?.ok === true;
-  const lines: string[] = [];
-  lines.push(en ? `${picks.length} selected` : `${picks.length}마리 골랐어요`);
-
-  // 조합
-  const check = checkPetFusion(picks);
-  const doFuse = $<HTMLButtonElement>('do-fuse');
-  if (check.ok) {
-    const fails = fusion?.state.find((s) => s.kind === 'pet' && s.tier === check.tier)?.fails ?? 0;
-    const sure = triesUntilSure(fails);
-    lines.push(
-      en
-        ? `Fusion: 3 ${gradeLabel(check.tier)} → 1 ${gradeLabel(check.next)} · ${Math.round(check.chance * 100)}% (${fails} fail(s) in a row${sure === 1 ? ' · guaranteed this time!' : ` · guaranteed within ${sure} tries`})`
-        : `조합: ${gradeLabel(check.tier)} 3마리 → ${gradeLabel(check.next)} 1마리 · 성공 ${Math.round(check.chance * 100)}% (연속 실패 ${fails}번${sure === 1 ? ' · 이번엔 확정!' : ` · ${sure}번째 안에 확정`})`,
-    );
-  } else if (picks.length > 0) {
-    lines.push(en ? 'Fusion needs 3 of the same grade (not the one you are raising, not locked).' : `조합은 같은 등급 3마리가 필요해요 (${check.reason})`);
-  }
-  doFuse.disabled = busy || !loggedIn || !check.ok;
-
-  // 먹이기
-  const targetSel = $<HTMLSelectElement>('feed-target');
-  const prev = targetSel.value;
-  targetSel.textContent = '';
-  const candidates = data.pets.filter((p) => !selected.has(p.petId)).sort((a, b) => b.level - a.level || b.xp - a.xp);
-  for (const c of candidates) {
-    const opt = document.createElement('option');
-    opt.value = c.petId;
-    opt.textContent = `${petLabel(c)} · Lv.${c.level}${c.active ? (en ? ' (raising)' : ' (키우는 중)') : ''}`;
-    opt.setAttribute('data-no-translate', '');
-    targetSel.append(opt);
-  }
-  if (candidates.some((c) => c.petId === prev)) targetSel.value = prev;
-  const target = candidates.find((c) => c.petId === targetSel.value);
-  const foodsOk = picks.length >= 1 && picks.length <= FEED_MAX && picks.every(canFeed);
-  if (foodsOk && target) {
-    const pv = feedPreview(target.xp, picks);
-    const lv = levelOf(pv.after);
-    lines.push(en ? `Feeding: ${picks.length} animal(s) → ${petLabel(target)} gets about +${pv.gain} XP (Lv.${target.level} → Lv.${lv})` : `먹이기: ${picks.length}마리 → ${petLabel(target)} 경험치 약 +${pv.gain} (Lv.${target.level} → Lv.${lv})`);
-  } else if (picks.length > 0 && !picks.every(canFeed)) {
-    lines.push(en ? 'Locked animals and the one you are raising cannot be used.' : '잠근 동물과 키우는 동물은 재료·먹이로 쓸 수 없어요');
-  }
-  $<HTMLButtonElement>('do-feed').disabled = busy || !loggedIn || !foodsOk || !target;
-  if (!loggedIn && fusion) lines.push(fusion.message || (en ? 'Log in to use this' : '로그인하면 쓸 수 있어요'));
-  setText('select-info', lines.join(' · '));
-}
-
-function setSelecting(on: boolean): void {
-  selecting = on;
-  if (!on) selected.clear();
-  const toggle = $<HTMLButtonElement>('select-toggle');
-  toggle.setAttribute('aria-pressed', String(on));
-  toggle.textContent = on ? '✕ 고르기 끝내기' : '🔨 펫 조합·먹이기';
-  render();
-  renderSelectBar();
-  if (on) void refreshFusion();
-}
-
-const levelOfEntry = (e: PetEntry): string => `Lv.${e.level} ${petLabel(e)}`;
-
-async function doFuse(): Promise<void> {
-  const picks = selectedEntries();
-  const check = checkPetFusion(picks);
-  if (!check.ok || !window.collectionApi.fusePets || busy) return;
-  const en = isEn();
-  const names = picks.map(levelOfEntry).join(', ');
-  const ask = en
-    ? `Fuse these 3 ${gradeLabel(check.tier)} animals?
-${names}
-
-Success chance ${Math.round(check.chance * 100)}% for a ${gradeLabel(check.next)} animal. The 3 animals are gone either way.`
-    : `${gradeLabel(check.tier)} 3마리를 조합할까요?
-${names}
-
-${gradeLabel(check.next)} 동물이 나올 확률은 ${Math.round(check.chance * 100)}% 예요. 성공해도 실패해도 이 3마리는 사라져요.`;
-  if (!window.confirm(ask)) return;
-  busy = true;
-  renderSelectBar();
-  const r = await window.collectionApi.fusePets(picks.map((p) => p.petId));
-  busy = false;
-  data = r.view;
-  selected.clear();
-  render();
-  setText('select-note', r.message);
-  setText('switch-note', r.message);
-  void refreshFusion();
-}
-
-async function doFeed(): Promise<void> {
-  const picks = selectedEntries();
-  const targetId = $<HTMLSelectElement>('feed-target').value;
-  const target = data.pets.find((p) => p.petId === targetId);
-  if (!target || picks.length === 0 || !picks.every(canFeed) || !window.collectionApi.feed || busy) return;
-  const en = isEn();
-  const pv = feedPreview(target.xp, picks);
-  const names = picks.map(levelOfEntry).join(', ');
-  const ask = en
-    ? `Feed ${picks.length} animal(s) to ${petLabel(target)}?
-${names}
-
-They are gone, and ${petLabel(target)} gets about +${pv.gain} XP.`
-    : `${picks.length}마리를 ${petLabel(target)}에게 먹일까요?
-${names}
-
-먹인 동물은 사라지고, ${petLabel(target)}은(는) 경험치를 약 +${pv.gain} 받아요.`;
-  if (!window.confirm(ask)) return;
-  busy = true;
-  renderSelectBar();
-  const r = await window.collectionApi.feed(target.petId, picks.map((p) => p.petId));
-  busy = false;
-  data = r.view;
-  selected.clear();
-  render();
-  setText('select-note', r.message);
-  setText('switch-note', r.message);
-}
-
-function bindSelectControls(): void {
-  if (!has('select-toggle')) return;
-  $('select-toggle').addEventListener('click', () => setSelecting(!selecting));
-  $('do-fuse').addEventListener('click', () => void doFuse());
-  $('do-feed').addEventListener('click', () => void doFeed());
-  $('feed-target').addEventListener('change', () => renderSelectBar());
 }
 
 function bindListControls(): void {
@@ -763,7 +585,6 @@ if (has('pull-species')) {
   $('pull-cosmetic').addEventListener('click', () => void pull('cosmetic'));
 }
 bindListControls();
-bindSelectControls();
 for (const id of ['close', 'close-pets']) if (has(id)) $(id).addEventListener('click', () => window.collectionApi.close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.collectionApi.close();

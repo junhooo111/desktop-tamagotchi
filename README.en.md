@@ -265,7 +265,7 @@ Two ways to put spare animals and cosmetics to use. **You need to be logged in**
 
 ### Fusion: 3 of a grade → 1 of the next grade
 
-In My pets press `🔨 Fuse or feed pets`, tick 3 animals of the same grade, then `🔨 Fuse`. For cosmetics use `Cosmetic fusion` at the bottom of the Customize window.
+Right-click → `My pet` tab → **`Fusion…`**. On the `🐾 Fuse pets` tab pick 3 pets of the same grade, on `👗 Fuse cosmetics` 3 cosmetics of the same grade, and place them on the altar (you see exactly what you placed). Below it shows the **next grade, success chance and failures in a row**; press `🔨 Fuse`, confirm, and the 3 are pulled into the center with an animation before the result appears (a colored glow and sparkles on success, smoke on failure).
 
 | Materials | Result | Chance |
 |---|---|---|

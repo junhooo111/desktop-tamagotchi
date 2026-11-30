@@ -69,3 +69,49 @@ export function canFeed(p: Pick<PetEntry, 'active' | 'locked'>): boolean {
 
 /** 재료로 쓸 수 있는가(조합) */
 export const canFuse = canFeed;
+
+// ---- 화면과 메인이 주고받는 모양 ----
+
+/** 조합 창에 필요한 값(메인이 서버에서 읽어 온다): 조합 현황(확률·연속 실패)과 재료로 쓸 수 있는 꾸미기 */
+export interface FusionData {
+  ok: boolean;
+  message: string;
+  state: Array<{ kind: 'pet' | 'cosmetic'; tier: string; chance: number; fails: number }>;
+  cosmetics: Array<{ kind: string; itemId: string; rarity: string; name: string; worn: boolean }>;
+}
+
+/** 조합 결과(서버가 판정한 값). 성공했을 때만 새로 얻은 것이 있다. */
+export interface FuseOutcome {
+  success: boolean;
+  tier: string;
+  next: string;
+  chance: number;
+  /** 이 등급에서 연속으로 실패한 횟수(성공하면 0) */
+  fails: number;
+  pet_id?: string | null;
+  species_id?: string | null;
+  speciesName?: string | null;
+  kind?: string | null;
+  item_id?: string | null;
+  itemName?: string | null;
+  rarity?: string | null;
+}
+
+/** 경험치 먹이기 결과 */
+export interface FeedOutcome {
+  /** 대상이 먹은 뒤 가진 경험치(서버가 정한 값) */
+  target_xp: number;
+  gained: number;
+  eaten: number;
+  level_before: number;
+  level_after: number;
+}
+
+/** 레벨 구간의 진행: 지금 레벨, 이 레벨 안에서 쌓은 경험치(into)와 다음 레벨까지 필요한 양(need) */
+export function xpBar(xp: number): { level: number; into: number; need: number } {
+  const x = Math.max(0, xp);
+  const level = 1 + Math.floor(Math.sqrt(x / 10));
+  const start = 10 * (level - 1) ** 2;
+  const next = 10 * level ** 2;
+  return { level, into: Math.floor(x - start), need: next - start };
+}

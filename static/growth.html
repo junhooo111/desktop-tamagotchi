@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title>성장</title>
+    <link rel="stylesheet" href="./growth.css" />
+  </head>
+  <body>
+    <main>
+      <h1>성장</h1>
+      <p class="hint">남는 펫을 먹여서 키울 펫의 경험치를 올려요. 먹인 펫은 사라지고, 먹인 펫 경험치의 60%와 등급 기본값(일반 10 ~ 히든 320)을 받아요.</p>
+
+      <section class="main-card" id="main-card" aria-label="키울 펫">
+        <div class="portrait">
+          <div class="aura" aria-hidden="true"></div>
+          <canvas id="main-sprite" class="sprite big" width="128" height="128" aria-hidden="true"></canvas>
+          <div class="levelup" id="levelup" aria-hidden="true"></div>
+        </div>
+        <div class="info">
+          <div class="who"><span id="main-name"></span> <span id="main-grade" class="gtag"></span></div>
+          <div class="lv" id="main-lv"></div>
+          <div class="bar" id="bar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100">
+            <div class="fill base" id="fill-base"></div>
+            <div class="fill gain" id="fill-gain"></div>
+          </div>
+          <div class="xp" id="main-xp"></div>
+          <div class="result" id="result" role="status"></div>
+          <button id="change-main" type="button">🔄 키울 펫 바꾸기</button>
+        </div>
+      </section>
+
+      <section id="main-picker" class="picker" hidden aria-label="키울 펫 고르기">
+        <p class="hint">경험치를 올릴 펫을 골라 주세요.</p>
+        <div class="grid" id="main-grid"></div>
+      </section>
+
+      <section class="tray-box" aria-label="먹일 펫">
+        <div class="tray" id="tray"></div>
+        <div class="arrow" aria-hidden="true">➜</div>
+      </section>
+
+      <div class="actions">
+        <button id="feed" class="primary" type="button" disabled>🌱 먹이기</button>
+        <button id="clear" type="button">모두 해제</button>
+      </div>
+      <div id="confirm" class="confirm" hidden>
+        <p id="confirm-text"></p>
+        <button id="confirm-yes" class="primary" type="button">먹일래요</button>
+        <button id="confirm-no" type="button">취소</button>
+      </div>
+
+      <section class="pick">
+        <h2>먹일 펫 고르기 <span class="count" id="count"></span></h2>
+        <div class="tools">
+          <div class="chips" id="chips" role="group" aria-label="등급 고르기"></div>
+          <label class="sort">정렬
+            <select id="sort" aria-label="정렬">
+              <option value="gain">받는 경험치 높은 순</option>
+              <option value="level-asc">레벨 낮은 순</option>
+              <option value="level-desc">레벨 높은 순</option>
+              <option value="rarity">등급순</option>
+            </select>
+          </label>
+          <button id="pick-tier" type="button">이 등급 모두 고르기</button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <p class="hint" id="empty" hidden></p>
+      </section>
+
+      <footer>
+        <button id="close" type="button">닫기</button>
+      </footer>
+    </main>
+    <script type="module" src="../dist/renderer/growth.js"></script>
+  </body>
+</html>
