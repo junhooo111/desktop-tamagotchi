@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.11-pet-sitting",
+      "date": "2026-11-30",
+      "title": "친구 펫 맡아주기가 열렸어요",
+      "body": "오래 자리를 비울 때 친구에게 내 펫을 맡길 수 있어요. 친구 창에서 '내 펫 맡기기'나 '돌봐 줄게요'를 눌러 보세요. 돌봐 준 친구는 6시간 넘게 돌보면 뽑기권을 받아요.",
+      "en": {
+        "title": "Pet-sitting is open",
+        "body": "You can ask a friend to look after your pet while you are away. Open the Friends window and press 'Hand over my pet' or 'Offer to look after it'. A friend who looks after a pet for over 6 hours gets a ticket."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.11"
+    },
+    {
       "id": "v0.20.10-sitting-prep",
       "date": "2026-11-30",
       "title": "친구 펫 맡아주기를 준비하고 있어요",
