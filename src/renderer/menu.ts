@@ -32,6 +32,8 @@ export function readableColor(hex: string, paper = '#fff4d6'): string {
 
 interface MenuApi {
   get(): Promise<MenuModel | null>;
+  /** 숨겨 둔 창을 다시 열 때 메인이 밀어 주는 새 모델 */
+  onModel(callback: (model: MenuModel) => void): void;
   ready(height: number): void;
   resize(height: number): void;
   tab(id: string): void;
@@ -281,11 +283,19 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+/** 새 모델로 처음부터 다시 그린다(숨겨 둔 창을 다시 쓸 때마다 한다). */
+function open(m: MenuModel): void {
+  model = m;
+  tab = m.tab;
+  pages.length = 0;
+  shown = false;
+  render();
+}
+
 if (typeof window !== 'undefined' && 'menuApi' in window) {
+  window.menuApi.onModel(open);
+  // 미리 띄워 둔 창은 아직 열린 메뉴가 없어 null 이 올 수 있다. 그때는 숨은 채로 기다린다.
   void window.menuApi.get().then((m) => {
-    if (!m) return window.menuApi.close();
-    model = m;
-    tab = m.tab;
-    render();
+    if (m) open(m);
   });
 }

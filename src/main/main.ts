@@ -2208,11 +2208,59 @@ let menuModel: MenuModel | null = null;
 let menuIdleTimer: ReturnType<typeof setTimeout> | undefined;
 const MENU_WIDTH = 320;
 
+/** 메뉴가 지금 화면에 떠 있어야 하는 상태인지. 창 자체는 미리 만들어 숨겨 두고 재사용한다. */
+let menuOpen = false;
+/** 숨겨 둔 메뉴 창의 페이지가 다 불러와졌는지(그러면 모델을 바로 밀어 넣을 수 있다). */
+let menuLoaded = false;
+
 function closeContextMenu(): void {
   clearTimeout(menuIdleTimer);
+  menuOpen = false;
   const w = menuWin;
-  menuWin = null;
-  if (w && !w.isDestroyed()) w.close();
+  if (w && !w.isDestroyed() && w.isVisible()) w.hide();
+}
+
+/** 메뉴 창을 미리 만들어 숨겨 둔다. 우클릭 때는 모델만 보내고 바로 보여 주기만 하면 된다. */
+function warmContextMenu(): void {
+  if (menuWin && !menuWin.isDestroyed()) return;
+  menuLoaded = false;
+  const w = new BrowserWindow({
+    width: MENU_WIDTH,
+    height: 480,
+    x: -10_000,
+    y: -10_000,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    show: false,
+    webPreferences: { preload: path.join(projectRoot, 'static', 'menu-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  w.setMenu(null);
+  w.setAlwaysOnTop(true, 'screen-saver');
+  // 바깥을 누르면(포커스를 잃으면) 숨긴다.
+  w.on('blur', () => {
+    if (menuWin === w && menuOpen) closeContextMenu();
+  });
+  w.on('closed', () => {
+    if (menuWin === w) {
+      menuWin = null;
+      menuLoaded = false;
+      menuOpen = false;
+    }
+  });
+  w.webContents.on('did-finish-load', () => {
+    if (menuWin === w) menuLoaded = true;
+    // 불러오는 사이에 우클릭이 이미 있었다면 지금 모델을 보낸다.
+    if (menuWin === w && menuOpen && menuModel) w.webContents.send('menu:model', menuModel);
+  });
+  menuWin = w;
+  void w.loadFile(path.join(projectRoot, 'static', 'menu.html'));
 }
 
 /** 메뉴 창을 마우스 근처에 놓는다(화면 밖으로 나가지 않게). height 는 화면에 그려진 내용 높이다. */
@@ -2231,36 +2279,14 @@ function openContextMenu(): void {
   closeContextMenu();
   menuPoint = screen.getCursorScreenPoint();
   menuModel = buildMenuModel();
-  const w = new BrowserWindow({
-    width: MENU_WIDTH,
-    height: 480,
-    x: menuPoint.x,
-    y: menuPoint.y,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    movable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    skipTaskbar: true,
-    hasShadow: false,
-    show: false,
-    webPreferences: { preload: path.join(projectRoot, 'static', 'menu-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
-  });
-  w.setMenu(null);
-  w.setAlwaysOnTop(true, 'screen-saver');
-  // 바깥을 누르면(포커스를 잃으면) 닫힌다.
-  w.on('blur', () => {
-    if (menuWin === w) closeContextMenu();
-  });
-  w.on('closed', () => {
-    if (menuWin === w) menuWin = null;
-  });
-  menuWin = w;
+  menuOpen = true;
+  warmContextMenu(); // 이미 있으면 그대로 쓴다(창이 사라졌을 때만 다시 만든다)
+  const w = menuWin;
+  if (!w) return;
   // 아무것도 안 누르고 한참 두면 저절로 닫는다.
   menuIdleTimer = setTimeout(() => closeContextMenu(), 60_000);
-  void w.loadFile(path.join(projectRoot, 'static', 'menu.html'));
+  // 페이지가 이미 떠 있으면 모델만 보낸다. 아직이면 did-finish-load 에서 보낸다.
+  if (menuLoaded) w.webContents.send('menu:model', menuModel);
 }
 
 function trayIcon() {
@@ -2456,10 +2482,10 @@ function setupIpc(): void {
     openContextMenu();
   });
   // 도트 메뉴 창: 모델을 주고, 그려진 높이에 맞춰 놓은 뒤 보여 주고, 눌린 항목의 동작을 id 로 실행한다.
-  ipcMain.handle('menu:get', () => menuModel);
+  ipcMain.handle('menu:get', () => (menuOpen ? menuModel : null));
   ipcMain.on('menu:ready', (_event, height: unknown) => {
     const w = menuWin;
-    if (!w || w.isDestroyed()) return;
+    if (!w || w.isDestroyed() || !menuOpen) return;
     placeContextMenu(typeof height === 'number' && Number.isFinite(height) ? height : 480);
     w.show();
     w.focus();
@@ -2788,6 +2814,7 @@ if (!app.requestSingleInstanceLock()) {
 
     setupIpc();
     win = createWindow();
+    warmContextMenu(); // 우클릭 메뉴 창을 미리 만들어 둬서 첫 우클릭부터 바로 뜬다
     tray = new Tray(trayIcon());
     tray.setToolTip('Dotchi Pet');
     tray.setContextMenu(buildMenu());
@@ -2818,6 +2845,7 @@ if (!app.requestSingleInstanceLock()) {
     void demoServer?.close();
     feedServer?.close();
     for (const w of poopWins) if (!w.isDestroyed()) w.destroy();
+    if (menuWin && !menuWin.isDestroyed()) menuWin.destroy();
     closeGift();
   });
   // 창이 하나뿐이고 트레이로 끝낼 수 있으므로, 창이 닫혀도 앱은 유지한다.

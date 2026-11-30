@@ -38,7 +38,8 @@ async function mount(m: MenuModel | null = model()) {
   for (const [type, listener] of added.splice(0)) document.removeEventListener(type, listener);
   vi.resetModules();
   document.body.innerHTML = html;
-  const api = { get: vi.fn().mockResolvedValue(m), ready: vi.fn(), resize: vi.fn(), tab: vi.fn(), click: vi.fn(), close: vi.fn() };
+  const pushed: Array<(next: MenuModel) => void> = [];
+  const api = { get: vi.fn().mockResolvedValue(m), onModel: vi.fn((cb: (next: MenuModel) => void) => pushed.push(cb)), push: (next: MenuModel) => pushed.forEach((cb) => cb(next)), ready: vi.fn(), resize: vi.fn(), tab: vi.fn(), click: vi.fn(), close: vi.fn() };
   (window as unknown as { menuApi: unknown }).menuApi = api;
   await import('./menu.js');
   await tick();
@@ -133,9 +134,21 @@ describe('우클릭 도트 메뉴 화면', () => {
     expect((document.activeElement as HTMLElement).dataset['id']).toBe('care:feed');
   });
 
-  it('모델이 없으면 메뉴를 닫는다', async () => {
+  it('미리 띄워 둔 창에 아직 열린 메뉴가 없으면(모델 null) 아무것도 그리지 않고 숨은 채로 기다린다', async () => {
     const api = await mount(null);
-    expect(api.close).toHaveBeenCalled();
+    expect(api.close).not.toHaveBeenCalled();
     expect(api.ready).not.toHaveBeenCalled();
+    expect(document.querySelectorAll('.care')).toHaveLength(0);
+  });
+
+  it('창을 다시 쓸 때 메인이 새 모델을 밀어 주면 하위 페이지·탭을 처음 상태로 돌려 다시 그리고 다시 보여 달라고 한다', async () => {
+    const api = await mount(null);
+    api.push(model());
+    expect(document.querySelectorAll('.care')).toHaveLength(3);
+    expect(api.ready).toHaveBeenCalledTimes(1);
+    api.push({ ...model(), header: { ...model().header!, name: '두부' } });
+    expect(q('.name').textContent).toBe('두부');
+    expect(api.ready).toHaveBeenCalledTimes(2); // 열릴 때마다 창을 보여 달라고 한다(resize 가 아니다)
+    expect(api.resize).not.toHaveBeenCalled();
   });
 });
