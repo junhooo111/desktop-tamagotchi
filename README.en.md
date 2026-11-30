@@ -259,6 +259,41 @@ It starts when the other person **accepts** (a request that nobody accepts withi
 - The ticket reward is limited to once per 7 days for the same owner–sitter pair, plus a daily cap (the server decides).
 - The pet's state while it is away is calculated by the server. Design and reasons: [docs/pet-sitting-design.md](docs/pet-sitting-design.md) (Korean).
 
+## Fusion and feeding
+
+Two ways to put spare animals and cosmetics to use. **You need to be logged in** (the server decides everything).
+
+### Fusion: 3 of a grade → 1 of the next grade
+
+In My pets press `☑ Pick to fuse or feed`, tick 3 animals of the same grade, then `🔨 Fuse`. For cosmetics use `Cosmetic fusion` in the Gacha window.
+
+| Materials | Result | Chance |
+|---|---|---|
+| Common | Uncommon | 80% |
+| Uncommon | Rare | 60% |
+| Rare | Special | 40% |
+| Special | Legendary | 20% |
+| Legendary | Hidden | 10% |
+
+- **The 3 materials are gone whether it succeeds or not.** You are asked to confirm first.
+- **Guaranteed**: after **4 failures in a row on a grade, the next (5th) try always succeeds**. The screen shows how many you have failed.
+- The result is **random** within the next grade. An animal starts as a newborn; a cosmetic is one you **do not own yet** (if you already own the whole grade, it is refused before using materials).
+- The animal you are raising, locked animals and animals listed in the auction house cannot be materials. Cosmetics must come from gacha, must not be worn, and achievement ones are excluded. Cosmetics have no Hidden grade, so they go up to Legendary.
+
+### Feeding: turn animals into XP
+
+Pick animals (1 to 20 at a time), choose a `Feed to` target, then `🍖 Feed`. The fed animals are gone and the target gets **60% of each fed animal's XP plus a grade bonus** (the rest is lost).
+
+| Fed animal grade | Common | Uncommon | Rare | Special | Legendary | Hidden |
+|---|---|---|---|---|---|---|
+| Grade bonus | 10 | 20 | 40 | 80 | 160 | 320 |
+
+- Example: feeding a Common with 200 XP gives 130 (= 200 × 0.6 + 10).
+- The bar previews the XP and level change. If the target levels up it also earns that animal's level-up tickets.
+- The animal you are raising, locked animals and listed animals cannot be fed. While your pet is away you cannot feed the one you are raising.
+
+Details and reasons: [docs/fusion-feed.md](docs/fusion-feed.md) (Korean).
+
 ## Customize
 
 Right-click → **`My pet` tab → `Customize…`**. The **preview and name field stay pinned at the top** while the list below scrolls, so you always see what your pet is wearing. Everything appears as closet tiles, each showing **your pet wearing it**, with a **grade-colored line** under each tile. Hats sit on top of the head **in the adult form too**. You can name your pet there, and **names you give are never translated**.

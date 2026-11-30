@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld('collectionApi', {
   switchTo: (id) => ipcRenderer.invoke('collection:switch', id),
   setLocked: (id, locked) => ipcRenderer.invoke('collection:set-locked', id, locked),
   rename: (id, name) => ipcRenderer.invoke('collection:rename', id, name),
+  fusionGet: () => ipcRenderer.invoke('fusion:get'),
+  fusePets: (ids) => ipcRenderer.invoke('fusion:pets', ids),
+  fuseCosmetics: (items) => ipcRenderer.invoke('fusion:cosmetics', items),
+  feed: (target, foods) => ipcRenderer.invoke('fusion:feed', target, foods),
   onRefresh: (callback) => ipcRenderer.on('collection:refresh', () => callback()),
   close: () => ipcRenderer.send('collection:close'),
 });

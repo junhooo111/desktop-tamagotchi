@@ -1,0 +1,71 @@
+/**
+ * 조합과 경험치 먹이기의 규칙 값과, 화면에서 "지금 할 수 있나"를 알려 주는 순수 함수.
+ * 진짜 판정(확률·확정·재료 검사)은 서버가 한다(supabase/migrations/0043_fusion_feed.sql). 이 값들은 서버와 같아야 하고,
+ * 화면 안내(확률·예상 경험치)와 단추를 켜고 끄는 데에만 쓴다. 서버 쪽 값은 SQL 시험에서, 이 값은 fusion.test.ts 에서 고정한다.
+ */
+import { RARITIES, RARITY_NAME, type Rarity } from './rarity.js';
+import type { PetEntry } from './collection.js';
+
+/** 조합: 같은 등급 이만큼을 합친다 */
+export const FUSION_COUNT = 3;
+/** 이만큼 연속으로 실패하면 다음 시도는 반드시 성공한다(= 5번째 시도가 확정) */
+export const FUSION_SURE_AFTER = 4;
+/** 5번째 시도에서 확정이라서 한 등급에서 많아야 이만큼 시도한다 */
+export const FUSION_MAX_TRIES = FUSION_SURE_AFTER + 1;
+
+/** 재료 등급 → 다음 등급이 될 확률(0~1). 히든은 더 올릴 곳이 없다. */
+export const FUSION_CHANCE: Readonly<Partial<Record<Rarity, number>>> = { common: 0.8, uncommon: 0.6, rare: 0.4, special: 0.2, legend: 0.1 };
+
+/** 꾸미기에는 히든이 없어서 전설까지만 만든다(재료로는 특별 이하) */
+export const COSMETIC_FUSION_TIERS: readonly Rarity[] = ['common', 'uncommon', 'rare', 'special'];
+
+/** 먹이기: 먹이는 동물 경험치의 이 비율 + 등급 기본값을 대상이 받는다(나머지는 사라진다) */
+export const FEED_RATIO = 0.6;
+export const FEED_BASE: Readonly<Record<Rarity, number>> = { common: 10, uncommon: 20, rare: 40, special: 80, legend: 160, hidden: 320 };
+/** 한 번에 먹일 수 있는 최대 마리 수 */
+export const FEED_MAX = 20;
+/** 경험치 상한(서버와 같다) */
+export const XP_CAP = 2_000_000;
+
+export const nextRarity = (r: Rarity): Rarity | null => {
+  const i = RARITIES.indexOf(r);
+  return i >= 0 && i < RARITIES.length - 1 ? RARITIES[i + 1]! : null;
+};
+
+/** 한 마리를 먹였을 때 대상이 받는 경험치 */
+export const feedGain = (xp: number, rarity: Rarity): number => Math.floor(Math.max(0, xp) * FEED_RATIO) + FEED_BASE[rarity];
+
+/** 여러 마리를 먹였을 때의 합계와, 대상이 받은 뒤 경험치(상한 적용) */
+export function feedPreview(targetXp: number, foods: readonly Pick<PetEntry, 'xp' | 'rarity'>[]): { gain: number; after: number } {
+  const gain = foods.reduce((n, f) => n + feedGain(f.xp, f.rarity), 0);
+  const after = Math.min(XP_CAP, targetXp + gain);
+  return { gain: after - targetXp, after };
+}
+
+/** 한 등급이 연속으로 몇 번 더 실패해도 되는가(확정까지 남은 실패 횟수). fails 는 지금까지 연속 실패한 횟수. */
+export const triesUntilSure = (fails: number): number => Math.max(0, FUSION_SURE_AFTER - fails) + 1;
+
+export type FusionCheck =
+  | { ok: true; tier: Rarity; next: Rarity; chance: number }
+  | { ok: false; reason: string };
+
+/** 고른 동물로 지금 조합할 수 있는가(서버가 다시 검사한다) */
+export function checkPetFusion(selected: readonly PetEntry[]): FusionCheck {
+  if (selected.length !== FUSION_COUNT) return { ok: false, reason: `${FUSION_COUNT}마리를 골라 주세요 (${selected.length}/${FUSION_COUNT})` };
+  const tier = selected[0]!.rarity;
+  if (selected.some((p) => p.rarity !== tier)) return { ok: false, reason: '같은 등급끼리만 조합할 수 있어요' };
+  const next = nextRarity(tier);
+  const chance = FUSION_CHANCE[tier];
+  if (!next || chance === undefined) return { ok: false, reason: `${RARITY_NAME[tier]} 등급은 더 올릴 수 없어요` };
+  if (selected.some((p) => p.active)) return { ok: false, reason: '키우는 동물은 재료로 쓸 수 없어요' };
+  if (selected.some((p) => p.locked)) return { ok: false, reason: '잠근 동물은 재료로 쓸 수 없어요' };
+  return { ok: true, tier, next, chance };
+}
+
+/** 먹이로 쓸 수 있는가 */
+export function canFeed(p: Pick<PetEntry, 'active' | 'locked'>): boolean {
+  return !p.active && !p.locked;
+}
+
+/** 재료로 쓸 수 있는가(조합) */
+export const canFuse = canFeed;

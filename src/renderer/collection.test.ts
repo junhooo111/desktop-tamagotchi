@@ -46,6 +46,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+let refreshCosFusionForTest: () => void = () => {};
 async function open(initial: CollectionView) {
   let current = initial;
   let refresh: () => void = () => {};
@@ -61,6 +62,7 @@ async function open(initial: CollectionView) {
   vi.resetModules();
   await import('./collection.js');
   await flush();
+  refreshCosFusionForTest = () => refresh();
   return { api, refresh: () => refresh(), set: (v: CollectionView) => (current = v) };
 }
 
@@ -296,6 +298,172 @@ describe('뽑기·컬렉션 창', () => {
       expect(rename).toHaveBeenCalledWith('o1', '아기부엉이');
       expect(card().textContent).toContain('아기부엉이');
       expect(el('switch-note').textContent).toContain('아기부엉이');
+    });
+  });
+
+  describe('골라서 조합·먹이기', () => {
+    /** 키우는 고양이 + 부엉이(희귀) 세 마리(o1~o3, 경험치 200 · 400 · 600) */
+    const owls = (): Collection => {
+      let c = base(12);
+      for (const id of ['o1', 'o2', 'o3']) c = pullSpecies(c, 2, () => 0.75, () => id).collection;
+      const xp = { o1: 200, o2: 400, o3: 600 } as const;
+      return { ...c, pets: Object.fromEntries(Object.entries(c.pets).map(([id, o]) => [id, id in xp ? { ...o, pet: { ...o.pet, xp: xp[id as keyof typeof xp] } } : o])) };
+    };
+    const state = [
+      { kind: 'pet', tier: 'rare', chance: 0.4, fails: 2 },
+      { kind: 'cosmetic', tier: 'common', chance: 0.8, fails: 0 },
+    ];
+    const loggedIn = { ok: true, message: '', state, cosmetics: [] };
+    const cards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#grid .pet')];
+    const checkbox = (id: string) => document.querySelector<HTMLInputElement>(`#grid .pet[data-pet="${id}"] .pick input`)!;
+    const pick = (id: string) => {
+      const box = checkbox(id);
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    };
+
+    it('고르기 모드를 켜면 카드마다 체크칸이 생기고, 키우는 동물과 잠근 동물은 고를 수 없다', async () => {
+      const c = owls();
+      const locked = { ...c, pets: { ...c.pets, o1: { ...c.pets['o1']!, locked: true } } };
+      const { api } = await open(view(locked));
+      Object.assign(api, { fusionGet: vi.fn(async () => loggedIn) });
+      expect(el('select-bar').hidden).toBe(true);
+      expect(cards().some((p) => p.querySelector('.pick'))).toBe(false);
+      el('select-toggle').click();
+      await flush();
+      expect(el('select-bar').hidden).toBe(false);
+      expect(checkbox(locked.active).disabled).toBe(true); // 키우는 동물
+      expect(checkbox('o1').disabled).toBe(true); // 잠근 동물
+      expect(checkbox('o2').disabled).toBe(false);
+      el('select-toggle').click(); // 끝내기
+      expect(el('select-bar').hidden).toBe(true);
+      expect(cards().some((p) => p.querySelector('.pick'))).toBe(false);
+    });
+
+    it('같은 등급 3마리를 고르면 조합 단추가 켜지고 확률과 연속 실패가 보이며, 누르면 확인 뒤 그 3마리를 보낸다', async () => {
+      const c = owls();
+      const { api } = await open(view(c));
+      const after = { ...c, pets: Object.fromEntries(Object.entries(c.pets).filter(([id]) => !['o1', 'o2', 'o3'].includes(id))) } as Collection;
+      const fusePets = vi.fn(async () => ({ ok: true, message: '조합 성공! 용(이)가 나왔어요', view: view(after) }));
+      Object.assign(api, { fusionGet: vi.fn(async () => loggedIn), fusePets });
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      el('select-toggle').click();
+      await flush();
+      expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(true);
+      pick('o1');
+      pick('o2');
+      expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(true);
+      pick('o3');
+      expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(false);
+      expect(el('select-info').textContent).toContain('희귀 3마리 → 특별 1마리');
+      expect(el('select-info').textContent).toContain('성공 40%');
+      expect(el('select-info').textContent).toContain('연속 실패 2번');
+      expect(el('select-info').textContent).toContain('3번째 안에 확정'); // 실패 2번이면 최대 3번 더
+      el('do-fuse').click();
+      await flush();
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(confirm.mock.calls[0]![0]).toContain('희귀 3마리를 조합할까요');
+      expect(fusePets).toHaveBeenCalledWith(expect.arrayContaining(['o1', 'o2', 'o3']));
+      expect((fusePets.mock.calls[0] as unknown as [string[]])[0]).toHaveLength(3);
+      expect(el('select-note').textContent).toContain('조합 성공');
+      expect(cards().some((p) => p.dataset['pet'] === 'o1')).toBe(false);
+    });
+
+    it('확인 창에서 취소하면 서버에 보내지 않는다', async () => {
+      const c = owls();
+      const { api } = await open(view(c));
+      const fusePets = vi.fn();
+      Object.assign(api, { fusionGet: vi.fn(async () => loggedIn), fusePets });
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      el('select-toggle').click();
+      await flush();
+      for (const id of ['o1', 'o2', 'o3']) pick(id);
+      el('do-fuse').click();
+      await flush();
+      expect(fusePets).not.toHaveBeenCalled();
+    });
+
+    it('등급이 섞이면 조합할 수 없다고 알려 준다', async () => {
+      const c = owls();
+      const mixed = { ...c, pets: { ...c.pets, o3: { ...c.pets['o3']!, pet: { ...c.pets['o3']!.pet, speciesId: 'cat' as const } } } };
+      const { api } = await open(view(mixed));
+      Object.assign(api, { fusionGet: vi.fn(async () => loggedIn) });
+      el('select-toggle').click();
+      await flush();
+      for (const id of ['o1', 'o2', 'o3']) pick(id);
+      expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(true);
+      expect(el('select-info').textContent).toContain('같은 등급');
+    });
+
+    it('먹이기: 대상을 고르면 받을 경험치(60% + 등급 기본값)와 레벨 변화를 미리 보여 주고, 누르면 대상과 먹이를 보낸다', async () => {
+      const c = owls();
+      const { api } = await open(view(c));
+      const feed = vi.fn(async () => ({ ok: true, message: '먹였어요! 경험치 +260', view: view(c) }));
+      Object.assign(api, { fusionGet: vi.fn(async () => loggedIn), feed });
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      el('select-toggle').click();
+      await flush();
+      pick('o1'); // 경험치 200 희귀: floor(120) + 40 = 160
+      pick('o2'); // 400: 240 + 40 = 280
+      const select = el<HTMLSelectElement>('feed-target');
+      expect([...select.options].map((o) => o.value)).not.toContain('o1'); // 먹이는 동물은 대상 목록에 없다
+      select.value = 'o3';
+      select.dispatchEvent(new Event('change'));
+      expect(el('select-info').textContent).toContain('먹이기: 2마리');
+      expect(el('select-info').textContent).toContain('+440');
+      expect(el<HTMLButtonElement>('do-feed').disabled).toBe(false);
+      el('do-feed').click();
+      await flush();
+      expect(feed).toHaveBeenCalledWith('o3', expect.arrayContaining(['o1', 'o2']));
+      expect(el('select-note').textContent).toContain('먹였어요');
+    });
+
+    it('로그인하지 않았으면 조합·먹이기 단추가 막힌다', async () => {
+      const c = owls();
+      const { api } = await open(view(c));
+      Object.assign(api, { fusionGet: vi.fn(async () => ({ ok: false, message: '로그인하면 쓸 수 있어요', state: [], cosmetics: [] })) });
+      el('select-toggle').click();
+      await flush();
+      for (const id of ['o1', 'o2', 'o3']) pick(id);
+      expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(true);
+      expect(el<HTMLButtonElement>('do-feed').disabled).toBe(true);
+      expect(el('select-info').textContent).toContain('로그인');
+    });
+
+    it('꾸미기 조합(뽑기 창): 같은 등급 3개를 고르면 단추가 켜지고, 입고 있는 꾸미기는 고를 수 없으며, 누르면 보낸다', async () => {
+      const cosmetics = [
+        { kind: 'accessory', itemId: 'ribbon', rarity: 'common', name: '리본', worn: false },
+        { kind: 'accessory', itemId: 'sprout', rarity: 'common', name: '새싹', worn: false },
+        { kind: 'accessory', itemId: 'cap', rarity: 'common', name: '모자', worn: false },
+        { kind: 'accessory', itemId: 'crown', rarity: 'common', name: '왕관', worn: true },
+        { kind: 'accessory', itemId: 'halo', rarity: 'uncommon', name: '천사 링', worn: false },
+      ];
+      const { api } = await open(view(base(0)));
+      const fuseCosmetics = vi.fn(async () => ({ ok: true, message: '조합 성공! 안경을 얻었어요', view: { ok: true, message: '', state, cosmetics: [] } }));
+      Object.assign(api, { fusionGet: vi.fn(async () => ({ ...loggedIn, cosmetics })), fuseCosmetics });
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      // 창이 열릴 때 한 번 읽는 것을 다시 부른다(이 시험은 api 를 열고 나서 채웠다)
+      refreshCosFusionForTest();
+      await flush();
+      const boxes = [...document.querySelectorAll<HTMLInputElement>('#cos-list input')];
+      expect(boxes).toHaveLength(5);
+      expect(boxes.filter((b) => b.disabled)).toHaveLength(1); // 입고 있는 왕관
+      expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(true);
+      for (const b of boxes.slice(0, 3)) {
+        b.checked = true;
+        b.dispatchEvent(new Event('change'));
+      }
+      expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(false);
+      expect(el('cos-info').textContent).toContain('일반 3개 → 고급 1개');
+      expect(el('cos-info').textContent).toContain('성공 80%');
+      el('cos-fuse').click();
+      await flush();
+      expect(fuseCosmetics).toHaveBeenCalledWith([
+        { kind: 'accessory', itemId: 'ribbon' },
+        { kind: 'accessory', itemId: 'sprout' },
+        { kind: 'accessory', itemId: 'cap' },
+      ]);
+      expect(el('result-text').textContent).toContain('조합 성공');
     });
   });
 

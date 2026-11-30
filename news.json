@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.21.1-fusion-feed",
+      "date": "2026-12-01",
+      "title": "조합과 먹이기가 생겼어요",
+      "body": "내 펫에서 '골라서 조합·먹이기'를 눌러 보세요. 같은 등급 3마리를 합쳐 다음 등급을 노리고, 남는 동물은 경험치로 먹일 수 있어요. 꾸미기도 조합할 수 있어요.",
+      "en": {
+        "title": "Fusion and feeding are here",
+        "body": "Press 'Pick to fuse or feed' in My pets. Combine 3 animals of a grade for a shot at the next grade, or feed spares to another animal for XP. Cosmetics can be fused too."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.21.1"
+    },
+    {
       "id": "v0.21.0-individual-pets",
       "date": "2026-12-01",
       "title": "동물이 마리마다 따로 자라요",
@@ -317,17 +328,6 @@
       "en": {
         "title": "Earn game money by learning",
         "body": "When logged in, confirming learning cards (10), quiz bonus (5), fixing problems (20), and reading FE tips (2) give you game money (up to 150 a day)."
-      }
-    },
-    {
-      "id": "v0.12.0-english-and-tools",
-      "date": "2026-11-27",
-      "title": "영어 지원, 검사 규칙 50종, FE 지식 69개",
-      "body": "설정에서 한국어·English를 고를 수 있어요(기본은 PC 언어). 검사 규칙이 50종으로, FE 지식이 69개로 늘고 선물 상자는 화면 중앙에서 기다려요.",
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.12.0",
-      "en": {
-        "title": "English, 50 checks, 69 FE tips",
-        "body": "Pick Korean or English in Settings (default follows your PC). There are now 50 inspection rules, 69 FE tips, and the gift box waits at screen center."
       }
     }
   ]

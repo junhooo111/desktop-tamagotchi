@@ -422,6 +422,57 @@ describe('ServerGame 일일 미션·동행', () => {
   });
 });
 
+describe('조합과 먹이기 서버 호출', () => {
+  const game = (handlers: Record<string, (args?: Record<string, unknown>) => RpcResult<unknown>>) => {
+    const f = fakeRpc(handlers);
+    return { g: new ServerGame(f.rpc, tmpDir(), '0.21.1'), calls: f.calls };
+  };
+
+  it('동물 조합은 3마리 id 를 보내고 결과를 그대로 돌려준다', async () => {
+    const res = { success: true, tier: 'rare', next: 'special', chance: 0.4, fails: 0, pet_id: 'n1', species_id: 'panda', rarity: 'special' };
+    const { g, calls } = game({ pet_fuse: () => ok(res) });
+    expect(await g.fusePets(['a', 'b', 'c'])).toEqual({ ok: true, result: res });
+    expect(calls[0]).toMatchObject({ fn: 'pet_fuse', args: { p_pets: ['a', 'b', 'c'] } });
+  });
+
+  it('꾸미기 조합은 kind·item_id 로 보낸다', async () => {
+    const { g, calls } = game({ cosmetic_fuse: () => ok({ success: false, tier: 'common', next: 'uncommon', chance: 0.8, fails: 1 }) });
+    const r = await g.fuseCosmetics([{ kind: 'accessory', item_id: 'ribbon' }, { kind: 'accessory', item_id: 'cap' }, { kind: 'variant', item_id: 'pastel' }]);
+    expect(r).toMatchObject({ ok: true, result: { success: false, fails: 1 } });
+    expect(calls[0]!.args).toEqual({ p_items: [{ kind: 'accessory', item_id: 'ribbon' }, { kind: 'accessory', item_id: 'cap' }, { kind: 'variant', item_id: 'pastel' }] });
+  });
+
+  it('먹이기는 대상과 먹이 id 를 보내고 서버가 정한 경험치를 돌려준다', async () => {
+    const { g, calls } = game({ pet_feed: () => ok({ target_xp: 1040, gained: 940, eaten: 3 }) });
+    expect(await g.feedPet('t', ['a', 'b', 'c'])).toEqual({ ok: true, result: { target_xp: 1040, gained: 940, eaten: 3 } });
+    expect(calls[0]).toMatchObject({ fn: 'pet_feed', args: { p_target: 't', p_food: ['a', 'b', 'c'] } });
+  });
+
+  it('조합 현황은 서버에 함수가 없으면 null 이다', async () => {
+    expect(await game({}).g.fusionState()).toBeNull();
+    const rows = [{ kind: 'pet', tier: 'common', chance: 0.8, fails: 0 }];
+    expect(await game({ fusion_state: () => ok(rows) }).g.fusionState()).toEqual(rows);
+  });
+
+  it('서버가 거절하면 알아듣는 문구로 바꾼다', async () => {
+    const cases: Array<[string, RegExp]> = [
+      ['need_three', /3개/],
+      ['mixed_rarity', /같은 등급/],
+      ['max_rarity', /더 올릴 수 없/],
+      ['tier_complete', /이미 다 모았/],
+      ['pet_active', /키우는 동물/],
+      ['pet_locked', /잠근/],
+      ['pet_is_listed', /경매장/],
+      ['not_tradable', /업적/],
+      ['bad_food', /1~20마리/],
+    ];
+    for (const [code, re] of cases) expect(friendlyError(code), code).toMatch(re);
+    const { g } = game({ pet_fuse: () => fail('mixed_rarity'), pet_feed: () => fail('pet_locked') });
+    expect(await g.fusePets(['a', 'b', 'c'])).toMatchObject({ ok: false, message: expect.stringContaining('같은 등급') });
+    expect(await g.feedPet('t', ['a'])).toMatchObject({ ok: false, message: expect.stringContaining('잠근') });
+  });
+});
+
 describe('펫 맡아주기 서버 호출', () => {
   const game = (handlers: Record<string, (args?: Record<string, unknown>) => RpcResult<unknown>>) => {
     const f = fakeRpc(handlers);

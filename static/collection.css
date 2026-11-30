@@ -216,6 +216,74 @@ h2 {
   font: 700 12px 'Malgun Gothic', sans-serif;
 }
 
+.select-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 8px 0;
+  padding: 8px;
+  background: #fff8e0;
+  border: 2px solid #b8860b;
+  border-radius: 10px;
+}
+
+.select-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.select-actions button,
+.select-actions select,
+.cos-fuse button {
+  padding: 4px 10px;
+  background: #fffdf5;
+  color: #3b2f2f;
+  border: 2px solid #3b2f2f;
+  border-radius: 8px;
+  font: 700 12px 'Malgun Gothic', sans-serif;
+  cursor: pointer;
+}
+
+.select-actions button:disabled,
+.cos-fuse button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pet .pick {
+  display: block;
+  margin: 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pet.picked {
+  outline: 3px solid #b8860b;
+}
+
+.cos-fuse {
+  margin: 12px 0;
+}
+
+.cos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cos-list label {
+  padding: 3px 8px;
+  background: #fff;
+  border: 2px solid #3b2f2f;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.cos-list label.worn {
+  opacity: 0.5;
+}
+
 .list-controls {
   display: flex;
   flex-wrap: wrap;

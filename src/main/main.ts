@@ -2095,6 +2095,123 @@ async function handleAuthUrl(url: string): Promise<void> {
 }
 
 /** 로그인하고 저장분 동기화가 끝난 뒤: 기존 진행을 서버로 한 번 가져오고, 서버 상태를 앱의 컬렉션에 반영한다. */
+// ---- 조합과 경험치 먹이기(판정은 서버. 로그인한 사용자만) ----
+
+const NEED_LOGIN = (): string => L('로그인하면 쓸 수 있어요', 'Log in to use this');
+
+/** 조합 창에 필요한 값: 조합 현황(확률·연속 실패)과, 재료로 쓸 수 있는 꾸미기 목록 */
+async function fusionData() {
+  const rpc = auth?.serverRpc;
+  if (!rpc || !serverOn() || !serverGame) return { ok: false as const, message: NEED_LOGIN(), state: [], cosmetics: [] };
+  const [state, mine] = await Promise.all([
+    serverGame.fusionState(),
+    rpc.call<Array<{ kind: string; item_id: string; rarity: string; tradable: boolean; listing_id: string | null }>>('my_cosmetics'),
+  ]);
+  if (state === null || mine.error) return { ok: false as const, message: L('서버에서 읽지 못했어요. 잠시 뒤에 다시 해 주세요', 'Could not read from the server. Try again shortly'), state: [], cosmetics: [] };
+  const worn = new Set([`accessory:${settings.accessory}`, `variant:${settings.variant}`, `neck:${settings.neck}`, `effect:${settings.effect}`, `prop:${settings.prop}`]);
+  const cosmetics = (mine.data ?? [])
+    .filter((c) => c.tradable && !c.listing_id && ['accessory', 'variant', 'neck', 'effect', 'prop'].includes(c.kind))
+    .map((c) => ({ kind: c.kind, itemId: c.item_id, rarity: c.rarity, name: cosmeticName(c.kind as CosmeticKind, c.item_id), worn: worn.has(`${c.kind}:${c.item_id}`) }));
+  return { ok: true as const, message: '', state, cosmetics };
+}
+
+/** 서버가 동물을 지우거나 만든 뒤: 서버 상태를 다시 읽어 컬렉션에 반영한다 */
+async function syncAfterPetChange(): Promise<void> {
+  if (!serverGame) return;
+  await serverGame.refresh();
+  if (serverGame.state) collection = mirrorCollection(collection, serverGame.state, Date.now());
+  const raised = activeOwned(collection);
+  if (raised) pet = raised.pet;
+  persist();
+  updateTray();
+  sendView();
+  refreshCollection();
+}
+
+async function doFusePets(ids: unknown) {
+  const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
+  if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
+  if (!Array.isArray(ids) || ids.length !== 3 || ids.some((id) => typeof id !== 'string' || !collection.pets[id])) return fail(L('조합할 동물 3마리를 골라 주세요', 'Pick 3 animals to fuse'));
+  const r = await serverGame.fusePets(ids as string[]);
+  if (!r.ok) return fail(r.message);
+  await syncAfterPetChange();
+  const res = r.result;
+  const made = res.success && typeof res.species_id === 'string' && isSpeciesId(res.species_id) ? getSpecies(res.species_id) : null;
+  const left = Math.max(1, 4 - res.fails + 1);
+  const message = made
+    ? L(`조합 성공! ${made.name}(이)가 나왔어요`, `Fusion succeeded! ${nameEn(made.name)} appeared`)
+    : L(`조합 실패… 재료가 사라졌어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the materials are gone (${res.fails} in a row, guaranteed within ${left} more)`);
+  say(message);
+  return { ok: true as const, message, result: { ...res, speciesName: made?.name ?? null }, view: collectionData() };
+}
+
+async function doFuseCosmetics(items: unknown) {
+  const empty = { ok: false as const, view: await fusionData() };
+  if (!serverOn() || !serverGame) return { ...empty, message: NEED_LOGIN() };
+  const valid = Array.isArray(items) && items.length === 3 && items.every((x) => typeof x === 'object' && x !== null && typeof (x as Record<string, unknown>)['kind'] === 'string' && typeof (x as Record<string, unknown>)['itemId'] === 'string');
+  if (!valid) return { ...empty, message: L('조합할 꾸미기 3개를 골라 주세요', 'Pick 3 cosmetics to fuse') };
+  const r = await serverGame.fuseCosmetics((items as Array<{ kind: string; itemId: string }>).map((x) => ({ kind: x.kind, item_id: x.itemId })));
+  if (!r.ok) return { ...empty, message: r.message };
+  await serverGame.refresh();
+  if (serverGame.state) collection = mirrorCollection(collection, serverGame.state, Date.now());
+  dropLostCosmetics();
+  saveCollectionSafe();
+  refreshWardrobe();
+  refreshCollection();
+  const res = r.result;
+  const name = res.success && res.kind && res.item_id ? cosmeticName(res.kind as CosmeticKind, res.item_id) : null;
+  const left = Math.max(1, 4 - res.fails + 1);
+  const message = name
+    ? L(`조합 성공! ${name}을(를) 얻었어요`, `Fusion succeeded! You got ${name}`)
+    : L(`조합 실패… 재료가 사라졌어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the materials are gone (${res.fails} in a row, guaranteed within ${left} more)`);
+  say(message);
+  return { ok: true as const, message, result: { ...res, itemName: name }, view: await fusionData() };
+}
+
+async function doFeedPet(target: unknown, foods: unknown) {
+  const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
+  if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
+  if (typeof target !== 'string' || !collection.pets[target]) return fail(L('먹일 대상을 골라 주세요', 'Pick an animal to feed'));
+  if (!Array.isArray(foods) || foods.length < 1 || foods.length > 20 || foods.some((id) => typeof id !== 'string' || !collection.pets[id as string] || id === target || id === collection.active)) {
+    return fail(L('먹일 동물을 1~20마리 골라 주세요 (키우는 동물과 대상은 안 돼요)', 'Pick 1-20 animals to feed (not the one you are raising, nor the target)'));
+  }
+  // 서버는 자기가 아는 경험치로 계산하니, 먹이기 전에 지금까지의 경험치를 먼저 올려 둔다(대상과 먹일 동물 모두)
+  collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const items: Record<string, number> = {};
+  for (const id of [target, ...(foods as string[])]) {
+    const xp = Math.floor(collection.pets[id]!.pet.xp);
+    if (UUID.test(id) && xp > 0) items[id] = xp;
+  }
+  if (Object.keys(items).length > 0) await serverGame.reportPetProgress(items);
+  const before = levelOf(collection.pets[target]!.pet.xp);
+  const r = await serverGame.feedPet(target, foods as string[]);
+  if (!r.ok) return fail(r.message);
+  await syncAfterPetChange();
+  const after = collection.pets[target];
+  if (after) {
+    // 서버가 정한 경험치를 이 PC 의 동물에 반영한다(키우는 동물이면 살아 있는 상태에도)
+    if (after.pet.xp < r.result.target_xp) collection = { ...collection, pets: { ...collection.pets, [target]: { ...after, pet: { ...after.pet, xp: r.result.target_xp } } } };
+    if (target === collection.active) {
+      pet = { ...pet, xp: Math.max(pet.xp, r.result.target_xp) };
+      persist();
+    } else {
+      // 키우지 않는 동물이 레벨이 올랐으면 그 마리의 레벨 보상도 받는다
+      const reward = levelRewards(collection, target);
+      collection = reward.collection;
+      if (reward.tickets > 0 && !serverAward('level', reward.tickets, reward.tickets, `${target}:${reward.level}`, (g) => L(`레벨 ${reward.level} 보상! 뽑기권 +${g}장`, `Level ${reward.level} reward! +${g} ticket(s)`))) {
+        announceTickets(L(`레벨 ${reward.level} 보상! 뽑기권 +${reward.tickets}장`, `Level ${reward.level} reward! +${reward.tickets} ticket(s)`));
+      }
+    }
+    saveCollectionSafe();
+  }
+  refreshCollection();
+  const lv = levelOf(collection.pets[target]?.pet.xp ?? r.result.target_xp);
+  const name = collection.pets[target]?.name || (collection.pets[target] ? getSpecies(collection.pets[target]!.pet.speciesId).name : '');
+  const message = L(`${name}에게 ${r.result.eaten}마리를 먹였어요! 경험치 +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`, `Fed ${r.result.eaten} animal(s) to ${nameEn(name)}! XP +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`);
+  return { ok: true as const, message, view: collectionData() };
+}
+
 async function activateServer(): Promise<void> {
   if (!serverGame || !auth?.user) return;
   lastCardPush = ''; // 계정이 바뀌었을 수 있으니 카드 값을 다시 보낸다
@@ -2811,6 +2928,10 @@ function setupIpc(): void {
     const r = switchPet(id);
     return { ...r, view: collectionData() };
   });
+  ipcMain.handle('fusion:get', () => fusionData());
+  ipcMain.handle('fusion:pets', (_event, ids: unknown) => doFusePets(ids));
+  ipcMain.handle('fusion:cosmetics', (_event, items: unknown) => doFuseCosmetics(items));
+  ipcMain.handle('fusion:feed', (_event, target: unknown, foods: unknown) => doFeedPet(target, foods));
   ipcMain.handle('collection:rename', async (_event, id: unknown, name: unknown) => {
     if (typeof id !== 'string' || !collection.pets[id] || typeof name !== 'string') return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
     let clean = sanitizePetName(name);

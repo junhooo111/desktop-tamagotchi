@@ -131,6 +131,37 @@ export interface SaleRow {
   sold_at: string;
 }
 
+/** 조합 현황 한 줄(fusion_state) */
+export interface FusionStateRow {
+  kind: 'pet' | 'cosmetic';
+  tier: string;
+  chance: number;
+  /** 지금까지 이 등급에서 연속으로 실패한 횟수(4 가 되면 다음은 확정) */
+  fails: number;
+}
+
+/** 조합 결과(pet_fuse / cosmetic_fuse). 실패하면 새로 얻은 것이 없다. */
+export interface FuseResult {
+  success: boolean;
+  tier: string;
+  next: string;
+  chance: number;
+  fails: number;
+  /** 동물 조합 성공 시 */
+  pet_id?: string | null;
+  species_id?: string | null;
+  /** 꾸미기 조합 성공 시 */
+  kind?: string | null;
+  item_id?: string | null;
+  rarity?: string | null;
+}
+
+export interface FeedResult {
+  target_xp: number;
+  gained: number;
+  eaten: number;
+}
+
 /** 서버가 가진 동물 한 마리(pets 표의 내 행) */
 export interface ServerPet {
   id: string;
@@ -197,6 +228,17 @@ export function friendlyError(message: string): string {
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
   if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
+  if (/need_three/.test(message)) return '서로 다른 3개를 골라 주세요';
+  if (/mixed_rarity/.test(message)) return '같은 등급끼리만 조합할 수 있어요';
+  if (/max_rarity|tier_empty/.test(message)) return '이 등급은 더 올릴 수 없어요';
+  if (/tier_complete/.test(message)) return '다음 등급 꾸미기를 이미 다 모았어요 (재료는 그대로예요)';
+  if (/pet_active/.test(message)) return '키우는 동물은 재료로 쓸 수 없어요';
+  if (/pet_locked/.test(message)) return '잠근 동물이에요. 잠금을 풀고 다시 해 주세요';
+  if (/pet_is_listed/.test(message)) return '경매장에 올린 동물이에요. 내리고 다시 해 주세요';
+  if (/not_tradable/.test(message)) return '업적으로 받은 꾸미기는 조합할 수 없어요';
+  if (/not_owned/.test(message)) return '가지고 있지 않은 꾸미기가 있어요';
+  if (/\blisted\b/.test(message)) return '경매장에 올린 꾸미기예요. 내리고 다시 해 주세요';
+  if (/bad_food/.test(message)) return '먹일 동물을 1~20마리 골라 주세요 (대상과 달라야 해요)';
   if (/last_pet/.test(message)) return '마지막 한 마리는 팔 수 없어요';
   if (/already_listed/.test(message)) return '이미 경매장에 올라가 있어요';
   if (/listing_unavailable/.test(message)) return '이미 팔렸거나 내려간 펫이에요';
@@ -548,6 +590,33 @@ export class ServerGame {
   async reportPetProgress(items: Record<string, number>): Promise<number | null> {
     const r = await this.rpc.call<number>('report_pets_progress', { p_items: items });
     return r.error || typeof r.data !== 'number' ? null : r.data;
+  }
+
+  /** 조합 현황(종류·등급마다 확률과 연속 실패 횟수). 서버에 아직 이 함수가 없거나 닿지 않으면 null. */
+  async fusionState(): Promise<FusionStateRow[] | null> {
+    const r = await this.rpc.call<FusionStateRow[]>('fusion_state');
+    return r.error || !Array.isArray(r.data) ? null : r.data;
+  }
+
+  /** 동물 3마리를 조합한다. 재료는 성공·실패와 상관없이 사라진다. */
+  async fusePets(ids: string[]): Promise<{ ok: true; result: FuseResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<FuseResult>('pet_fuse', { p_pets: ids });
+    if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
+    return { ok: true, result: r.data };
+  }
+
+  /** 꾸미기 3개를 조합한다. */
+  async fuseCosmetics(items: Array<{ kind: string; item_id: string }>): Promise<{ ok: true; result: FuseResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<FuseResult>('cosmetic_fuse', { p_items: items });
+    if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
+    return { ok: true, result: r.data };
+  }
+
+  /** 동물을 먹여서 대상의 경험치를 올린다(먹인 동물은 사라진다). 서버가 아는 경험치로 계산하니 먼저 reportPetProgress 로 맞춰 둔다. */
+  async feedPet(target: string, foods: string[]): Promise<{ ok: true; result: FeedResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<FeedResult>('pet_feed', { p_target: target, p_food: foods });
+    if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
+    return { ok: true, result: r.data };
   }
 
   /** 한 마리의 닉네임을 서버에 저장한다(다른 PC·웹에서도 같은 이름이 보이게). 서버가 다듬은 이름을 돌려준다. */
