@@ -7,7 +7,7 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
-> 🐣 **v0.21.2** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.22.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
