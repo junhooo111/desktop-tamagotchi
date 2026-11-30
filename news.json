@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.13-error-kinds",
+      "date": "2026-11-30",
+      "title": "오류 수집이 조금 더 자세해졌어요",
+      "body": "설정에서 익명 오류 수집을 켠 분만 해당돼요. 앱과 서버의 규칙이 어긋난 경우를 종류 이름으로만 세어서, 맡아주기 같은 기능의 문제를 더 빨리 찾아요.",
+      "en": {
+        "title": "Error reports are a bit more detailed",
+        "body": "Only if you turned on anonymous error reports. Mismatches between the app and the server are counted by kind name only, so problems in features like pet-sitting are found sooner."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.13"
+    },
+    {
       "id": "v0.20.12-december-snow",
       "date": "2026-11-30",
       "title": "12월의 눈송이 달이 열렸어요",
@@ -317,17 +328,6 @@
       "en": {
         "title": "Auction house and game money",
         "body": "Log in to buy and sell pets. Earn game money from care, achievements, and GitHub contributions, with no fees. Right-click the pet → Auction house."
-      }
-    },
-    {
-      "id": "v0.10.0-account",
-      "date": "2026-11-27",
-      "title": "GitHub 계정 연동·랭킹·프로필 카드",
-      "body": "GitHub 로그인(선택)으로 어느 PC에서든 같은 컬렉션을 이어 가고, 랭킹과 프로필 카드를 쓸 수 있어요. 로그인하지 않아도 그대로 쓸 수 있어요.",
-      "url": "https://github.com/junhooo111/desktop-tamagotchi#내-펫을-github-프로필에-붙이기-1분",
-      "en": {
-        "title": "GitHub account, rankings, profile card",
-        "body": "Log in with GitHub (optional) to keep the same collection on any PC, see rankings, and use a profile card. It all still works without logging in."
       }
     }
   ]
