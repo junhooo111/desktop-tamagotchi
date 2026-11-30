@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.7-moving-effects",
+      "date": "2026-11-30",
+      "title": "꾸미기 효과가 움직여요",
+      "body": "눈송이·반짝이·하트·음표·불꽃 효과가 깜빡깜빡 움직여요. 눈송이는 내려오고 하트는 떠올라요.",
+      "en": {
+        "title": "Decoration effects now move",
+        "body": "Snow, sparkles, hearts, notes and flames now twinkle. Snow drifts down and hearts float up."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.7"
+    },
+    {
       "id": "v0.20.6-end-walk",
       "date": "2026-11-30",
       "title": "산책을 도중에 끝낼 수 있어요",
