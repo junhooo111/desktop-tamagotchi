@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.21.0-individual-pets",
+      "date": "2026-12-01",
+      "title": "동물이 마리마다 따로 자라요",
+      "body": "같은 동물도 마리마다 레벨과 닉네임이 따로예요. 내 펫에서 검색·필터·정렬하고, 닉네임을 바꾸고, 팔기 싫은 동물은 잠글 수 있어요.",
+      "en": {
+        "title": "Every animal grows on its own",
+        "body": "Even animals of the same species now have their own level and nickname. In My pets you can search, filter, sort, rename, and lock the ones you do not want to sell."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.21.0"
+    },
+    {
       "id": "v0.20.13-error-kinds",
       "date": "2026-11-30",
       "title": "오류 수집이 조금 더 자세해졌어요",
@@ -317,17 +328,6 @@
       "en": {
         "title": "English, 50 checks, 69 FE tips",
         "body": "Pick Korean or English in Settings (default follows your PC). There are now 50 inspection rules, 69 FE tips, and the gift box waits at screen center."
-      }
-    },
-    {
-      "id": "v0.11.0-market",
-      "date": "2026-11-27",
-      "title": "경매장과 게임머니가 생겼어요",
-      "body": "로그인하면 펫을 사고팔 수 있어요. 게임머니는 돌봄·업적·GitHub 기여로 얻고, 수수료는 없어요. 펫 우클릭 → 경매장.",
-      "url": "https://github.com/junhooo111/desktop-tamagotchi#경매장과-게임머니-로그인한-사람끼리",
-      "en": {
-        "title": "Auction house and game money",
-        "body": "Log in to buy and sell pets. Earn game money from care, achievements, and GitHub contributions, with no fees. Right-click the pet → Auction house."
       }
     }
   ]
