@@ -15,6 +15,7 @@ import { LEGEND_SPECIES, SPECIES, isSpeciesId, speciesOf } from './species.js';
 import { HATCH_XP, createPet, levelOf, stageOf, type PetState, type Stage } from './pet.js';
 import { sanitizePetName } from './settings.js';
 import { VERSION_PATTERN, isNewerVersion } from './version.js';
+import { sanitizeHistory, type HistoryRow, type PullRecord } from './pull-history.js';
 
 // ---- 규칙 값 ----
 
@@ -80,6 +81,8 @@ export interface Collection {
   effects: Effect[];
   /** 뽑기로 얻은 소품 */
   props: Prop[];
+  /** 뽑기 기록(최근 것이 앞). 기록이 없던 옛 저장 파일에는 없다. */
+  history?: PullRecord[];
   /** 마지막으로 출석 보상을 받은 날 'YYYY-MM-DD' */
   lastDaily: string;
   /** 돌봄 보상으로 이미 받은 뽑기권 수 */
@@ -361,6 +364,8 @@ export interface CollectionView {
   total: number;
   /** 꾸미기 뽑기로 아직 얻을 수 있는 개수 */
   cosmeticLeft: number;
+  /** 최근 뽑기 기록(최근 것이 앞). 메인이 이름을 채워서 넘긴다. */
+  history?: HistoryRow[];
   /** 등급별 확률: 동물이 있는 등급만, 낮은 등급부터 */
   chances: Array<{ rarity: Rarity; count: number; each: number; total: number }>;
 }
@@ -433,6 +438,7 @@ export function sanitizeCollection(raw: unknown, validAccessories: readonly Acce
   }
   const ids = ownedIds({ owned } as Collection);
   if (ids.length === 0) return null;
+  const history = sanitizeHistory(r['history']);
   const active = isSpeciesId(r['active']) && owned[r['active']] ? r['active'] : ids[0]!;
   const list = <T extends string>(v: unknown, valid: readonly T[]): T[] => (Array.isArray(v) ? valid.filter((x) => v.includes(x)) : []);
   return {
@@ -447,6 +453,7 @@ export function sanitizeCollection(raw: unknown, validAccessories: readonly Acce
     necks: list(r['necks'], NECKS.filter((n) => n !== 'none')),
     effects: list(r['effects'], EFFECTS.filter((e) => e !== 'none')),
     props: list(r['props'], PROPS.filter((q) => q !== 'none')),
+    ...(history.length > 0 ? { history } : {}),
     lastDaily: typeof r['lastDaily'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r['lastDaily']) ? r['lastDaily'] : '',
     careTicketsGiven: count(r['careTicketsGiven']),
     uptimeMs: Math.min(UPTIME_MS_PER_TICKET, count(r['uptimeMs'])),

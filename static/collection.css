@@ -590,3 +590,53 @@ footer button {
     animation: none;
   }
 }
+
+/* 뽑기 기록 */
+.history h2 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid #d9d2c2;
+  border-radius: 6px;
+}
+.history-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+  border-bottom: 1px solid #eee8da;
+}
+.history-list li:last-child {
+  border-bottom: 0;
+}
+.history-list time {
+  flex: none;
+  min-width: 92px;
+  color: #6b6252;
+  font-variant-numeric: tabular-nums;
+}
+.history-kind {
+  flex: none;
+  padding: 0 6px;
+  font-size: 11px;
+  color: #6b6252;
+  border: 1px solid #cfc7b4;
+  border-radius: 8px;
+}
+.history-new {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: #c4382a;
+}
+.history-empty {
+  color: #6b6252;
+  justify-content: center;
+}

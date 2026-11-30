@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { COSMETIC_ITEMS, cosmeticRarity, type CosmeticKind } from '@shared/cosmetics';
 import { cosmeticName } from '@shared/cosmetic-names';
-import { levelOf } from '@shared/pet';
+import { createPet, levelOf, stageOf } from '@shared/pet';
 import { RARITY_COLOR, RARITY_NAME, RARITIES, isRarity, type Rarity } from '@shared/rarity';
 import { SPECIES, getSpecies, hasLegendForm, type SpeciesId } from '@shared/species';
 import { CosmeticCard, GradeTag } from './components/Cosmetic';
@@ -12,6 +12,10 @@ import { fetchFriends, fetchMyCollection, type FriendRow, type MyCollection } fr
 import { go } from './lib/router';
 
 const rarityOf = (v: string): Rarity => (isRarity(v) ? v : 'common');
+const STAGE_NAME = { egg: '알', baby: '새끼', adult: '성체', legend: '전설' } as const;
+/** 경험치로 지금 모습(새끼·성체·전설)을 정한다 */
+const stageOfXp = (id: SpeciesId, xp: number): keyof typeof STAGE_NAME => stageOf({ ...createPet(id, 0), xp });
+const fmtTime = (ms: number): string => new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** 한 번에 하나의 안내 문구(성공은 초록, 실패는 빨강) */
 function useNotice(): { notice: { ok: boolean; text: string } | null; say: (ok: boolean, text: string) => void } {
@@ -90,6 +94,18 @@ export function PlayCollection() {
   useEffect(() => {
     void reload();
   }, [reload]);
+  // 앱에서 키운 동물의 레벨·단계가 바뀌었을 수 있으니, 창을 다시 보거나 1분이 지나면 새로 읽는다.
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState === 'visible') void fetchMyCollection().then((d) => d && setData(d));
+    };
+    const timer = window.setInterval(again, 60_000);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, []);
 
   if (data === undefined) return <p className="muted center">불러오는 중…</p>;
   if (!data) return <div className="empty"><p>컬렉션을 불러오지 못했어요. 앱에서 한 번 로그인한 계정인지 확인해 주세요.</p></div>;
@@ -160,12 +176,35 @@ export function PlayCollection() {
                 <Pet speciesId={s.id} xp={xp ?? 400} size={72} silhouette={!has} />
                 <div className="tile-name">{s.rarity === 'hidden' && !has ? '???' : s.name}</div>
                 <GradeTag rarity={s.rarity} />
-                {has && <div className="tile-sub">Lv.{levelOf(xp)}{hasLegendForm(s.id) && levelOf(xp) >= 10 ? ' · 전설 모습' : ''}</div>}
+                {has && <div className="tile-sub">최고 Lv.{levelOf(xp)} · {STAGE_NAME[stageOfXp(s.id, xp)]}</div>}
                 {data.equippedSpeciesId === s.id && <div className="tile-sub">키우는 중</div>}
               </div>
             );
           })}
         </div>
+      </section>
+
+      <section>
+        <h2>뽑기 기록</h2>
+        {data.history.length === 0 ? (
+          <p className="muted">아직 앱에서 맞춰 둔 뽑기 기록이 없어요. 앱에서 뽑으면 여기에 쌓여요.</p>
+        ) : (
+          <ul className="history">
+            {data.history.slice(0, 30).map((h, i) => {
+              const [k = '', item = ''] = h.id.split(':');
+              const name = h.kind === 'species' ? (SPECIES.find((s) => s.id === h.id)?.name ?? h.id) : cosmeticName(k as CosmeticKind, item);
+              return (
+                <li key={`${h.at}-${i}`}>
+                  <time dateTime={new Date(h.at).toISOString()}>{fmtTime(h.at)}</time>
+                  <span className="history-kind">{h.kind === 'species' ? '동물' : '꾸미기'}</span>
+                  <b>{name}</b>
+                  <GradeTag rarity={rarityOf(h.rarity)} />
+                  {h.isNew && <span className="history-new">NEW</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       {(['accessory', 'variant', 'neck', 'effect', 'prop'] as CosmeticKind[]).map((kind) => (

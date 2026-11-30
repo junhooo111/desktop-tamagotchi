@@ -409,6 +409,18 @@ export class ServerGame {
     return r.error || !Array.isArray(r.data) ? null : r.data;
   }
 
+  /** 친구가 나에게 보낸 뽑기권 선물(since 이후, 오래된 순). 서버에 아직 이 함수가 없거나 닿지 않으면 null. */
+  async ticketGifts(since: string): Promise<Array<{ from_login: string; created_at: string }> | null> {
+    const r = await this.rpc.call<Array<{ from_login: string; created_at: string }>>('ticket_gifts_received', { p_since: since });
+    return r.error || !Array.isArray(r.data) ? null : r.data;
+  }
+
+  /** 앱에서 키운 동물의 경험치를 서버에 맞춘다(서버는 올리기만 한다). 올라간 종 수를 돌려주고, 안 되면 null. */
+  async reportPetProgress(items: Record<string, number>): Promise<number | null> {
+    const r = await this.rpc.call<number>('report_pet_progress', { p_items: items });
+    return r.error || typeof r.data !== 'number' ? null : r.data;
+  }
+
   async friendGiftCosmetic(id: string, kind: string, item: string): Promise<{ ok: boolean; message: string; result?: FriendActionResult }> {
     const r = await this.rpc.call<FriendActionResult>('friend_gift_cosmetic', { p_friendship: id, p_kind: kind, p_item: item });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };

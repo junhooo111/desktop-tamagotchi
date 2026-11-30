@@ -59,6 +59,29 @@ describe('친구 창 화면', () => {
     expect((buttons[1] as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('뽑기권 선물은 눌러도 바로 보내지 않고, 뽑기권이 사라진다는 동의를 받은 뒤에만 보낸다', async () => {
+    const gift = vi.fn().mockResolvedValue({ ok: true, message: '선물했어요', view: view([row()], 1) });
+    await mount(view([row()], 2), { gift });
+    (document.querySelectorAll('.actions button')[1] as HTMLButtonElement).click();
+    await tick();
+    expect(gift).not.toHaveBeenCalled();
+    const confirm = document.querySelector('.gift-confirm')!;
+    expect(confirm.textContent).toContain('내 지갑에서 사라지고');
+    expect(confirm.textContent).toContain('2장 → 1장');
+    (confirm.querySelectorAll('button')[0] as HTMLButtonElement).click(); // 선물하기
+    await tick();
+    expect(gift).toHaveBeenCalledWith('f1');
+  });
+
+  it('동의 창에서 취소하면 아무것도 보내지 않고 창이 닫힌다', async () => {
+    const gift = vi.fn();
+    await mount(view([row()], 2), { gift });
+    (document.querySelectorAll('.actions button')[1] as HTMLButtonElement).click();
+    (document.querySelectorAll('.gift-confirm button')[1] as HTMLButtonElement).click(); // 취소
+    expect(document.querySelector('.gift-confirm')).toBeNull();
+    expect(gift).not.toHaveBeenCalled();
+  });
+
   it('받은 요청은 수락·거절하고, 보낸 요청은 취소한다', async () => {
     const respond = vi.fn().mockResolvedValue({ ok: true, message: '친구가 되었어요!', view: view([]) });
     const remove = vi.fn().mockResolvedValue({ ok: true, message: '', view: view([]) });

@@ -45,6 +45,23 @@ export function giftSpot(area: { x: number; y: number; width: number; height: nu
   return { x: Math.round(area.x + (area.width - petSize) / 2), y: Math.round(area.y + (area.height - petSize) / 2) };
 }
 
+/** 보낸 사람들의 이름을 말풍선에 쓸 한 덩어리로 만든다(중복은 한 번만, 셋 이상이면 외 N명). */
+export function friendNames(froms: readonly string[]): string {
+  const uniq = [...new Set(froms)];
+  const first = uniq[0] ?? '친구';
+  return uniq.length <= 1 ? first : uniq.length === 2 ? `${first}, ${uniq[1]}` : `${first} 외 ${uniq.length - 1}명`;
+}
+
+/** 친구가 보낸 뽑기권 선물 상자를 가져왔을 때 펫이 하는 말 */
+export function friendGiftArrival(froms: readonly string[]): string {
+  return `🎁 ${friendNames(froms)} 님이 보낸 선물을 가져왔어요! 눌러 보세요`;
+}
+
+/** 친구의 선물 상자를 눌렀을 때(뽑기권은 이미 받아 둔 상태다. 상자는 보여 주기만 한다) */
+export function friendGiftOpened(froms: readonly string[]): string {
+  return `🎁 ${friendNames(froms)} 님이 보낸 뽑기권 ${froms.length}장이 들어 있었어요! 고마워요 🎟️`;
+}
+
 /** 선물 결과를 펫이 하는 말로 만든다. */
 export function giftText(result: GiftResult): string {
   switch (result.kind) {

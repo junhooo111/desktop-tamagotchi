@@ -2,6 +2,7 @@
 import { renderCardFromRow, type CardRow } from '@shared/card-endpoint';
 import { ACCESSORIES, VARIANTS, isSpeciesId } from '@shared/species';
 import { sanitizeCollection } from '@shared/collection';
+import type { PullRecord } from '@shared/pull-history';
 import { applyElapsed, type PetState } from '@shared/pet';
 import { demoCollection, demoFriends, demoMyPet, demoRanks, isDemo } from './demo';
 import { supabase } from './supabase';
@@ -32,25 +33,30 @@ export interface MyCollection {
   tickets: number;
   coins: number;
   equippedSpeciesId: string | null;
-  /** 종 → 그 종의 가장 높은 경험치 */
+  /** 종 → 그 종의 가장 높은 경험치(앱이 5분마다 서버에 맞춘다. 최고 레벨·성장 단계는 여기서 계산한다) */
   species: Record<string, number>;
+  /** 뽑기 기록(최근 것이 앞). 앱이 계정에 맞춘 저장분에서 읽는다. */
+  history: PullRecord[];
   cosmetics: Array<{ kind: string; item_id: string }>;
 }
 
 /** 내 컬렉션: 로그인한 사용자 자신의 행만 읽힌다(서버의 행 보안). */
 export async function fetchMyCollection(): Promise<MyCollection | null> {
   if (isDemo()) return demoCollection;
-  const [profile, pets, cos] = await Promise.all([
+  const [profile, pets, cos, save] = await Promise.all([
     supabase.from('profiles').select('github_login, tickets, coins, equipped_pet_id'),
     supabase.from('pets').select('id, species_id, xp'),
     supabase.from('cosmetics').select('kind, item_id'),
+    supabase.rpc('save_get'), // 뽑기 기록은 앱의 저장분에 들어 있다(없거나 못 읽어도 컬렉션은 보여 준다)
   ]);
+  const saved = save.error ? null : (save.data as { data?: { files?: Record<string, unknown> } } | null);
+  const history = sanitizeCollection(saved?.data?.files?.['collection.json'], ACCESSORIES, VARIANTS)?.history ?? [];
   const p = profile.data?.[0];
   if (profile.error || !p) return null;
   const species: Record<string, number> = {};
   for (const pet of pets.data ?? []) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
   const equipped = (pets.data ?? []).find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
-  return { login: p.github_login ?? null, tickets: p.tickets, coins: p.coins, equippedSpeciesId: equipped, species, cosmetics: cos.data ?? [] };
+  return { login: p.github_login ?? null, tickets: p.tickets, coins: p.coins, equippedSpeciesId: equipped, species, history, cosmetics: cos.data ?? [] };
 }
 
 export interface FriendRow {

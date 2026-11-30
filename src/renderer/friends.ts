@@ -3,6 +3,7 @@
  * 값은 서버에서 온 것이라(남이 정한 GitHub 아이디가 들어온다) textContent 로만 그린다.
  */
 import type { Lang } from '../shared/i18n.js';
+import { giftConfirmText } from '../shared/friend-gift.js';
 import { initUiLang, localize } from './dom-i18n.js';
 
 export interface FriendRow {
@@ -134,7 +135,7 @@ function friendItem(f: FriendRow, tickets: number, companionId: string | null): 
   actions.className = 'actions';
   actions.append(
     button(f.waved_today ? '인사 완료' : '👋 인사하기', () => void act(window.friendsApi.wave(f.friendship_id)), f.waved_today),
-    button('🎟️ 뽑기권 선물', () => void act(window.friendsApi.gift(f.friendship_id)), tickets < 1),
+    button('🎟️ 뽑기권 선물', () => confirmTicketGift(f, tickets, actions), tickets < 1),
     button(companionId === f.friendship_id ? '🐾 돌려보내기' : '🐾 데리고 다니기', () => void act(window.friendsApi.companion?.(companionId === f.friendship_id ? null : f.friendship_id) ?? Promise.reject(new Error('no companion'))), f.species_id === null),
     button('🎀 꾸미기 선물', () => void openGift(f, actions)),
     button('친구 끊기', () => {
@@ -143,6 +144,21 @@ function friendItem(f: FriendRow, tickets: number, companionId: string | null): 
   );
   li.append(top, bar, text('div', 'sub', progress), actions);
   return li;
+}
+
+/** 뽑기권 선물은 내 뽑기권이 사라지므로, 눌러도 바로 보내지 않고 한 번 더 동의를 받는다. */
+function confirmTicketGift(f: FriendRow, tickets: number, actions: HTMLElement): void {
+  actions.parentElement?.querySelector('.gift-confirm')?.remove();
+  const row = document.createElement('div');
+  row.className = 'actions gift-confirm';
+  row.setAttribute('role', 'alert');
+  row.append(
+    text('span', 'sub', giftConfirmText(f.login, tickets)),
+    button('선물하기', () => void act(window.friendsApi.gift(f.friendship_id))),
+    button('취소', () => row.remove()),
+  );
+  actions.after(row);
+  localize(row);
 }
 
 /** 선물할 꾸미기를 고르는 줄을 펼친다(내 꾸미기 중 팔 수 있는 것만 나온다). */

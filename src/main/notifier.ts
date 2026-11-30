@@ -20,6 +20,11 @@ export interface NotifierDeps {
    * 서버 상태를 다시 읽은 뒤 앱 상태(컬렉션 등)에 반영한다. 꾸미기가 오갔으면 입고 있던 것이 사라질 수 있다(cosmetics: true).
    */
   applyServerState: (opts: { cosmetics: boolean }) => void;
+  /**
+   * 친구가 뽑기권을 선물했을 때(보낸 사람 이름, 장당 한 개). 주면 펫이 선물 상자를 들고 와서 알려 준다.
+   * 안 주면 말풍선으로만 알린다.
+   */
+  onTicketGift?: (froms: string[]) => void;
 }
 
 /** 한글 이름 뒤에만 조사 '(을)를' 을 붙인다 */
@@ -58,15 +63,29 @@ export function createNotifier(d: NotifierDeps) {
     if (!r) return;
     const salesKey = `${r.uid}:cos`;
     const giftKey = `${r.uid}:gift`;
+    const ticketKey = `${r.uid}:tgift`;
     const salesSince = d.seen.startOrGet(salesKey);
     const giftSince = d.seen.startOrGet(giftKey);
     const sales = salesSince ? await r.game.cosmeticSales(salesSince) : null;
     const gifts = giftSince ? await r.game.cosmeticGifts(giftSince) : null;
+    const ticketSince = d.seen.startOrGet(ticketKey);
+    const ticketGifts = ticketSince ? await r.game.ticketGifts(ticketSince) : null;
+    if (ticketGifts && ticketGifts.length > 0) d.seen.mark(ticketKey, ticketGifts[ticketGifts.length - 1]!.created_at);
     if (sales && sales.length > 0) d.seen.mark(salesKey, sales[sales.length - 1]!.sold_at);
     if (gifts && gifts.length > 0) d.seen.mark(giftKey, gifts[gifts.length - 1]!.created_at);
-    if ((sales?.length ?? 0) === 0 && (gifts?.length ?? 0) === 0) return;
+    if ((sales?.length ?? 0) === 0 && (gifts?.length ?? 0) === 0 && (ticketGifts?.length ?? 0) === 0) return;
     await r.game.refresh();
     d.applyServerState({ cosmetics: true });
+    if (ticketGifts && ticketGifts.length > 0 && d.onTicketGift) {
+      d.onTicketGift(ticketGifts.map((g) => g.from_login));
+    } else if (ticketGifts && ticketGifts.length > 0) {
+      const t = ticketGifts[0]!;
+      d.say(
+        ticketGifts.length === 1
+          ? d.L(`🎟️ ${t.from_login} 님이 뽑기권 1장을 선물했어요!`, `🎟️ ${t.from_login} gifted you 1 ticket!`)
+          : d.L(`🎟️ 친구들이 뽑기권 ${ticketGifts.length}장을 선물했어요!`, `🎟️ Friends gifted you ${ticketGifts.length} tickets!`),
+      );
+    }
     if (sales && sales.length > 0) {
       const first = sales[0]!;
       const name = cosmeticName(first.kind as CosmeticKind, first.item_id);

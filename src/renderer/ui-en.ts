@@ -196,6 +196,10 @@ export const UI_EN: Record<string, string> = {
   '인사 완료': 'Waved today',
   '👋 인사하기': '👋 Wave',
   '🎟️ 뽑기권 선물': '🎟️ Gift a ticket',
+  '선물하기': 'Send gift',
+  '뽑기 기록': 'Pull history',
+  '아직 뽑은 기록이 없어요': 'No pulls yet',
+  '취소': 'Cancel',
   '인사하기·선물·경매장 거래, 그리고 친구 펫 데리고 다니기(한 시간에 한 번, 하루 6번까지 서로 경험치와 친밀도 보너스)로 친밀도가 올라요. 레벨이 오를 때마다 둘 다 뽑기권을 받아요.': 'Waving, gifts, auction trades and taking a friend’s pet along (once an hour, up to 6 times a day, XP and intimacy bonus for both) raise your intimacy. Both of you get tickets at every level-up.',
   '아직 친구가 없어요. 위에 친구의 GitHub 아이디를 적어 요청해 보세요 (그 친구도 이 앱에 로그인한 적이 있어야 해요).': 'No friends yet. Enter your friend GitHub username above (they must have logged in to this app).',
   '친구 목록을 불러오지 못했어요': 'Could not load your friends',
@@ -231,6 +235,7 @@ const RARITY_EN: Record<string, string> = { 일반: 'Common', 고급: 'Uncommon'
 /** 숫자가 들어 있는 문장 규칙 */
 export const UI_RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(\d+)일$/, (m) => `${m[1]} days`],
+  [/^뽑기권 1장이 내 지갑에서 사라지고 (.+) 님에게 가요\(지금 (\d+)장 → (\d+)장\)\. 한 번 보내면 되돌릴 수 없어요\. 정말 선물할까요\?$/, (m) => `1 ticket leaves your wallet and goes to ${m[1]} (now ${m[2]} → ${m[3]}). It cannot be undone once sent. Send the gift?`],
   [/^확인 (\d+)회$/, (m) => `Confirmed ${m[1]}×`],
   [/^고침 (\d+)회$/, (m) => `Fixed ${m[1]}×`],
   [/^새 문제 (\d+)$/, (m) => `New ${m[1]}`],

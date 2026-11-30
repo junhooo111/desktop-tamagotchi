@@ -8,7 +8,7 @@ import type { ServerGame } from './server-game.js';
 
 const seenFile = () => new SeenStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'notif-')), 's.json'));
 
-function setup(game: Partial<ServerGame>, opts: { on?: boolean } = {}) {
+function setup(game: Partial<ServerGame>, opts: { on?: boolean; onTicketGift?: (froms: string[]) => void } = {}) {
   const said: string[] = [];
   const applied: Array<{ cosmetics: boolean }> = [];
   const seen = seenFile();
@@ -20,6 +20,7 @@ function setup(game: Partial<ServerGame>, opts: { on?: boolean } = {}) {
     L: (ko) => ko,
     seen,
     applyServerState: (o) => applied.push(o),
+    ...(opts.onTicketGift ? { onTicketGift: opts.onTicketGift } : {}),
   });
   return { n, said, applied, seen };
 }
@@ -48,7 +49,7 @@ describe('notifier', () => {
   it('꾸미기 판매와 받은 선물을 알리고 꾸미기 상태를 반영한다', async () => {
     const cosmeticSales = vi.fn().mockResolvedValue([{ buyer_login: 'lee', kind: 'neck', item_id: 'goldchain', price: 90, sold_at: 't1' }]);
     const cosmeticGifts = vi.fn().mockResolvedValue([{ from_login: 'park', kind: 'effect', item_id: 'snow', created_at: 't2' }]);
-    const { n, said, applied, seen } = setup({ cosmeticSales, cosmeticGifts, refresh: vi.fn().mockResolvedValue({ ok: true }) } as never);
+    const { n, said, applied, seen } = setup({ cosmeticSales, cosmeticGifts, ticketGifts: vi.fn().mockResolvedValue([]), refresh: vi.fn().mockResolvedValue({ ok: true }) } as never);
     await n.checkCosmeticTrades(); // 시작
     await n.checkCosmeticTrades();
     expect(said).toHaveLength(2);
@@ -57,6 +58,44 @@ describe('notifier', () => {
     expect(applied).toEqual([{ cosmetics: true }]);
     expect(seen.get('u1:cos')).toBe('t1');
     expect(seen.get('u1:gift')).toBe('t2');
+  });
+
+  it('받은 뽑기권 선물을 보낸 사람 이름과 함께 알리고, 뽑기권을 서버 기준으로 다시 읽는다', async () => {
+    const ticketGifts = vi.fn().mockResolvedValue([{ from_login: 'park', created_at: 't3' }]);
+    const refresh = vi.fn().mockResolvedValue({ ok: true });
+    const { n, said, applied, seen } = setup({ ticketGifts, refresh, cosmeticSales: vi.fn().mockResolvedValue([]), cosmeticGifts: vi.fn().mockResolvedValue([]) } as never);
+    await n.checkCosmeticTrades(); // 처음에는 지금부터 시작한다(말하지 않음)
+    expect(said).toEqual([]);
+    await n.checkCosmeticTrades();
+    expect(said).toEqual(['🎟️ park 님이 뽑기권 1장을 선물했어요!']);
+    expect(refresh).toHaveBeenCalled();
+    expect(applied).toEqual([{ cosmetics: true }]);
+    expect(seen.get('u1:tgift')).toBe('t3');
+  });
+
+  it('뽑기권 선물이 여러 건이면 장수로 알리고, 서버에 함수가 없어 null 이면 조용하다', async () => {
+    const many = vi.fn().mockResolvedValue([{ from_login: 'a', created_at: 't1' }, { from_login: 'b', created_at: 't2' }]);
+    const one = setup({ ticketGifts: many, refresh: vi.fn().mockResolvedValue({ ok: true }), cosmeticSales: vi.fn().mockResolvedValue([]), cosmeticGifts: vi.fn().mockResolvedValue([]) } as never);
+    await one.n.checkCosmeticTrades();
+    await one.n.checkCosmeticTrades();
+    expect(one.said).toEqual(['🎟️ 친구들이 뽑기권 2장을 선물했어요!']);
+    const none = setup({ ticketGifts: vi.fn().mockResolvedValue(null), cosmeticSales: vi.fn().mockResolvedValue([]), cosmeticGifts: vi.fn().mockResolvedValue([]) } as never);
+    await none.n.checkCosmeticTrades();
+    await none.n.checkCosmeticTrades();
+    expect(none.said).toEqual([]);
+  });
+
+  it('뽑기권 선물을 받으면 말풍선 대신 선물 상자 연출에 보낸 사람들을 넘기고, 뽑기권은 서버 기준으로 다시 읽는다', async () => {
+    const onTicketGift = vi.fn();
+    const ticketGifts = vi.fn().mockResolvedValue([{ from_login: 'park', created_at: 't1' }, { from_login: 'kim', created_at: 't2' }]);
+    const refresh = vi.fn().mockResolvedValue({ ok: true });
+    const { n, said, applied } = setup({ ticketGifts, refresh, cosmeticSales: vi.fn().mockResolvedValue([]), cosmeticGifts: vi.fn().mockResolvedValue([]) } as never, { onTicketGift });
+    await n.checkCosmeticTrades();
+    await n.checkCosmeticTrades();
+    expect(onTicketGift).toHaveBeenCalledWith(['park', 'kim']);
+    expect(said).toEqual([]); // 말은 선물 상자가 한다
+    expect(refresh).toHaveBeenCalled();
+    expect(applied).toEqual([{ cosmetics: true }]);
   });
 
   it('이벤트: 처음 보는 이벤트는 한 번만 알리고 목록을 돌려준다', async () => {

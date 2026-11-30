@@ -9,6 +9,11 @@ export const isDemo = (): boolean => import.meta.env.DEV && new URLSearchParams(
 export const demoCollection: MyCollection = {
   login: 'demo-user', tickets: 4, coins: 1240, equippedSpeciesId: 'fox',
   species: { fox: 520, cat: 160, rabbit: 40, dragon: 900, panda: 300, griffin: 850 },
+  history: [
+    { at: Date.parse('2026-11-29T21:10:00+09:00'), kind: 'species', id: 'griffin', rarity: 'legend', isNew: true },
+    { at: Date.parse('2026-11-29T21:08:00+09:00'), kind: 'cosmetic', id: 'effect:hearts', rarity: 'rare', isNew: true },
+    { at: Date.parse('2026-11-28T09:30:00+09:00'), kind: 'species', id: 'cat', rarity: 'common', isNew: false },
+  ],
   cosmetics: [
     { kind: 'accessory', item_id: 'crown' }, { kind: 'accessory', item_id: 'santa' }, { kind: 'variant', item_id: 'pastel' },
     { kind: 'neck', item_id: 'scarf' }, { kind: 'effect', item_id: 'hearts' }, { kind: 'prop', item_id: 'ball' },

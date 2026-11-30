@@ -136,7 +136,9 @@ import { loadSettings, saveSettings } from './settings-store.js';
 import { newsLocal, newsText, pickNews, type NewsItem } from '../shared/news.js';
 import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from '../shared/menu.js';
 import { buildStatus } from '../shared/status.js';
-import { GIFT_LIFE_MS, GIFT_WINDOW, giftHtml, giftSpot, giftText, nextGiftDelayMs, offerGift, rollGift } from '../shared/gift.js';
+import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
+import { addPull, historyRows } from '../shared/pull-history.js';
+import { GIFT_LIFE_MS, GIFT_WINDOW, friendGiftArrival, friendGiftOpened, giftHtml, giftSpot, giftText, nextGiftDelayMs, offerGift, rollGift } from '../shared/gift.js';
 import { POOP_LIFE_MS, POOP_SIZE, poopHtml } from '../shared/poop.js';
 import { fetchNews, loadSeen, saveSeen } from './news.js';
 import { createMacUpdater } from './mac-updater-node.js';
@@ -494,6 +496,22 @@ function announceTickets(text: string): void {
 let giftWin: BrowserWindow | null = null;
 let giftTimer: ReturnType<typeof setTimeout> | undefined;
 let nextGiftAt = 0;
+/** 친구가 보낸 뽑기권 선물(보낸 사람 이름, 장당 한 개)이 상자를 기다리는 줄 */
+let friendGiftQueue: string[] = [];
+/** 지금 떠 있는 선물 상자가 친구의 선물이면 그 보낸 사람들(없으면 평소의 무작위 선물) */
+let friendGiftNow: string[] | null = null;
+
+/** 친구의 뽑기권 선물이 왔다: 펫이 화면 한가운데로 상자를 들고 온다. 이미 상자가 떠 있거나 알이면 차례를 기다린다. */
+function offerFriendGift(froms: string[]): void {
+  friendGiftQueue.push(...froms);
+  maybeOpenFriendGift();
+}
+
+function maybeOpenFriendGift(): void {
+  if (friendGiftQueue.length === 0 || (giftWin && !giftWin.isDestroyed()) || !collectionPath || stageOf(pet) === 'egg') return;
+  friendGiftNow = friendGiftQueue.splice(0);
+  openGiftBox();
+}
 
 function closeGift(): void {
   clearTimeout(giftTimer);
@@ -540,12 +558,19 @@ function openGiftBox(): void {
     const spot = giftSpot(area, petSize);
     behavior = callToSpot(behavior, stepContext(now, TICK_MS), spot.x, spot.y);
   }
-  say(L('선물을 가져왔어요! 🎁 눌러 보세요', 'I brought a gift! 🎁 Click it'));
+  say(friendGiftNow ? L(friendGiftArrival(friendGiftNow), 'I brought a gift from a friend! 🎁 Click it') : L('선물을 가져왔어요! 🎁 눌러 보세요', 'I brought a gift! 🎁 Click it'));
   // 누르지 않으면 잠시 뒤 사라진다.
   giftTimer = setTimeout(() => {
     if (giftWin === w) {
       closeGift();
-      say(L('선물 상자가 사라졌어요…', 'The gift box disappeared…'));
+      if (friendGiftNow) {
+        // 친구가 보낸 뽑기권은 이미 지갑에 들어 있다. 상자만 사라진 것이다.
+        friendGiftNow = null;
+        say(L('선물 상자는 사라졌지만, 친구가 보낸 뽑기권은 이미 지갑에 있어요 🎟️', 'The box is gone, but the ticket from your friend is already in your wallet 🎟️'));
+      } else {
+        say(L('선물 상자가 사라졌어요…', 'The gift box disappeared…'));
+      }
+      maybeOpenFriendGift();
     }
   }, GIFT_LIFE_MS);
 }
@@ -555,6 +580,15 @@ function resolveGift(): void {
   if (!giftWin) return;
   setTimeout(closeGift, 200); // 줄어들며 사라지는 연출이 끝난 뒤 창을 닫는다
   clearTimeout(giftTimer);
+  if (friendGiftNow) {
+    // 친구의 선물: 무작위로 뽑지 않는다. 뽑기권은 서버에서 이미 받았고, 상자는 보여 주기만 한다.
+    const froms = friendGiftNow;
+    friendGiftNow = null;
+    behavior = react(behavior, 'happy', Date.now());
+    say(L(friendGiftOpened(froms), `🎁 ${froms.length} ticket(s) from your friend were inside! Thank you 🎟️`));
+    setTimeout(maybeOpenFriendGift, 1_000); // 줄 선 친구 선물이 더 있으면 이어서 가져온다
+    return;
+  }
   const result = rollGift(Math.random);
   let note = '';
   if (result.kind === 'ticket') {
@@ -1656,8 +1690,35 @@ function cosmeticLeft(): number {
   return a + v + n + e + q;
 }
 
+/** 서버에 마지막으로 맞춘 동물별 경험치(안 바뀐 동물은 다시 보내지 않는다) */
+const reportedXp = new Map<string, number>();
+
+/** 앱에서 키운 동물들의 경험치를 서버에 맞춘다. 웹의 내 컬렉션이 최고 레벨·성장 단계를 최신으로 보여 주게 한다. */
+async function syncPetProgress(): Promise<void> {
+  const game = serverGame;
+  if (!serverOn() || !game) return;
+  const items: Record<string, number> = {};
+  for (const [id, o] of Object.entries(collection.owned)) {
+    const xp = Math.floor(o.pet.xp);
+    if (xp > 0 && (reportedXp.get(id) ?? -1) < xp) items[id] = xp;
+  }
+  if (Object.keys(items).length === 0) return;
+  const done = await game.reportPetProgress(items); // 서버에 아직 이 함수가 없으면 null: 다음에 다시 시도한다
+  if (done !== null) for (const [id, xp] of Object.entries(items)) reportedXp.set(id, xp);
+}
+
 function collectionData() {
-  return buildCollectionView(collection, cosmeticLeft());
+  const history = historyRows(collection.history, (r) => {
+    if (r.kind === 'species') return isSpeciesId(r.id) ? getSpecies(r.id).name : null;
+    const [kind = '', item = ''] = r.id.split(':');
+    return ['accessory', 'variant', 'neck', 'effect', 'prop'].includes(kind) ? cosmeticName(kind as CosmeticKind, item) : null;
+  });
+  return { ...buildCollectionView(collection, cosmeticLeft()), history };
+}
+
+/** 뽑을 때마다 뽑기 기록에 한 줄 남긴다(앱·웹 컬렉션의 "뽑기 기록"). */
+function recordPull(kind: 'species' | 'cosmetic', id: string, rarity: string, isNew: boolean): void {
+  collection = { ...collection, history: addPull(collection.history, { at: Date.now(), kind, id, rarity, isNew }) };
 }
 
 /** 동물 뽑기: 로그인(서버 기준)이면 서버가 뽑고 결과만 앱에 반영한다. 서버에 닿지 않으면 뽑지 않고 안내한다. */
@@ -1670,6 +1731,7 @@ async function doPullSpecies() {
     const applied = applyServerPull(collection, r.result, Date.now());
     if (!applied) return { ok: false as const, message: L('알 수 없는 동물이 나왔어요. 앱을 업데이트해 주세요', 'An unknown animal came out. Please update the app'), view: collectionData() };
     collection = applied.collection;
+    recordPull('species', r.result.speciesId, applied.rarity, applied.isNew);
     const activeOwned = collection.owned[collection.active];
     if (activeOwned) pet = activeOwned.pet;
     persist();
@@ -1692,6 +1754,7 @@ function doPullSpeciesLocal() {
   const r = pullSpecies(collection, now, Math.random);
   collection = r.collection;
   if (!r.result.ok) return { ok: false as const, message: r.result.reason, view: collectionData() };
+  recordPull('species', r.result.id, r.result.rarity, r.result.isNew);
   // 중복으로 지금 키우는 동물이 경험치를 받았으면 살아 있는 상태에도 반영한다.
   const active = collection.owned[collection.active];
   if (active) pet = active.pet;
@@ -1722,10 +1785,11 @@ async function doPullCosmetic() {
       effects: kind === 'effect' && !collection.effects.includes(itemId as never) ? [...collection.effects, itemId as never] : collection.effects,
       props: kind === 'prop' && !collection.props.includes(itemId as never) ? [...collection.props, itemId as never] : collection.props,
     };
+    const rarity = isRarity(r.result.rarity) ? r.result.rarity : cosmeticRarity(kind, itemId);
+    recordPull('cosmetic', `${kind}:${itemId}`, rarity, true);
     saveCollectionSafe();
     refreshWardrobe();
     const name = cosmeticName(kind as CosmeticKind, itemId);
-    const rarity = isRarity(r.result.rarity) ? r.result.rarity : cosmeticRarity(kind, itemId);
     return { ok: true as const, message: L(`${name}(을)를 얻었어요!`, `Got ${nameEn(name)}!`), kind, itemId: itemId as never, rarity, view: collectionData() };
   }
   return doPullCosmeticLocal();
@@ -1740,6 +1804,7 @@ function doPullCosmeticLocal() {
   const r = pullCosmetic(collection, { accessories: GACHA_ACCESSORIES, variants: VARIANTS }, achieved, Math.random);
   collection = r.collection;
   if (!r.result.ok) return { ok: false as const, message: r.result.reason, view: collectionData() };
+  recordPull('cosmetic', `${r.result.item.kind}:${r.result.item.id}`, r.result.rarity, true);
   saveCollectionSafe();
   refreshWardrobe();
   const item = r.result.item;
@@ -1868,6 +1933,7 @@ async function activateServer(): Promise<void> {
   setTimeout(() => void checkSales(), 20_000);
   setTimeout(() => void checkCosmeticTrades(), 26_000);
   setTimeout(() => void companionLoop(), 34_000);
+  setTimeout(() => void syncPetProgress(), 45_000);
   setTimeout(() => void checkFriendHighlights(), 40_000);
   setTimeout(() => void refreshEvents(), 16_000);
   setTimeout(() => void loadMissions(), 14_000);
@@ -1924,6 +1990,7 @@ const notifier = createNotifier({
   say: (t) => say(t),
   L,
   seen: new SeenStore(() => path.join(app.getPath('userData'), 'market-seen.json')),
+  onTicketGift: (froms) => offerFriendGift(froms),
   applyServerState: ({ cosmetics }) => {
     if (!serverGame?.state) return;
     collection = mirrorCollection(collection, serverGame.state, Date.now());
@@ -2616,7 +2683,13 @@ function setupIpc(): void {
       ? friendsAct(async (g) => {
           const r = await g.friendGift(id);
           if (r.ok) missionReport('social');
-          return r.ok && r.result ? { ok: true, message: friendReward(r.result, L('🎟️ 뽑기권을 선물했어요!', '🎟️ Ticket sent!')) } : { ok: false, message: r.message };
+          if (!r.ok || !r.result) return { ok: false, message: r.message };
+          // 선물한 쪽의 혜택: 펫이 뿌듯해서 경험치를 받는다(뽑기권은 주고받아도 늘지 않도록 뽑기권이 아니라 경험치로 준다).
+          const login = friendsCache.find((f) => f.friendship_id === id)?.login ?? L('친구', 'your friend');
+          const gained = gainXp(applyElapsedInPlace(), FRIEND_GIFT_XP);
+          pet = gained.pet;
+          const sent = L(giftSentText(login, gained.note), `🎟️ Ticket sent to ${login}! Their pet will let them know. Feeling proud: XP +${FRIEND_GIFT_XP}${gained.note ? ' · ' + gained.note : ''}`);
+          return { ok: true, message: friendReward(r.result, sent) };
         })
       : badFriendReq(),
   );
@@ -2771,6 +2844,7 @@ if (!app.requestSingleInstanceLock()) {
       setInterval(() => void checkSales(), 5 * 60_000);
       setInterval(() => void checkCosmeticTrades(), 5 * 60_000);
       setInterval(() => void companionLoop(), 10 * 60_000);
+      setInterval(() => void syncPetProgress(), 5 * 60_000);
       setInterval(() => void checkFriendHighlights(), 5 * 60_000);
       setInterval(() => void refreshEvents(), 10 * 60_000);
       setInterval(() => void loadMissions(), 10 * 60_000); // 날짜가 바뀌면 새 미션을 읽어 온다
@@ -2818,6 +2892,7 @@ if (!app.requestSingleInstanceLock()) {
     // 개발 확인용: TAMA_GIFT_SOON=1 이면 켠 지 10초 뒤에 첫 선물이 온다(하루 한도는 그대로 적용).
     nextGiftAt = Date.now() + (process.env['TAMA_GIFT_SOON'] === '1' ? 10_000 : nextGiftDelayMs(Math.random, true));
     setInterval(() => maybeOfferGift(Date.now()), 60_000);
+    setInterval(() => maybeOpenFriendGift(), 60_000); // 알이었거나 바빠서 못 가져온 친구 선물을 다시 시도한다
     setTimeout(() => checkDaily(), 9_000);
     // 개발 확인용: TAMA_OPEN_MENU=1 이면 켠 지 4초 뒤에 우클릭 메뉴를 연다.
     if (process.env['TAMA_OPEN_MENU'] === '1' && !app.isPackaged) setTimeout(() => openContextMenu(), 4_000);

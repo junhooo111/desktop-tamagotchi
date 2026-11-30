@@ -13,6 +13,9 @@ import {
   nextGiftDelayMs,
   offerGift,
   rollGift,
+  friendGiftArrival,
+  friendGiftOpened,
+  friendNames,
 } from './gift.js';
 import { createPet } from './pet.js';
 import { ACCESSORIES, VARIANTS } from './species.js';
@@ -121,5 +124,21 @@ describe('선물 상자 그림', () => {
     expect(html).toContain("addEventListener('mousedown'");
     expect(html).toContain('window.giftApi.open()');
     expect(html).not.toMatch(/fetch\(|XMLHttpRequest|https?:\/\/(?!www\.w3\.org)|eval\(/);
+  });
+});
+
+describe('친구가 보낸 뽑기권 선물 상자', () => {
+  it('보낸 사람 이름은 중복을 한 번만 세고, 셋 이상이면 외 N명으로 줄인다', () => {
+    expect(friendNames([])).toBe('친구');
+    expect(friendNames(['park'])).toBe('park');
+    expect(friendNames(['park', 'park'])).toBe('park');
+    expect(friendNames(['park', 'kim'])).toBe('park, kim');
+    expect(friendNames(['a', 'b', 'c', 'a'])).toBe('a 외 2명');
+  });
+
+  it('가져왔을 때와 열었을 때의 말에 보낸 사람이 들어 있고, 열면 장수가 나온다', () => {
+    expect(friendGiftArrival(['park'])).toContain('park 님이 보낸 선물을 가져왔어요');
+    expect(friendGiftOpened(['park', 'kim'])).toContain('뽑기권 2장이 들어 있었어요');
+    expect(friendGiftOpened(['park'])).toContain('뽑기권 1장');
   });
 });

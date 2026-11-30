@@ -296,6 +296,38 @@ function render(): void {
   setText('owned-count', `가진 동물 ${data.ownedCount}/${data.total}`);
   renderGacha();
   renderPets();
+  renderHistory();
+}
+
+/** 최근 뽑기 기록(최근 것이 위). 이름은 메인이 정한 글자라 textContent 로만 넣는다. */
+function renderHistory(): void {
+  if (!has('history')) return;
+  const list = $('history');
+  list.textContent = '';
+  const rows = data.history ?? [];
+  if (rows.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'history-empty';
+    empty.textContent = '아직 뽑은 기록이 없어요';
+    list.append(empty);
+    return;
+  }
+  for (const r of rows) {
+    const li = document.createElement('li');
+    const when = document.createElement('time');
+    when.dateTime = new Date(r.at).toISOString();
+    when.textContent = new Date(r.at).toLocaleString(currentUiLang() === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const kind = document.createElement('span');
+    kind.className = 'history-kind';
+    kind.textContent = r.kind === 'species' ? '동물' : '꾸미기';
+    const name = document.createElement('b');
+    name.setAttribute('data-no-translate', '');
+    name.textContent = r.name;
+    li.append(when, kind, name);
+    if (isRarity(r.rarity)) li.append(gradeTag(r.rarity));
+    if (r.isNew) li.append(Object.assign(document.createElement('span'), { className: 'history-new', textContent: 'NEW' }));
+    list.append(li);
+  }
 }
 
 function renderPets(): void {

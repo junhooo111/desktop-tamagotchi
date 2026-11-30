@@ -381,6 +381,12 @@ describe('저장 파일 검증', () => {
     expect(clean(ok)).toEqual(start());
   });
 
+  it('뽑기 기록은 모양이 맞는 줄만 읽고, 기록이 없으면 history 항목 자체를 두지 않는다', () => {
+    const rec = { at: 5, kind: 'species', id: 'cat', rarity: 'common', isNew: true };
+    expect(clean({ ...ok, history: [rec, { at: 'x' }, null] })?.history).toEqual([rec]);
+    expect(clean({ ...ok, history: 'nope' })).not.toHaveProperty('history');
+  });
+
   it('깨졌거나 비어 있으면 null 이라 예전 저장에서 옮겨 오게 한다', () => {
     for (const bad of [null, undefined, 1, 'x', [], {}, { owned: {} }, { owned: { cat: { pet: 'x' } } }]) expect(clean(bad)).toBeNull();
   });
