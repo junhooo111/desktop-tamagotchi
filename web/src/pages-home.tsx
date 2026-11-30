@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SPECIES } from '@shared/species';
 import { APP_NAME, RELEASES_URL, REPO_URL } from './brand';
 import { ChristmasScene } from './components/ChristmasScene';
 import { go } from './lib/router';
@@ -28,7 +29,7 @@ export function Home() {
         <div className="features">
           <div className="feature">
             <strong>펫</strong>
-            <p>작업 중인 창 위를 어슬렁거리다가 벽을 타고, 마우스 커서에 매달리기도 해요. 쓰다듬고 밥을 주면 자라고, 뽑기로 동물 31종을 모아요.</p>
+            <p>작업 중인 창 위를 어슬렁거리다가 벽을 타고, 마우스 커서에 매달리기도 해요. 쓰다듬고 밥을 주면 자라고, 뽑기로 동물 {SPECIES.length}종을 모아요.</p>
           </div>
           <div className="feature">
             <strong>내 웹 화면 검사</strong>
