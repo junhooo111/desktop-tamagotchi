@@ -48,10 +48,11 @@ const MAX_DAYS = 400;
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** 로컬 시간 기준의 날짜 문자열. 자정을 넘기면 다음 날이다. */
+/** 한국 시간(KST, UTC+9) 기준의 날짜 문자열. 한국 시간 자정을 넘기면 다음 날이다(PC 의 시간대와 상관없이 서버와 같은 날로 센다). */
+export const KST_OFFSET_MS = 9 * 3_600_000;
 export function localDay(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const d = new Date(ts + KST_OFFSET_MS);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 /** 'YYYY-MM-DD' 를 날짜 번호로 바꾼다(여름시간·시간대와 상관없이 하루 차이는 1). */

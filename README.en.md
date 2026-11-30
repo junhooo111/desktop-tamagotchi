@@ -189,7 +189,7 @@ When logged in you can buy and sell pets with other players. Right-click → **`
 
 ## Daily missions
 
-When logged in you get four missions each (UTC) day. Right-click → **`Online` tab → `Daily missions`** shows your progress.
+When logged in you get four missions each day (the day changes at midnight Korea time). Right-click → **`Online` tab → `Daily missions`** shows your progress.
 
 | Mission | Goal |
 |---|---|

@@ -15,7 +15,8 @@ import {
 import { RULE_IDS } from './lessons.js';
 import { TIPS } from './tips.js';
 
-const at = (y: number, m: number, d: number, h = 12): number => new Date(y, m - 1, d, h).getTime();
+/** 한국 시간(KST) y-m-d h시 */
+const at = (y: number, m: number, d: number, h = 12): number => Date.UTC(y, m - 1, d, h) - 9 * 3_600_000;
 const ctx = { tipsSeen: 0 };
 
 describe('날짜와 스트릭', () => {

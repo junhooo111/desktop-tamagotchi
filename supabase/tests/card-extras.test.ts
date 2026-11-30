@@ -12,7 +12,7 @@ afterAll(async () => {
 const set = (uid: string, extras: unknown) =>
   as(db, uid, () => db.query('select public.set_card_extras($1::jsonb)', [JSON.stringify(extras)]));
 const card = async (login: string) => (await db.query<{ r: Record<string, unknown> }>('select public.public_card_data($1) as r', [login])).rows[0]!.r;
-const today = async () => (await db.query<{ d: string }>("select (now() at time zone 'utc')::date::text as d")).rows[0]!.d;
+const today = async () => (await db.query<{ d: string }>("select (now() at time zone 'Asia/Seoul')::date::text as d")).rows[0]!.d;
 
 describe('카드 꾸미기 값 (set_card_extras)', () => {
   it('값을 저장하면 공개 카드 데이터에 extras 로 나오고, 저장하지 않은 사용자는 extras 가 없다', async () => {

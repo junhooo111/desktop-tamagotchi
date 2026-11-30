@@ -38,7 +38,7 @@ async function active(over: Record<string, unknown> = {}) {
 }
 const care = (u: string, id: string, kind: string) => call(u, 'public.sitting_care($1, $2)', [id, kind]);
 /** 연타 차단을 지나가도록 지금까지의 돌봄 기록을 과거로 민다 */
-const rewindCares = (id: string) => admin(db, "update public.pet_sitting_cares set created_at = created_at - interval '5 minutes' where sitting_id = $1", [id]);
+const rewindCares = (id: string) => admin(db, "update public.pet_sitting_cares set created_at = created_at - interval '40 seconds' where sitting_id = $1", [id]);
 
 describe('요청과 수락', () => {
   it('주인이 부탁하고 돌보미가 수락하면 시작한다. 돌보미에게는 레벨·상태만, 주인에게는 종과 돌보미 이름도 보인다', async () => {
@@ -190,6 +190,9 @@ describe('돌보기(앱 규칙과 같다)', () => {
   });
 
   it('돌보미 펫 경험치는 돌볼 때마다 +3 이고 하루 40 까지만 주며, 친구 친밀도도 오른다', async () => {
+    // 한국 시간 자정 직후에는 연타 차단을 피해 기록을 과거로 밀면 어제로 넘어가 버린다(하루 경계). 그 몇 분은 건너뛴다.
+    const sinceMidnight = (await db.query<{ m: number }>("select extract(epoch from ((now() at time zone 'Asia/Seoul') - date_trunc('day', now() at time zone 'Asia/Seoul'))) / 60 as m")).rows[0]!.m;
+    if (Number(sinceMidnight) < 15) return;
     const { sitter, id, fid } = await active();
     const grants: number[] = [];
     for (let i = 0; i < 15; i++) {

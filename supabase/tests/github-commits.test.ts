@@ -10,7 +10,7 @@ afterAll(async () => {
   await db.close();
 });
 
-const dayAgo = async (n: number) => (await db.query<{ d: string }>(`select ((now() at time zone 'utc')::date - ${n})::text as d`)).rows[0]!.d;
+const dayAgo = async (n: number) => (await db.query<{ d: string }>(`select ((now() at time zone 'Asia/Seoul')::date - ${n})::text as d`)).rows[0]!.d;
 const grant = async (uid: string, days: unknown) => {
   await db.exec('set role service_role');
   try {

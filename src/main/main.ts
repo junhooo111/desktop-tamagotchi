@@ -2156,7 +2156,7 @@ async function pushCardExtras(): Promise<void> {
     rules: codex.rulesLearned,
     tips: codex.tipsSeen,
     badges: codex.achievements.filter((a) => a.unlocked).length,
-    day: new Date().toISOString().slice(0, 10),
+    day: localDay(Date.now()), // 한국 시간 날짜(서버가 카드 값의 날짜를 한국 날짜로 비교한다)
   };
   if (settings.displayStage !== 'auto') extras['stage'] = settings.displayStage;
   if (settings.cardSpecies !== 'current') extras['species'] = settings.cardSpecies;

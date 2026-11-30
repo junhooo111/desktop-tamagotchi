@@ -7,7 +7,7 @@
 |---|---|
 | `id` | 영문 소문자·숫자·하이픈(예: `snow-week`) |
 | `title_ko` / `title_en` | 앱에 나올 제목(40자·60자 이내) |
-| `starts_at` / `ends_at` | 기간(UTC) |
+| `starts_at` / `ends_at` | 기간(UTC로 적는다. 한국 시간 자정은 UTC 로 전날 15:00 이다. 예: 12-01 00:00 KST = `11-30T15:00:00Z`) |
 | `mission_bonus` | 이벤트 중 일일 미션을 모두 채우면 뽑기권 +N장(0~5) |
 | `companion_mult` | 이벤트 중 동행 보너스(펫 경험치) N배(1~4) |
 | `yearly` | `true` 면 `starts_at`·`ends_at` 기간이 **매년 같은 달·날에 다시 열린다**(첫 해 기준, 해가 바뀌는 기간도 된다). 기본 `false` = 한 번만 |
