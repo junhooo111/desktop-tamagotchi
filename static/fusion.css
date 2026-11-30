@@ -386,6 +386,11 @@ footer {
   animation: shake 0.5s;
 }
 
+.core .consolation {
+  font-weight: 700;
+  color: #5a4a3a;
+}
+
 .core .smoke {
   font-size: 34px;
   animation: drift 1.6s ease-out forwards;

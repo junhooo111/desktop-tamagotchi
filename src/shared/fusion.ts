@@ -80,7 +80,7 @@ export interface FusionData {
   cosmetics: Array<{ kind: string; itemId: string; rarity: string; name: string; worn: boolean }>;
 }
 
-/** 조합 결과(서버가 판정한 값). 성공했을 때만 새로 얻은 것이 있다. */
+/** 조합 결과(서버가 판정한 값). pet_id·species_id(꾸미기는 kind·item_id)·rarity 는 "이번에 얻은 것"이다: 성공하면 다음 등급, 실패해도 같은 등급의 무작위 한 개가 나온다. */
 export interface FuseOutcome {
   success: boolean;
   tier: string;

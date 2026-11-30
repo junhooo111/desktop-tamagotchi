@@ -103,22 +103,27 @@ describe('동물 조합: 확률과 확정', () => {
     expect(await pityOf(u, 'pet', 'rare')).toBe(0);
   });
 
-  it('실패하면 재료만 사라지고 새 동물은 없으며 실패 횟수가 1 늘고, 4번 연속 실패 뒤에는 반드시 성공한다', async () => {
+  it('실패하면 재료 3마리는 사라지지만 같은 등급의 무작위 동물 한 마리가 나오고, 실패 횟수가 1 늘며, 4번 연속 실패 뒤에는 반드시 성공한다', async () => {
     const u = await signUp(db, 'fz-e');
     await equipSpare(u);
+    const count = async (): Promise<number> => Number((await db.query<{ n: number }>('select count(*)::int as n from public.pets where owner_id = $1', [u])).rows[0]!.n);
     // 전설 → 히든은 10% 라서 금방 실패를 만난다(최대 60번)
     let failed: J = null;
     for (let i = 0; i < 60 && !failed; i++) {
       const mats = await givePets(u, 'legend', 3);
+      const before = await count();
       const r = await call(u, 'public.pet_fuse($1::uuid[])', [mats]);
       for (const id of mats) expect(await exists(id)).toBe(false);
+      expect(await count()).toBe(before - 3 + 1); // 재료 3마리가 사라지고 한 마리가 생긴다
       if (r.success) {
         await setPity(u, 'pet', 'legend', 0); // 우연히 성공했으면 처음부터 다시
         await admin(db, 'delete from public.pets where id = $1', [r.pet_id]);
       } else failed = r;
     }
-    expect(failed).toMatchObject({ success: false, tier: 'legend', next: 'hidden', fails: 1 });
-    expect(failed.pet_id).toBeNull();
+    expect(failed).toMatchObject({ success: false, tier: 'legend', next: 'hidden', fails: 1, rarity: 'legend' });
+    expect(await exists(failed.pet_id)).toBe(true);
+    expect(await rarityOfPet(failed.pet_id)).toBe('legend'); // 같은 등급
+    expect(await xpOf(failed.pet_id)).toBe(20);
     expect(await pityOf(u, 'pet', 'legend')).toBe(1);
     await setPity(u, 'pet', 'legend', 4);
     const sure = await call(u, 'public.pet_fuse($1::uuid[])', [await givePets(u, 'legend', 3)]);
@@ -133,10 +138,8 @@ describe('동물 조합: 확률과 확정', () => {
     for (let i = 0; i < N; i++) {
       await admin(db, 'delete from public.fusion_pity where user_id = $1', [u]); // 확정이 섞이지 않게 매번 처음부터
       const r = await call(u, 'public.pet_fuse($1::uuid[])', [await givePets(u, 'common', 3)]);
-      if (r.success) {
-        wins++;
-        await admin(db, 'delete from public.pets where id = $1', [r.pet_id]);
-      }
+      if (r.success) wins++;
+      await admin(db, 'delete from public.pets where id = $1', [r.pet_id]); // 성공이든 실패든 나온 한 마리는 치워서 다음 시도를 깨끗하게 한다
     }
     expect(wins / N).toBeGreaterThan(0.66);
     expect(wins / N).toBeLessThan(0.93);
@@ -213,21 +216,24 @@ describe('꾸미기 조합', () => {
     expect(await pityOf(u, 'cosmetic', 'common')).toBe(0);
   });
 
-  it('실패하면 재료만 사라지고 실패 횟수가 는다(일반 → 고급 20% 실패라 몇 번 안에 만난다)', async () => {
+  it('실패하면 재료 3개는 사라지지만 같은 등급의 꾸미기 하나가 나온다(실패 횟수는 는다)', async () => {
     const u = await signUp(db, 'fc-e');
     const commons = await tradable('common');
     let failed: J = null;
     for (let i = 0; i < 40 && !failed; i++) {
       await admin(db, 'delete from public.fusion_pity where user_id = $1', [u]);
+      await admin(db, 'delete from public.cosmetics where user_id = $1', [u]);
       const mats = commons.slice(0, 3);
       await giveCosmetics(u, mats);
       const r = await call(u, 'public.cosmetic_fuse($1::jsonb)', [JSON.stringify(mats.map((x) => ({ kind: x.kind, item_id: x.item_id })))]);
-      for (const m of mats) expect(await owns(u, m.kind, m.item_id)).toBe(false);
-      if (r.success) await admin(db, 'delete from public.cosmetics where user_id = $1 and kind = $2 and item_id = $3', [u, r.kind, r.item_id]);
-      else failed = r;
+      const owned = (await db.query<{ kind: string; item_id: string }>('select kind, item_id from public.cosmetics where user_id = $1', [u])).rows;
+      expect(owned).toHaveLength(1); // 재료 3개가 사라지고 하나가 생긴다
+      expect(owned[0]).toEqual({ kind: r.kind, item_id: r.item_id });
+      if (!r.success) failed = r;
     }
-    expect(failed).toMatchObject({ success: false, tier: 'common', fails: 1 });
-    expect(failed.item_id).toBeNull();
+    expect(failed).toMatchObject({ success: false, tier: 'common', fails: 1, rarity: 'common' });
+    const rarity = (await db.query<{ rarity: string }>('select rarity from public.cosmetic_items where kind = $1 and item_id = $2', [failed.kind, failed.item_id])).rows[0]!.rarity;
+    expect(rarity).toBe('common'); // 같은 등급
     expect(await pityOf(u, 'cosmetic', 'common')).toBe(1);
   });
 });

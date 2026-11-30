@@ -271,8 +271,8 @@ function renderControls(): void {
   $('tab-cosmetic').setAttribute('aria-selected', String(mode === 'cosmetic'));
   $('intro').textContent =
     mode === 'pet'
-      ? t('같은 등급 펫 3마리를 합쳐 다음 등급 펫을 노려요. 성공해도 실패해도 재료 3마리는 사라지고, 같은 등급에서 4번 연속 실패하면 다음은 반드시 성공해요.', 'Fuse 3 pets of the same grade for a chance at the next grade. The 3 pets are gone either way, and after 4 failures in a row on a grade the next try always succeeds.')
-      : t('뽑기로 얻은 같은 등급 꾸미기 3개를 합쳐 다음 등급 꾸미기를 노려요. 입고 있는 꾸미기와 업적으로 받은 꾸미기는 쓸 수 없어요.', 'Fuse 3 cosmetics of the same grade (from gacha) for a chance at the next grade. Cosmetics you are wearing and ones from achievements cannot be used.');
+      ? t('같은 등급 펫 3마리를 합쳐 다음 등급 펫을 노려요. 재료 3마리는 사라지고, 실패하면 같은 등급의 무작위 펫 1마리가 대신 나와요(결국 2마리를 잃는 셈). 같은 등급에서 4번 연속 실패하면 다음은 반드시 성공해요.', 'Fuse 3 pets of the same grade for a chance at the next grade. The 3 pets are gone, but if it fails a random pet of the same grade comes out instead (you effectively lose 2). After 4 failures in a row on a grade the next try always succeeds.')
+      : t('뽑기로 얻은 같은 등급 꾸미기 3개를 합쳐 다음 등급 꾸미기를 노려요. 실패하면 같은 등급의 꾸미기 1개가 대신 나와요. 입고 있는 꾸미기와 업적으로 받은 꾸미기는 쓸 수 없어요.', 'Fuse 3 cosmetics of the same grade (from gacha) for a chance at the next grade; if it fails you get another cosmetic of the same grade. Cosmetics you are wearing and ones from achievements cannot be used.');
   if (notice && !busy && !showingResult) $('status').textContent = notice;
   else if (!fusion.ok && !busy && !showingResult) $('status').textContent = fusion.message || t('로그인하면 쓸 수 있어요', 'Log in to use this');
   else if (!busy && !showingResult) $('status').textContent = chosen.length === 0 ? '' : t(`${chosen.length}/${FUSION_COUNT}개 올렸어요`, `${chosen.length}/${FUSION_COUNT} placed`);
@@ -373,12 +373,28 @@ async function playReveal(o: FuseOutcome): Promise<void> {
     smoke.textContent = '💨';
     const g = document.createElement('div');
     g.className = 'line';
-    g.textContent = t('조합 실패… 재료가 사라졌어요', 'Fusion failed… the materials are gone');
+    g.textContent = t('조합 실패… 재료 3개는 사라졌어요', 'Fusion failed… the 3 materials are gone');
+    box.append(smoke, g);
+    // 실패해도 같은 등급의 한 개가 나온다(결국 재료 두 개를 잃는 셈)
+    const gotName = (mode === 'pet' ? o.speciesName : o.itemName) ?? '';
+    if (gotName) {
+      const cv = makeCanvas(64);
+      if (mode === 'pet' && o.species_id) drawPet(cv, o.species_id as SpeciesId, 'baby');
+      else if (o.kind && o.item_id) {
+        const base = view?.pets.find((p) => p.active) ?? view?.pets[0];
+        drawCosmetic(cv, { speciesId: (base?.id ?? 'cat') as SpeciesId, stage: drawStageOf(base?.stage ?? 'baby') }, o.kind, o.item_id);
+      }
+      const got = document.createElement('div');
+      got.className = 'line consolation';
+      got.setAttribute('data-no-translate', '');
+      got.textContent = t(`대신 같은 등급의 ${gotName}(이)가 나왔어요`, `A ${gotName} of the same grade came out instead`);
+      box.append(cv, got);
+    }
     const left = triesUntilSure(o.fails);
     const h = document.createElement('div');
     h.className = 'line hint';
     h.textContent = left === 1 ? t(`연속 ${o.fails}번 실패 · 다음엔 반드시 성공해요!`, `${o.fails} in a row · the next one is guaranteed!`) : t(`연속 ${o.fails}번 실패 · ${left}번째 안에 확정`, `${o.fails} in a row · guaranteed within ${left}`);
-    box.append(smoke, g, h);
+    box.append(h);
   }
   core.append(box);
   await sleep(500);
@@ -455,7 +471,7 @@ function bind(): void {
     const next = tier ? nextRarity(tier) : null;
     if (!tier || !next) return;
     const names = pickedItems().map((i) => i.name).join(', ');
-    $('confirm-text').textContent = t(`${names}\n이 3개는 성공해도 실패해도 사라져요. 성공 확률은 ${pct(FUSION_CHANCE[tier] ?? 0)}예요. 합칠까요?`, `${names}\nThese 3 are gone whether it succeeds or not. The chance is ${pct(FUSION_CHANCE[tier] ?? 0)}. Fuse them?`);
+    $('confirm-text').textContent = t(`${names}\n이 3개는 사라져요. 성공 확률은 ${pct(FUSION_CHANCE[tier] ?? 0)}이고, 실패하면 같은 등급의 무작위 1개가 대신 나와요. 합칠까요?`, `${names}\nThese 3 are gone. The chance is ${pct(FUSION_CHANCE[tier] ?? 0)}, and if it fails a random one of the same grade comes out instead. Fuse them?`);
     $('confirm').hidden = false;
     $<HTMLButtonElement>('confirm-yes').focus();
   });

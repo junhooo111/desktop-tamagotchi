@@ -50,7 +50,14 @@
         pets.push(np);
         res = { ...res, pet_id: np.petId, species_id: sid, speciesName: SP[sid][0], rarity: np.rarity };
       }
-      return { ok: true, message: ok ? `조합 성공! ${res.speciesName}(이)가 나왔어요` : '조합 실패… 재료가 사라졌어요', result: res, view: view() };
+      if (!ok) {
+        const pool = Object.keys(SP).filter((k) => SP[k][1] === tier);
+        const sid = pool[Math.floor(Math.random() * pool.length)];
+        const np = pet(sid, 1);
+        pets.push(np);
+        res = { ...res, pet_id: np.petId, species_id: sid, speciesName: SP[sid][0], rarity: tier };
+      }
+      return { ok: true, message: ok ? `조합 성공! ${res.speciesName}(이)가 나왔어요` : `조합 실패… 대신 같은 등급의 ${res.speciesName}(이)가 나왔어요`, result: res, view: view() };
     },
     fuseCosmetics: async (items) => {
       await wait(500);

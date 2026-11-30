@@ -275,7 +275,7 @@ Right-click → `My pet` tab → **`Fusion…`**. On the `🐾 Fuse pets` tab pi
 | Special | Legendary | 20% |
 | Legendary | Hidden | 10% |
 
-- **The 3 materials are gone whether it succeeds or not.** You are asked to confirm first.
+- **The 3 materials are gone, but if it fails a random animal (cosmetic) of the same grade comes out instead.** So a failure costs you 2 in the end. You are asked to confirm first.
 - **Guaranteed**: after **4 failures in a row on a grade, the next (5th) try always succeeds**. The screen shows how many you have failed.
 - The result is **random** within the next grade. An animal starts as a newborn; a cosmetic is one you **do not own yet** (if you already own the whole grade, it is refused before using materials).
 - The animal you are raising, locked animals and animals listed in the auction house cannot be materials. Cosmetics must come from gacha, must not be worn, and achievement ones are excluded. Cosmetics have no Hidden grade, so they go up to Legendary.

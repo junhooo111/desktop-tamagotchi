@@ -147,7 +147,7 @@ describe('조합 창', () => {
     for (const k of ['o1', 'o2', 'o3']) card(k).click();
     el('go').click();
     expect(el('confirm').hidden).toBe(false);
-    expect(el('confirm-text').textContent).toContain('성공해도 실패해도');
+    expect(el('confirm-text').textContent).toContain('실패하면 같은 등급');
     el('confirm-no').click();
     expect(el('confirm').hidden).toBe(true);
     expect(api.fusePets).not.toHaveBeenCalled();
@@ -165,13 +165,20 @@ describe('조합 창', () => {
 
   it('실패하면 재료가 사라졌다고 알리고 연속 실패와 확정까지 남은 횟수를 보여 준다', async () => {
     const { api } = await open(owls());
-    api.fusePets.mockResolvedValue({ ok: true, message: '조합 실패…', result: { success: false, tier: 'rare', next: 'special', chance: 0.4, fails: 3 } as FuseOutcome, view: view([pet('me', { active: true })]) });
+    api.fusePets.mockResolvedValue({
+      ok: true,
+      message: '조합 실패…',
+      result: { success: false, tier: 'rare', next: 'special', chance: 0.4, fails: 3, pet_id: 'r1', species_id: 'owl', speciesName: '부엉이', rarity: 'rare' } as FuseOutcome,
+      view: view([pet('me', { active: true })]),
+    });
     for (const k of ['o1', 'o2', 'o3']) card(k).click();
     el('go').click();
     el('confirm-yes').click();
     await until(() => el('core').classList.contains('lose'));
     expect(el('core').classList.contains('lose')).toBe(true);
-    expect(el('core').textContent).toContain('재료가 사라졌어요');
+    expect(el('core').textContent).toContain('재료 3개는 사라졌어요');
+    expect(el('core').textContent).toContain('대신 같은 등급의 부엉이'); // 실패해도 같은 등급의 한 마리가 나온다
+    expect(el('core').querySelector('canvas')).not.toBeNull();
     expect(el('core').textContent).toContain('연속 3번 실패');
   });
 

@@ -2177,11 +2177,12 @@ async function doFusePets(ids: unknown) {
   if (!r.ok) return fail(r.message);
   await syncAfterPetChange();
   const res = r.result;
-  const made = res.success && typeof res.species_id === 'string' && isSpeciesId(res.species_id) ? getSpecies(res.species_id) : null;
+  // 성공하면 다음 등급 한 마리, 실패해도 같은 등급의 무작위 한 마리가 나온다(species_id 는 이번에 얻은 동물)
+  const made = typeof res.species_id === 'string' && isSpeciesId(res.species_id) ? getSpecies(res.species_id) : null;
   const left = Math.max(1, 4 - res.fails + 1);
-  const message = made
+  const message = res.success && made
     ? L(`조합 성공! ${made.name}(이)가 나왔어요`, `Fusion succeeded! ${nameEn(made.name)} appeared`)
-    : L(`조합 실패… 재료가 사라졌어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the materials are gone (${res.fails} in a row, guaranteed within ${left} more)`);
+    : L(`조합 실패… 재료 3마리는 사라졌지만 같은 등급의 ${made?.name ?? '동물'}(이)가 나왔어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the 3 are gone, but a ${nameEn(made?.name ?? 'pet')} of the same grade came out (${res.fails} in a row, guaranteed within ${left} more)`);
   say(message);
   return { ok: true as const, message, result: { ...res, speciesName: made?.name ?? null }, view: collectionData() };
 }
@@ -2200,11 +2201,11 @@ async function doFuseCosmetics(items: unknown) {
   refreshWardrobe();
   refreshCollection();
   const res = r.result;
-  const name = res.success && res.kind && res.item_id ? cosmeticName(res.kind as CosmeticKind, res.item_id) : null;
+  const name = res.kind && res.item_id ? cosmeticName(res.kind as CosmeticKind, res.item_id) : null;
   const left = Math.max(1, 4 - res.fails + 1);
-  const message = name
+  const message = res.success && name
     ? L(`조합 성공! ${name}을(를) 얻었어요`, `Fusion succeeded! You got ${name}`)
-    : L(`조합 실패… 재료가 사라졌어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the materials are gone (${res.fails} in a row, guaranteed within ${left} more)`);
+    : L(`조합 실패… 재료 3개는 사라졌지만 같은 등급의 ${name ?? '꾸미기'}을(를) 얻었어요 (연속 ${res.fails}번째 실패, ${left}번째 안에는 확정)`, `Fusion failed… the 3 are gone, but you got a ${name ?? 'cosmetic'} of the same grade (${res.fails} in a row, guaranteed within ${left} more)`);
   say(message);
   return { ok: true as const, message, result: { ...res, itemName: name }, view: await fusionData() };
 }
