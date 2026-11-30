@@ -85,7 +85,7 @@ export const UI_EN: Record<string, string> = {
   '꾸미기 조합': 'Cosmetic fusion',
   '뽑기로 얻은 꾸미기 3개(같은 등급)를 합치면 다음 등급 꾸미기를 얻을 확률이 있어요. 실패해도 재료는 사라지고, 같은 등급에서 4번 연속 실패하면 다음은 반드시 성공해요. 입고 있는 꾸미기와 업적으로 받은 꾸미기는 쓸 수 없어요.': 'Fuse 3 cosmetics of the same grade from gacha for a chance at a cosmetic of the next grade. The 3 are gone even if it fails, and after 4 failures in a row on a grade the next one always succeeds. Cosmetics you are wearing and ones from achievements cannot be used.',
   '🔨 꾸미기 조합하기': '🔨 Fuse cosmetics',
-  '☑ 골라서 조합·먹이기': '☑ Pick to fuse or feed',
+  '🔨 펫 조합·먹이기': '🔨 Fuse or feed pets',
   '✕ 고르기 끝내기': '✕ Done picking',
   '조합과 먹이기': 'Fusion and feeding',
   '🔨 조합하기': '🔨 Fuse',

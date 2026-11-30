@@ -195,3 +195,41 @@ footer {
 .tiles button.r-special { box-shadow: inset 0 -4px 0 #b36bff; }
 .tiles button.r-legend { box-shadow: inset 0 -4px 0 #ff9b2e; }
 .tiles button.r-hidden { box-shadow: inset 0 -4px 0 #ff5fd2; }
+
+/* 꾸미기 조합 */
+.cos-fuse {
+  margin: 12px 0;
+}
+
+.cos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cos-list label {
+  padding: 3px 8px;
+  background: #fff;
+  border: 2px solid #3b2f2f;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.cos-list label.worn {
+  opacity: 0.5;
+}
+
+.cos-fuse button {
+  padding: 4px 10px;
+  background: #fffdf5;
+  color: #3b2f2f;
+  border: 2px solid #3b2f2f;
+  border-radius: 8px;
+  font: 700 12px 'Malgun Gothic', sans-serif;
+  cursor: pointer;
+}
+
+.cos-fuse button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

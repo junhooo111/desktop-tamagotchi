@@ -26,19 +26,12 @@ function centeredProp(prop: Prop): string[] {
 }
 import { RARITY_NAME, RARITY_NAME_EN, isRarity, type Rarity } from '../shared/rarity.js';
 import type { CollectionEntry, CollectionView, PetEntry } from '../shared/collection.js';
-import { COSMETIC_FUSION_TIERS, FEED_MAX, FUSION_CHANCE, canFeed, checkPetFusion, feedPreview, nextRarity, triesUntilSure } from '../shared/fusion.js';
+import { FEED_MAX, canFeed, checkPetFusion, feedPreview, triesUntilSure } from '../shared/fusion.js';
 import { levelOf } from '../shared/pet.js';
+import type { FusionData } from './cosmetic-fusion.js';
 import { DEFAULT_PET_LIST, defaultDescFor, listPets, type LockFilter, type PetListOptions, type PetSortKey } from '../shared/pet-list.js';
 import { levelTier } from '../shared/pet.js';
 import { ACCESSORIES, VARIANTS, spriteSet, type Accessory, type SpeciesId, type Variant } from '../shared/species.js';
-
-/** 조합 창에 필요한 값(메인이 서버에서 읽어 온다) */
-interface FusionData {
-  ok: boolean;
-  message: string;
-  state: Array<{ kind: 'pet' | 'cosmetic'; tier: string; chance: number; fails: number }>;
-  cosmetics: Array<{ kind: string; itemId: string; rarity: string; name: string; worn: boolean }>;
-}
 
 type SpeciesPullResult = { ok: true; message: string; view: CollectionView; id: SpeciesId; rarity?: Rarity; isNew: boolean; hidden: boolean; count: number };
 type PullResult =
@@ -56,7 +49,6 @@ interface CollectionApi {
   rename?(id: string, name: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   fusionGet?(): Promise<FusionData>;
   fusePets?(ids: string[]): Promise<{ ok: boolean; message: string; view: CollectionView }>;
-  fuseCosmetics?(items: Array<{ kind: string; itemId: string }>): Promise<{ ok: boolean; message: string; view: FusionData }>;
   feed?(target: string, foods: string[]): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   onRefresh(callback: () => void): void;
   close(): void;
@@ -474,7 +466,7 @@ function setSelecting(on: boolean): void {
   if (!on) selected.clear();
   const toggle = $<HTMLButtonElement>('select-toggle');
   toggle.setAttribute('aria-pressed', String(on));
-  toggle.textContent = on ? '✕ 고르기 끝내기' : '☑ 골라서 조합·먹이기';
+  toggle.textContent = on ? '✕ 고르기 끝내기' : '🔨 펫 조합·먹이기';
   render();
   renderSelectBar();
   if (on) void refreshFusion();
@@ -545,99 +537,6 @@ function bindSelectControls(): void {
   $('do-fuse').addEventListener('click', () => void doFuse());
   $('do-feed').addEventListener('click', () => void doFeed());
   $('feed-target').addEventListener('change', () => renderSelectBar());
-}
-
-// ---- 꾸미기 조합(뽑기 창) ----
-
-const cosPicked = new Set<string>();
-const cosKey = (c: { kind: string; itemId: string }): string => `${c.kind}:${c.itemId}`;
-
-function renderCosFuse(): void {
-  if (!has('cos-list')) return;
-  const list = $('cos-list');
-  list.textContent = '';
-  const en = isEn();
-  const usable = (fusion?.cosmetics ?? []).filter((c) => (COSMETIC_FUSION_TIERS as readonly string[]).includes(c.rarity));
-  for (const c of usable) {
-    const label = document.createElement('label');
-    label.className = c.worn ? 'worn' : '';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.checked = cosPicked.has(cosKey(c));
-    input.disabled = c.worn;
-    input.addEventListener('change', () => {
-      if (input.checked) cosPicked.add(cosKey(c));
-      else cosPicked.delete(cosKey(c));
-      renderCosFuse();
-    });
-    const nameEl = document.createElement('span');
-    nameEl.setAttribute('data-no-translate', '');
-    nameEl.textContent = ` ${c.name} `;
-    label.append(input, nameEl);
-    if (isRarity(c.rarity)) label.append(gradeTag(c.rarity));
-    list.append(label);
-  }
-  const picks = usable.filter((c) => cosPicked.has(cosKey(c)));
-  for (const key of [...cosPicked]) if (!usable.some((c) => cosKey(c) === key)) cosPicked.delete(key);
-  const tiers = new Set(picks.map((c) => c.rarity));
-  const same = picks.length === 3 && tiers.size === 1;
-  const tier = (picks[0]?.rarity ?? '') as Rarity;
-  const next = isRarity(tier) ? nextRarity(tier) : null;
-  const chance = isRarity(tier) ? FUSION_CHANCE[tier] : undefined;
-  const fails = fusion?.state.find((s) => s.kind === 'cosmetic' && s.tier === tier)?.fails ?? 0;
-  const lines: string[] = [];
-  if (!fusion?.ok) lines.push(fusion?.message || (en ? 'Log in to use this' : '로그인하면 쓸 수 있어요'));
-  else if (usable.length === 0) lines.push(en ? 'You have no cosmetics to fuse yet (only ones from gacha, up to Special).' : '조합할 수 있는 꾸미기가 아직 없어요 (뽑기로 얻은 특별 등급 이하)');
-  else if (same && next && chance !== undefined) {
-    const sure = triesUntilSure(fails);
-    lines.push(
-      en
-        ? `3 ${gradeLabel(tier)} → 1 ${gradeLabel(next)} · ${Math.round(chance * 100)}% (${fails} fail(s) in a row${sure === 1 ? ' · guaranteed this time!' : ` · guaranteed within ${sure} tries`})`
-        : `${gradeLabel(tier)} 3개 → ${gradeLabel(next)} 1개 · 성공 ${Math.round(chance * 100)}% (연속 실패 ${fails}번${sure === 1 ? ' · 이번엔 확정!' : ` · ${sure}번째 안에 확정`})`,
-    );
-  } else lines.push(en ? `Pick 3 of the same grade (${picks.length}/3)` : `같은 등급 3개를 골라 주세요 (${picks.length}/3)`);
-  setText('cos-info', lines.join(' '));
-  $<HTMLButtonElement>('cos-fuse').disabled = busy || !fusion?.ok || !same || !next;
-}
-
-async function doFuseCosmetics(): Promise<void> {
-  if (!window.collectionApi.fuseCosmetics || busy) return;
-  const usable = fusion?.cosmetics ?? [];
-  const picks = usable.filter((c) => cosPicked.has(cosKey(c)));
-  if (picks.length !== 3) return;
-  const en = isEn();
-  const tier = picks[0]!.rarity as Rarity;
-  const next = isRarity(tier) ? nextRarity(tier) : null;
-  if (!next || !picks.every((c) => c.rarity === tier)) return;
-  const chance = FUSION_CHANCE[tier] ?? 0;
-  const names = picks.map((c) => c.name).join(', ');
-  const ask = en
-    ? `Fuse these 3 cosmetics?
-${names}
-
-Success chance ${Math.round(chance * 100)}% for a ${gradeLabel(next)} cosmetic. The 3 are gone either way.`
-    : `이 꾸미기 3개를 조합할까요?
-${names}
-
-${gradeLabel(next)} 꾸미기가 나올 확률은 ${Math.round(chance * 100)}% 예요. 성공해도 실패해도 이 3개는 사라져요.`;
-  if (!window.confirm(ask)) return;
-  busy = true;
-  renderCosFuse();
-  const r = await window.collectionApi.fuseCosmetics(picks.map((c) => ({ kind: c.kind, itemId: c.itemId })));
-  busy = false;
-  cosPicked.clear();
-  fusion = r.view;
-  renderCosFuse();
-  const box = $('result');
-  box.hidden = false;
-  box.classList.remove('shaking', 'win-hidden');
-  $('result-text').textContent = r.message;
-}
-
-async function refreshCosFusion(): Promise<void> {
-  if (!has('cos-list') || !window.collectionApi.fusionGet) return;
-  fusion = await window.collectionApi.fusionGet();
-  renderCosFuse();
 }
 
 function bindListControls(): void {
@@ -865,17 +764,10 @@ if (has('pull-species')) {
 }
 bindListControls();
 bindSelectControls();
-if (has('cos-fuse')) {
-  $('cos-fuse').addEventListener('click', () => void doFuseCosmetics());
-  void refreshCosFusion();
-}
 for (const id of ['close', 'close-pets']) if (has(id)) $(id).addEventListener('click', () => window.collectionApi.close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.collectionApi.close();
 });
-window.collectionApi.onRefresh(() => {
-  void refresh();
-  if (has('cos-list')) void refreshCosFusion();
-});
+window.collectionApi.onRefresh(() => void refresh());
 void startUiLocalization(window.collectionApi.lang?.bind(window.collectionApi));
 void refresh();

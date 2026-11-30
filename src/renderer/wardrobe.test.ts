@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyGrowth, type Growth } from '../shared/growth.js';
 import { SPECIES } from '../shared/species.js';
 import { buildWardrobe, type WardrobePatch } from '../shared/wardrobe.js';
+import type { FusionData } from './cosmetic-fusion.js';
 import type { WardrobeData } from './wardrobe.js';
 
 const html = fs.readFileSync(path.join(process.cwd(), 'static', 'wardrobe.html'), 'utf8');
@@ -33,6 +34,9 @@ async function open(initial: WardrobeData) {
     set: vi.fn(async (patch: WardrobePatch) => (current = { ...current, current: { ...current.current, ...patch } })),
     onRefresh: (cb: () => void) => (refresh = cb),
     close: vi.fn(),
+    // 꾸미기 조합(로그인하지 않은 상태가 기본)
+    fusionGet: vi.fn(async () => ({ ok: false, message: '로그인하면 쓸 수 있어요', state: [], cosmetics: [] }) as FusionData),
+    fuseCosmetics: vi.fn(),
   };
   (window as unknown as { wardrobeApi: typeof api }).wardrobeApi = api;
   vi.resetModules();
@@ -185,5 +189,76 @@ describe('꾸미기 창', () => {
     el('close').click();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(api.close).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('꾸미기 조합(꾸미기 창)', () => {
+  const state = [{ kind: 'cosmetic' as const, tier: 'common', chance: 0.8, fails: 1 }];
+  const cosmetics = [
+    { kind: 'accessory', itemId: 'ribbon', rarity: 'common', name: '리본', worn: false },
+    { kind: 'accessory', itemId: 'sprout', rarity: 'common', name: '새싹', worn: false },
+    { kind: 'accessory', itemId: 'cap', rarity: 'common', name: '모자', worn: false },
+    { kind: 'accessory', itemId: 'crown', rarity: 'common', name: '왕관', worn: true },
+    { kind: 'accessory', itemId: 'halo', rarity: 'uncommon', name: '천사 링', worn: false },
+  ];
+  const checks = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('#cos-list input')];
+
+  it('로그인하지 않았으면 조합 단추가 막히고 안내가 나온다', async () => {
+    await open(data(emptyGrowth()));
+    expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(true);
+    expect(el('cos-info').textContent).toContain('로그인');
+  });
+
+  it('같은 등급 3개를 고르면 단추가 켜지고 확률·연속 실패가 보이며, 입고 있는 꾸미기는 못 고르고, 누르면 확인 뒤 보낸다', async () => {
+    const { api, refresh } = await open(data(emptyGrowth()));
+    const fuse = vi.fn(async () => ({ ok: true, message: '조합 성공! 안경을 얻었어요', view: { ok: true, message: '', state, cosmetics: [] } as FusionData }));
+    Object.assign(api, { fusionGet: vi.fn(async () => ({ ok: true, message: '', state, cosmetics }) as FusionData), fuseCosmetics: fuse });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    refresh();
+    await flush();
+    expect(checks()).toHaveLength(5);
+    expect(checks().filter((b) => b.disabled)).toHaveLength(1); // 입고 있는 왕관
+    expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(true);
+    for (const b of checks().slice(0, 3)) {
+      b.checked = true;
+      b.dispatchEvent(new Event('change'));
+    }
+    expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(false);
+    expect(el('cos-info').textContent).toContain('일반 3개 → 고급 1개');
+    expect(el('cos-info').textContent).toContain('성공 80%');
+    expect(el('cos-info').textContent).toContain('연속 실패 1번');
+    el('cos-fuse').click();
+    await flush();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(fuse).toHaveBeenCalledWith([
+      { kind: 'accessory', itemId: 'ribbon' },
+      { kind: 'accessory', itemId: 'sprout' },
+      { kind: 'accessory', itemId: 'cap' },
+    ]);
+    expect(el('cos-result').textContent).toContain('조합 성공');
+    expect(checks()).toHaveLength(0); // 조합 뒤 목록이 새로 그려진다
+  });
+
+  it('등급이 섞이면 단추가 막히고, 확인 창에서 취소하면 보내지 않는다', async () => {
+    const { api, refresh } = await open(data(emptyGrowth()));
+    const fuse = vi.fn();
+    Object.assign(api, { fusionGet: vi.fn(async () => ({ ok: true, message: '', state, cosmetics }) as FusionData), fuseCosmetics: fuse });
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    refresh();
+    await flush();
+    const boxes = checks();
+    for (const b of [boxes[0]!, boxes[1]!, boxes[4]!]) {
+      b.checked = true;
+      b.dispatchEvent(new Event('change'));
+    }
+    expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(true); // 일반 2 + 고급 1
+    for (const b of checks()) if (b.checked) { b.checked = false; b.dispatchEvent(new Event('change')); }
+    for (const b of checks().slice(0, 3)) {
+      b.checked = true;
+      b.dispatchEvent(new Event('change'));
+    }
+    el('cos-fuse').click();
+    await flush();
+    expect(fuse).not.toHaveBeenCalled();
   });
 });

@@ -265,7 +265,7 @@ Two ways to put spare animals and cosmetics to use. **You need to be logged in**
 
 ### Fusion: 3 of a grade → 1 of the next grade
 
-In My pets press `☑ Pick to fuse or feed`, tick 3 animals of the same grade, then `🔨 Fuse`. For cosmetics use `Cosmetic fusion` in the Gacha window.
+In My pets press `🔨 Fuse or feed pets`, tick 3 animals of the same grade, then `🔨 Fuse`. For cosmetics use `Cosmetic fusion` at the bottom of the Customize window.
 
 | Materials | Result | Chance |
 |---|---|---|

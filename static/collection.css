@@ -234,8 +234,7 @@ h2 {
 }
 
 .select-actions button,
-.select-actions select,
-.cos-fuse button {
+.select-actions select {
   padding: 4px 10px;
   background: #fffdf5;
   color: #3b2f2f;
@@ -245,8 +244,7 @@ h2 {
   cursor: pointer;
 }
 
-.select-actions button:disabled,
-.cos-fuse button:disabled {
+.select-actions button:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -260,28 +258,6 @@ h2 {
 
 .pet.picked {
   outline: 3px solid #b8860b;
-}
-
-.cos-fuse {
-  margin: 12px 0;
-}
-
-.cos-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.cos-list label {
-  padding: 3px 8px;
-  background: #fff;
-  border: 2px solid #3b2f2f;
-  border-radius: 999px;
-  font-size: 12px;
-}
-
-.cos-list label.worn {
-  opacity: 0.5;
 }
 
 .list-controls {

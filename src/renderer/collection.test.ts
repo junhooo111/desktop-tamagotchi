@@ -46,7 +46,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-let refreshCosFusionForTest: () => void = () => {};
 async function open(initial: CollectionView) {
   let current = initial;
   let refresh: () => void = () => {};
@@ -62,7 +61,6 @@ async function open(initial: CollectionView) {
   vi.resetModules();
   await import('./collection.js');
   await flush();
-  refreshCosFusionForTest = () => refresh();
   return { api, refresh: () => refresh(), set: (v: CollectionView) => (current = v) };
 }
 
@@ -428,42 +426,6 @@ describe('뽑기·컬렉션 창', () => {
       expect(el<HTMLButtonElement>('do-fuse').disabled).toBe(true);
       expect(el<HTMLButtonElement>('do-feed').disabled).toBe(true);
       expect(el('select-info').textContent).toContain('로그인');
-    });
-
-    it('꾸미기 조합(뽑기 창): 같은 등급 3개를 고르면 단추가 켜지고, 입고 있는 꾸미기는 고를 수 없으며, 누르면 보낸다', async () => {
-      const cosmetics = [
-        { kind: 'accessory', itemId: 'ribbon', rarity: 'common', name: '리본', worn: false },
-        { kind: 'accessory', itemId: 'sprout', rarity: 'common', name: '새싹', worn: false },
-        { kind: 'accessory', itemId: 'cap', rarity: 'common', name: '모자', worn: false },
-        { kind: 'accessory', itemId: 'crown', rarity: 'common', name: '왕관', worn: true },
-        { kind: 'accessory', itemId: 'halo', rarity: 'uncommon', name: '천사 링', worn: false },
-      ];
-      const { api } = await open(view(base(0)));
-      const fuseCosmetics = vi.fn(async () => ({ ok: true, message: '조합 성공! 안경을 얻었어요', view: { ok: true, message: '', state, cosmetics: [] } }));
-      Object.assign(api, { fusionGet: vi.fn(async () => ({ ...loggedIn, cosmetics })), fuseCosmetics });
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
-      // 창이 열릴 때 한 번 읽는 것을 다시 부른다(이 시험은 api 를 열고 나서 채웠다)
-      refreshCosFusionForTest();
-      await flush();
-      const boxes = [...document.querySelectorAll<HTMLInputElement>('#cos-list input')];
-      expect(boxes).toHaveLength(5);
-      expect(boxes.filter((b) => b.disabled)).toHaveLength(1); // 입고 있는 왕관
-      expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(true);
-      for (const b of boxes.slice(0, 3)) {
-        b.checked = true;
-        b.dispatchEvent(new Event('change'));
-      }
-      expect(el<HTMLButtonElement>('cos-fuse').disabled).toBe(false);
-      expect(el('cos-info').textContent).toContain('일반 3개 → 고급 1개');
-      expect(el('cos-info').textContent).toContain('성공 80%');
-      el('cos-fuse').click();
-      await flush();
-      expect(fuseCosmetics).toHaveBeenCalledWith([
-        { kind: 'accessory', itemId: 'ribbon' },
-        { kind: 'accessory', itemId: 'sprout' },
-        { kind: 'accessory', itemId: 'cap' },
-      ]);
-      expect(el('result-text').textContent).toContain('조합 성공');
     });
   });
 
