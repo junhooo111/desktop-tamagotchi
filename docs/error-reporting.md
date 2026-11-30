@@ -24,6 +24,7 @@
 | `renderer_gone:<이유>` | 창(렌더러)이 죽었다(`crashed`, `oom` 등) |
 | `child_gone:<종류>:<이유>` | GPU·유틸리티 프로세스가 죽었다 |
 | `rpc_network:<함수>` | 서버 호출이 네트워크 문제로 실패했다 |
+| `rpc_reject:<함수>:<코드>` | 서버가 **앱과 서버의 약속이 어긋났다**고 거절했다. 코드는 `client_outdated`(낡은 앱), `bad_state`·`bad_role`·`bad_kind`(앱이 잘못된 값을 보냄), `pet_away`(맡긴 펫을 앱이 먼저 막지 못함). 맡아주기 규칙이 앱과 서버에서 어긋나는지 보는 용도다. 오류 글은 보내지 않고 이 코드 이름만 센다 |
 | `rpc_server:<함수>` | 서버 호출이 "함수 없음·권한·형식·JWT" 같은 **앱/서버 쪽 문제**로 실패했다(`not_found` 같은 정상 거절은 세지 않는다) |
 
 ## 서버
@@ -42,5 +43,7 @@ select version, kind, sum(count) as n
  group by version, kind
  order by n desc;
 ```
+
+맡아주기·버전 어긋남만 보려면 `where kind like 'rpc_reject:%' or kind like '%sitting%'` 를 더한다. `rpc_reject:*:client_outdated` 가 버전별로 얼마나 나오는지는 낡은 앱이 아직 남아 있다는 신호다(사용자 정보 없이 버전만 센다).
 
 새 버전을 낸 직후에는 같은 종류가 이전 버전보다 늘었는지(`version` 별로 비교)를 본다.

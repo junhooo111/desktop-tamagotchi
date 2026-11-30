@@ -10,6 +10,7 @@ import path from 'node:path';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import type { SyncRpc } from './account-sync.js';
 import type { ServerRpc } from './server-game.js';
+import { rejectKind } from './error-report.js';
 
 export const AUTH_SCHEME = 'desktop-tamagotchi';
 export const AUTH_REDIRECT = `${AUTH_SCHEME}://auth`;
@@ -277,6 +278,8 @@ export class AuthService {
         const r = wrap<T>(await run());
         // 서버가 "정상적으로 거절"하는 오류(not_found 같은 규칙 위반)는 세지 않는다. 함수·권한·형식 문제처럼 앱이나 서버가 잘못된 오류만 센다.
         if (r.error && /does not exist|permission denied|syntax error|invalid input|jwt|schema cache/i.test(r.error.message)) issue(`rpc_server:${fn}`);
+        // 앱과 서버의 약속이 어긋난 거절(낡은 앱, 앱이 잘못 보낸 값)은 함수 이름과 코드만 센다.
+        else if (r.error) { const k = rejectKind(fn, r.error.message); if (k) issue(k); }
         return r;
       } catch (e) {
         issue(`rpc_network:${fn}`);

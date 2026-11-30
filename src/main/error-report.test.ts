@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createErrorReporter, sanitizeKind, sendErrorItems, type ErrorItem } from './error-report.js';
+import { createErrorReporter, rejectKind, sanitizeKind, sendErrorItems, type ErrorItem } from './error-report.js';
 
 describe('sanitizeKind', () => {
   it('글을 넣을 수 없게 형식을 걸러 낸다', () => {
@@ -24,6 +24,21 @@ function setup(opts: { enabled?: boolean; ok?: boolean } = {}) {
   });
   return { r, sent, state };
 }
+
+describe('rejectKind', () => {
+  it('앱과 서버의 약속이 어긋난 거절만 함수 이름과 코드로 센다', () => {
+    expect(rejectKind('sitting_request', 'client_outdated')).toBe('rpc_reject:sitting_request:client_outdated');
+    expect(rejectKind('sitting_state_push', 'bad_state')).toBe('rpc_reject:sitting_state_push:bad_state');
+    expect(rejectKind('create_listing', 'pet_away')).toBe('rpc_reject:create_listing:pet_away');
+    expect(rejectKind('sitting_care', 'P0001: bad_kind')).toBe('rpc_reject:sitting_care:bad_kind');
+  });
+  it('평소의 정상 거절과 빈 글은 세지 않는다', () => {
+    for (const m of ['not_found', 'not_friends', 'care_too_fast', 'already_sitting', '']) expect(rejectKind('sitting_care', m)).toBeNull();
+  });
+  it('가장 긴 이름도 48자 안에 들어와 잘리지 않는다', () => {
+    expect(rejectKind('sitting_reward_claim', 'client_outdated')).toBe('rpc_reject:sitting_reward_claim:client_outdated');
+  });
+});
 
 describe('createErrorReporter', () => {
   it('꺼져 있으면 기록도 전송도 하지 않는다', async () => {

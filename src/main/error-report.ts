@@ -31,6 +31,18 @@ export function sanitizeKind(raw: unknown): string {
   return cleaned.replace(/^_+|_+$/g, '') || 'other';
 }
 
+/**
+ * 서버가 "앱과 서버의 약속이 어긋났다"는 뜻으로 거절한 코드. 평소의 정상 거절(not_found 등)과 달리 앱이 잘못 보냈거나(bad_*, pet_away 는 앱이 먼저 막아야 한다)
+ * 앱이 낡았다는(client_outdated) 신호라서 센다. 맡아주기(sitting_*) 규칙이 앱과 서버에서 어긋나는지 알아보는 데에도 쓴다.
+ */
+const CONTRACT_REJECTS = ['client_outdated', 'bad_state', 'bad_role', 'bad_kind', 'pet_away'] as const;
+
+/** 서버 오류 글에서 약속 어긋남 코드를 찾아 'rpc_reject:<함수>:<코드>' 로 돌려준다. 해당 없으면 null. 오류 글 자체는 보내지 않는다. */
+export function rejectKind(fn: string, message: string): string | null {
+  const code = CONTRACT_REJECTS.find((c) => message.includes(c));
+  return code ? sanitizeKind(`rpc_reject:${fn}:${code}`) : null;
+}
+
 export function createErrorReporter(d: ErrorReporterDeps) {
   const pending = new Map<string, number>();
 

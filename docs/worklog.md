@@ -649,3 +649,5 @@
 - 시험 `supabase/tests/sitting-guards.test.ts`(7건), 앱 쪽 호출·오류 문구 시험 추가. 운영 DB 에 0039 적용.
 
 - 연말 선물 주간도 매년 열리게 했다(0040). 운영 DB 의 `min_client_version` 을 `0.20.12` 로 올렸다(두 PC 모두 v0.20.12 확인 뒤). 되돌리려면 `update public.app_config set value = '0.0.0' where key = 'min_client_version'`. 시험 DB 는 0.0.0 이어야 해서 이 값은 마이그레이션이 아니라 SQL 로 직접 올린다.
+
+- **오류 수집에 "약속 어긋남" 종류 추가**: 서버가 `client_outdated`·`bad_state`·`bad_role`·`bad_kind`·`pet_away` 로 거절하면 `rpc_reject:<함수>:<코드>` 로 센다(`rejectKind`, 시험 포함). 맡아주기 규칙이 앱과 서버에서 어긋나는지, 낡은 앱이 남아 있는지 알 수 있다. 다음 앱 릴리스부터 적용된다(옵트인 켠 사람만 보낸다).
