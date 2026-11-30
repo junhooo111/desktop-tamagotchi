@@ -183,7 +183,7 @@ const cache = new Map<string, SpriteSet>();
 
 /** 종·단계·스타일에 맞는 스프라이트. 알 단계는 종·스타일과 상관없이 같은 알이다. */
 export function spriteSet(id: SpeciesId, stage: SpriteStage, style: PetStyle = DEFAULT_STYLE): SpriteSet {
-  const key = stage === 'egg' ? 'egg' : [id, stage === 'legend' && !hasLegendForm(id) ? 'adult' : stage, style.variant, style.accessory, style.neck ?? 'none', style.effect ?? 'none'].join('/');
+  const key = stage === 'egg' ? 'egg' : [id, stage === 'legend' && !hasLegendForm(id) ? 'adult' : stage, style.variant, style.accessory, style.neck ?? 'none', style.effect ?? 'none', style.effect && style.effect !== 'none' ? (style.effectPhase ?? 0) : 0].join('/');
   const cached = cache.get(key);
   if (cached) return cached;
   let made: SpriteSet;
@@ -196,7 +196,7 @@ export function spriteSet(id: SpeciesId, stage: SpriteStage, style: PetStyle = D
     const look = tintLook(d.spec.look, style.variant);
     const frames = d.kind === 'quad' ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage);
     const chunked = chunkAll(frames);
-    const withEffect = style.effect && style.effect !== 'none' ? (Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect)])) as Frames) : chunked;
+    const withEffect = style.effect && style.effect !== 'none' ? (Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect, style.effectPhase ?? 0)])) as Frames) : chunked;
     made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect) }, frames: withEffect, skin: d.skin };
   }
   cache.set(key, made);

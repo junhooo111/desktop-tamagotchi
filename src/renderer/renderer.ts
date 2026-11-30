@@ -60,8 +60,12 @@ ctx.imageSmoothingEnabled = false;
 let view: PetView | null = null;
 let bubbleTimer: number | undefined;
 
-function sheetOf(v: PetView): SpriteSet {
-  return spriteSet(v.speciesId, v.stage, { variant: v.variant ?? 'default', accessory: v.accessory ?? 'none', neck: v.neck ?? 'none', effect: v.effect ?? 'none' });
+/** 효과(눈송이·반짝이 등)가 한 단계에서 다음 단계로 바뀌는 간격(ms) */
+const EFFECT_STEP_MS = 450;
+const effectPhaseAt = (now: number): 0 | 1 => (Math.floor(now / EFFECT_STEP_MS) % 2 === 0 ? 0 : 1);
+
+function sheetOf(v: PetView, phase: 0 | 1 = 0): SpriteSet {
+  return spriteSet(v.speciesId, v.stage, { variant: v.variant ?? 'default', accessory: v.accessory ?? 'none', neck: v.neck ?? 'none', effect: v.effect ?? 'none', effectPhase: phase });
 }
 
 /** 펫이 서 있는 자리(창의 아래쪽 가운데). 그림이 돌아가도 같은 칸을 쓴다. */
@@ -79,11 +83,11 @@ function figureTop(v: PetView): number {
 
 // 같은 자세는 매번 다시 뒤집고 돌리지 않도록 저장해 둔다.
 const rowCache = new Map<string, string[]>();
-function rowsFor(v: PetView, frame: FrameName, eyesClosed: boolean, flip: boolean, quarter: number): string[] {
-  const key = `${v.stage === 'egg' ? 'egg' : `${v.speciesId}|${v.variant ?? 'default'}|${v.accessory ?? 'none'}|${v.neck ?? 'none'}|${v.effect ?? 'none'}`}|${v.stage}|${frame}|${eyesClosed}|${flip}|${quarter}`;
+function rowsFor(v: PetView, frame: FrameName, eyesClosed: boolean, flip: boolean, quarter: number, phase: 0 | 1 = 0): string[] {
+  const key = `${v.stage === 'egg' ? 'egg' : `${v.speciesId}|${v.variant ?? 'default'}|${v.accessory ?? 'none'}|${v.neck ?? 'none'}|${v.effect ?? 'none'}`}|${v.stage}|${frame}|${eyesClosed}|${flip}|${quarter}|${phase}`;
   const cached = rowCache.get(key);
   if (cached) return cached;
-  const sheet = sheetOf(v);
+  const sheet = sheetOf(v, phase);
   let rows = sheet.frames[frame];
   // 눈 깜빡임: 눈동자와 눈 하이라이트를 몸 색으로 덮는다.
   if (eyesClosed && sheet.skin) rows = rows.map((r) => r.replaceAll('e', sheet.skin).replaceAll('w', sheet.skin));
@@ -209,8 +213,9 @@ function draw(now: number): void {
   const scale = drawScale(view.stage, view.scale);
   const rect = petRect(view);
   const pose = resolvePose(view, now);
-  const rows = rowsFor(view, pose.frame, pose.eyesClosed, pose.orientation.flip, pose.orientation.quarter);
-  const sheet = sheetOf(view);
+  const phase = effectPhaseAt(now);
+  const rows = rowsFor(view, pose.frame, pose.eyesClosed, pose.orientation.flip, pose.orientation.quarter, phase);
+  const sheet = sheetOf(view, phase);
 
   // 알은 걷는 대신 통통 튄다.
   const eggHop = view.stage === 'egg' && view.mode === 'walk' ? -Math.abs(Math.round(Math.sin(now / 120) * 2)) : 0;
@@ -258,7 +263,7 @@ let companionKey = '';
 function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: { x: number; size: number }, scale: number, now: number): void {
   const c = v.companion;
   if (!c || v.surface !== 'floor' || v.mode === 'hang') return;
-  const sheet = spriteSet(c.speciesId, c.stage, { variant: c.variant ?? 'default', accessory: c.accessory ?? 'none', neck: c.neck ?? 'none', effect: c.effect ?? 'none' });
+  const sheet = spriteSet(c.speciesId, c.stage, { variant: c.variant ?? 'default', accessory: c.accessory ?? 'none', neck: c.neck ?? 'none', effect: c.effect ?? 'none', effectPhase: effectPhaseAt(now) });
   const rows = sheet.frames[pose.frame] ?? sheet.frames.idleA;
   const size = rect.size / 2;
   // 내 펫이 바라보는 쪽의 반대편(뒤)에 선다. 처음 나타날 때는 바로 그 자리에서 시작한다.

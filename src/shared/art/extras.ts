@@ -85,8 +85,11 @@ type Put = (x: number, y: number, rows: readonly string[]) => void;
 /**
  * 완성된 프레임(32줄, 2x2 로 뭉친 그림)에 효과를 얹는다. 이미 그려진 칸은 그대로 두고 빈 칸만 채운다.
  * 반짝이·하트·음표·눈송이는 캔버스 가장자리 쪽 정해진 자리에, 불꽃 오라는 그림 모양을 따라 둘레에 그린다.
+ * phase(0/1)는 두 단계 움직임이다. 화면이 시간에 따라 0·1 을 번갈아 그리면 반짝이는 깜빡이고,
+ * 하트·음표는 한 칸 떠오르고, 눈송이는 한 칸 내려오고, 불꽃은 타오르는 칸이 서로 바뀐다.
+ * phase 를 안 주면 0(움직이기 전 모습)이라 정지 그림(카드·이미지)은 그대로다.
  */
-export function applyEffect(rows: readonly string[], effect: Effect | undefined): string[] {
+export function applyEffect(rows: readonly string[], effect: Effect | undefined, phase: 0 | 1 = 0): string[] {
   if (!effect || effect === 'none') return [...rows];
   const grid = rows.map((r) => [...r]);
   const free = (x: number, y: number): boolean => grid[y]?.[x] === '.';
@@ -105,27 +108,34 @@ export function applyEffect(rows: readonly string[], effect: Effect | undefined)
     });
   };
 
+  // 두 단계 움직임: 떠오르는 것은 위로, 내려오는 것은 아래로 한 칸(2px)
+  const rise = phase === 1 ? -2 : 0;
+  const fall = phase === 1 ? 2 : 0;
   if (effect === 'sparkles') {
+    // 0 단계는 원래 모습. 1 단계에서는 두 개가 점으로 줄어들어 깜빡이고, 작은 하나는 십자로 커진다
     const plus = ['.U.', 'UVU', '.U.'];
-    put(2, 2, plus);
+    const dot = ['...', '.U.', '...'];
+    put(2, 2, phase === 0 ? plus : dot);
     put(24, 0, plus);
-    put(26, 14, ['.U.', 'UUU', '.U.']);
-    put(0, 12, ['.V.']);
+    put(26, 14, phase === 0 ? ['.U.', 'UUU', '.U.'] : dot);
+    put(0, 12, phase === 1 ? ['.V.', 'VVV', '.V.'] : ['.V.']);
   } else if (effect === 'hearts') {
     const heart = ['U.U', 'UUU', '.U.'];
-    put(2, 2, heart);
-    put(24, 4, ['V.V', 'VVV', '.V.']);
-    put(26, 18, heart);
+    put(2, 2 + rise, heart);
+    put(24, 4 + rise, ['V.V', 'VVV', '.V.']);
+    put(26, 18 + rise, heart);
   } else if (effect === 'notes') {
-    put(2, 2, ['.UU', '.U.', 'UV.']);
-    put(24, 2, ['.VV', '.V.', 'UU.']);
-    put(26, 16, ['.UU', '.U.', 'UV.']);
+    put(2, 2 + rise, ['.UU', '.U.', 'UV.']);
+    put(24, 2 + rise, ['.VV', '.V.', 'UU.']);
+    put(26, 16 + rise, ['.UU', '.U.', 'UV.']);
   } else if (effect === 'snow') {
     const flake = ['U.U', '.V.', 'U.U'];
-    put(2, 2, flake);
-    put(24, 0, flake);
-    put(0, 14, ['.U.', 'UVU', '.U.']);
-    put(26, 14, flake);
+    const star = ['.U.', 'UVU', '.U.'];
+    // 눈송이가 한 칸 내려오고, 모양도 ×와 +로 번갈아 반짝인다
+    put(2, 2 + fall, phase === 0 ? flake : star);
+    put(24, 0 + fall, phase === 0 ? flake : star);
+    put(0, 14 + fall, phase === 0 ? star : flake);
+    put(26, 14 + fall, phase === 0 ? flake : star);
   } else if (effect === 'flameaura') {
     // 그림 둘레 한 칸(2x2 블록 하나)을 주황·금빛으로 번갈아 두른다
     const filled = (bx: number, by: number): boolean => {
@@ -138,14 +148,14 @@ export function applyEffect(rows: readonly string[], effect: Effect | undefined)
         let near = false;
         for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && filled(bx + dx, by + dy)) near = true;
         if (!near) continue;
-        const ch = (bx + by) % 2 === 0 ? 'U' : 'V';
+        const ch = (bx + by + phase) % 2 === 0 ? 'U' : 'V'; // 두 단계마다 주황·금빛 칸이 서로 바뀌어 타오른다
         for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) grid[by * 2 + dy]![bx * 2 + dx] = ch;
       }
     }
     // 전설 효과: 오라 바깥으로 1칸짜리 불똥이 튄다(뭉치지 않은 점이라 오라보다 가늘고 또렷하다)
     for (let by = 0; by < 16; by++) {
       for (let bx = 0; bx < 16; bx++) {
-        if (grid[by * 2]?.[bx * 2] !== '.' || (bx * 7 + by * 13) % 6 !== 0) continue;
+        if (grid[by * 2]?.[bx * 2] !== '.' || (bx * 7 + by * 13 + phase * 5) % 6 !== 0) continue;
         let ring = false;
         for (let dy = -1; dy <= 1 && !ring; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && 'UV'.includes(grid[(by + dy) * 2]?.[(bx + dx) * 2] ?? '.')) ring = true;
         if (ring) grid[by * 2]![bx * 2] = 'V';

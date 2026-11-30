@@ -84,3 +84,40 @@ describe('꾸미기 창과 설정', () => {
     expect(sanitizeSettings({ neck: 'x', effect: 7 })).toMatchObject({ neck: 'none', effect: 'none' });
   });
 });
+
+describe('효과의 두 단계 움직임', () => {
+  const sprite = spriteSet('cat', 'adult').frames.idleA;
+  const filled = (rows: readonly string[]): number => rows.join('').replaceAll('.', '').length;
+
+  it('phase 를 안 주면 0 과 같아서 정지 그림(카드·이미지)은 그대로다', () => {
+    for (const effect of NEW_EFFECTS) expect(applyEffect(sprite, effect), effect).toEqual(applyEffect(sprite, effect, 0));
+  });
+
+  it('모든 효과는 0 과 1 이 서로 다른 그림이라 깜빡이거나 움직여 보이고, 그려진 칸은 건드리지 않는다', () => {
+    for (const effect of NEW_EFFECTS) {
+      const a = applyEffect(sprite, effect, 0);
+      const b = applyEffect(sprite, effect, 1);
+      expect(b.join(''), effect).not.toEqual(a.join(''));
+      sprite.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && expect(b[y]![x], `${effect} ${x},${y}`).toBe(ch)));
+      // 한 단계에서 다음 단계로 가도 장식의 양이 크게 달라지지 않는다(사라졌다 나타나는 느낌이 아니라 움직이는 느낌)
+      expect(Math.abs(filled(b) - filled(a)), effect).toBeLessThan(filled(a) * 0.25);
+    }
+  });
+
+  it('눈송이는 다음 단계에서 아래로 한 칸 내려온다', () => {
+    const top = (rows: readonly string[]): number => rows.findIndex((r, y) => [...r].some((ch, x) => ch !== '.' && sprite[y]![x] === '.' && 'UV'.includes(ch)));
+    expect(top(applyEffect(sprite, 'snow', 1))).toBeGreaterThan(top(applyEffect(sprite, 'snow', 0)));
+  });
+
+  it('하트·음표는 다음 단계에서 위로 떠오른다', () => {
+    const topOf = (rows: readonly string[]): number => rows.findIndex((r, y) => [...r].some((ch, x) => ch !== '.' && sprite[y]![x] === '.' && 'UV'.includes(ch)));
+    for (const effect of ['hearts', 'notes'] as const) expect(topOf(applyEffect(sprite, effect, 1))).toBeLessThanOrEqual(topOf(applyEffect(sprite, effect, 0)));
+  });
+
+  it('spriteSet 은 effectPhase 마다 따로 만든다(효과가 없으면 같은 그림을 쓴다)', () => {
+    const style = { variant: 'default', accessory: 'none', effect: 'snow' } as const;
+    expect(spriteSet('cat', 'adult', { ...style, effectPhase: 0 }).frames.idleA.join('')).not.toEqual(spriteSet('cat', 'adult', { ...style, effectPhase: 1 }).frames.idleA.join(''));
+    const plain = { variant: 'default', accessory: 'none' } as const;
+    expect(spriteSet('cat', 'adult', { ...plain, effectPhase: 1 })).toBe(spriteSet('cat', 'adult', { ...plain, effectPhase: 0 }));
+  });
+});

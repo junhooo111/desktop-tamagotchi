@@ -18,6 +18,8 @@ export interface PetStyle {
   neck?: Neck;
   /** 효과(없으면 none) */
   effect?: Effect;
+  /** 효과의 두 단계 움직임(0/1). 화면이 시간에 따라 번갈아 쓴다. 없으면 0 */
+  effectPhase?: 0 | 1;
 }
 
 export const DEFAULT_STYLE: PetStyle = { variant: 'default', accessory: 'none' };
