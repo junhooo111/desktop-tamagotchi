@@ -63,12 +63,16 @@ button:focus-visible {
   color: var(--ink);
   font-size: 14px;
   line-height: 1.35;
-  filter: grayscale(1) contrast(1.12); /* 아이콘·등급 색 등 남은 색도 흑백으로 */
   box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 3px 6px 0 0 rgba(0, 0, 0, 0.25), 6px 3px 0 0 rgba(0, 0, 0, 0.25);
 }
 .pbox {
   background: var(--paper2);
   box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink);
+}
+
+/* 아이콘·단추 등은 흑백으로 두고, 머리말(이름·레벨·등급·상태 막대)만 색을 살린다 */
+.panel > :not(.head) {
+  filter: grayscale(1) contrast(1.12);
 }
 
 /* 머리말 */
@@ -91,8 +95,8 @@ button:focus-visible {
 }
 .lv {
   padding: 1px 6px;
-  background: var(--ink) !important; /* 등급 색(인라인)이 흑백에서 밝아져도 글자가 읽히게 */
   color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45); /* 밝은 등급 색 위에서도 흰 글자가 읽히게 */
   font-size: 12px;
   font-weight: 800;
     box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink);
@@ -133,6 +137,16 @@ button:focus-visible {
   box-sizing: border-box;
   background: #fff;
   border: 1px solid #8a8a8a;
+}
+.head .seg.on.low {
+  background: #e0523f;
+  border-color: var(--ink);
+}
+.head .seg.on.mid {
+  background: #f2b134;
+}
+.head .seg.on.high {
+  background: #5fbf5a;
 }
 .seg.on.low {
   /* 낮음: 빗금(색 없이도 위험이 보이게) */

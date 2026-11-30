@@ -5,7 +5,7 @@
 
 ## 구성
 - 데스크톱 앱: Electron + TypeScript, 테스트 Vitest. 구조·명령은 [docs/development.md](docs/development.md).
-- 서버: Supabase(Postgres + Auth + RLS + RPC). 설계 [docs/platform-design.md](docs/platform-design.md), 순서 [docs/server-roadmap.md](docs/server-roadmap.md), 설정 [docs/backend-setup.md](docs/backend-setup.md), 작업 기록 [docs/worklog.md](docs/worklog.md).
+- 서버: Supabase(Postgres + Auth + RLS + RPC). 설계 [docs/platform-design.md](docs/platform-design.md), 순서 [docs/server-roadmap.md](docs/server-roadmap.md), 설정 [docs/backend-setup.md](docs/backend-setup.md), 펫 맡아주기 설계(미구현) [docs/pet-sitting-design.md](docs/pet-sitting-design.md), 작업 기록 [docs/worklog.md](docs/worklog.md).
 - 규칙 코드(`src/shared`, `src/main/*-sync·store·auth` 의 순수 함수)는 화면과 분리해서 테스트로 고정한다.
 
 ## 매번 하는 일
