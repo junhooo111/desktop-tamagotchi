@@ -90,26 +90,32 @@
 |---|---|
 | `id` uuid | |
 | `owner_id`, `sitter_id` | 주인·돌보미(프로필) |
-| `friendship_id` | 친구 관계(검증용) |
+| `friendship_id` | 친구 관계. 친구를 끊어도 맡긴 펫의 상태를 잃지 않도록 `on delete set null`(끊긴 뒤에는 돌보미가 돌볼 수 없고 주인은 데려올 수 있다) |
 | `initiator` | 'owner' 또는 'sitter' |
 | `status` | requested / active / ended / declined / cancelled / expired |
-| `species_id`, `pet_name` | 맡긴 펫(표시용) |
-| `state` jsonb | `{ hunger, happiness, clean, xp_gained }` 기준값 |
+| `state` jsonb | `{ hunger, happiness, clean, species_id, xp, xp_gained, last_touch_ms }` 기준값(종·경험치는 주인에게만 보여 준다) |
 | `as_of` timestamptz | `state` 의 기준 시각 |
 | `requested_at`, `started_at`, `ended_at`, `end_reason` | 시각과 끝난 이유(owner_recalled / sitter_left / cleanup) |
-| `care_count`, `reward_paid` | 돌봄 횟수, 보상 지급 여부 |
+| `care_count`, `reward_paid`, `reward_at` | 돌봄 횟수, 보상 지급 여부와 시각 |
+| `owner_applied` | 주인 앱이 끝난 결과를 로컬 펫에 합쳤는지(여러 PC 가 있어도 한 번만 합친다) |
+
+보조 표: `pet_sitting_cares`(돌봄 기록: 연타 차단·하루 한도·돌보미 하루 경험치 한도), `sitting_events`(실시간 알림용 사건: 받는 사람·종류만 담고 상태·종은 담지 않는다).
 
 - 제약: 한 주인에게 `requested`/`active` 는 동시에 하나(부분 유일 인덱스).
-- 권한: 지금까지처럼 표는 직접 못 고치고 함수만 부른다. 실시간 구독을 위해 **당사자(주인·돌보미)만 자기 행을 읽을 수 있는 읽기 정책**만 연다.
+- 권한: 지금까지처럼 표는 직접 못 고치고 함수만 부른다. **`pet_sittings` 는 읽기 정책도 열지 않는다**(행에 종·경험치가 들어 있어서 돌보미가 직접 읽으면 숨긴 정보가 샌다). 실시간은 민감한 값이 없는 `sitting_events` 를 받는 사람만 읽게 하고(읽기 정책), 앱은 사건을 받으면 함수로 새 값을 읽는다.
 
 ### 함수(RPC)
-- `sitting_request(friendship, direction, hours, state?)`
-- `sitting_respond(id, accept, state?)` — 주인이 수락하면 상태를 함께 보낸다
-- `sitting_state(id)` — 지연 계산한 현재 상태(양쪽 모두 읽기)
-- `sitting_care(id, kind)` — 돌보미만
-- `sitting_end(id, reason)` — 주인 데려오기 / 돌보미 그만두기. 30일이 넘은 맡김은 읽을 때 정리용으로 자동 종료
-- `my_sittings()` — 내가 주인이거나 돌보미인 진행·최근 기록
-- `sitting_reward_claim(id)` — 조건 충족 시 한 번만(서버가 판정)
+- `sitting_request(friendship, as, state?)` — `as` 는 'owner'(내가 부탁) 또는 'sitter'(내가 제안). 주인이 요청하면 상태를 함께 보낸다
+- `sitting_state_push(id, state)` — 요청 중에 주인이 상태를 최신으로 고쳐 보낸다(그사이 밥을 줬을 수 있어서)
+- `sitting_respond(id, accept, state?)` — 상대만 응답. 돌보미가 제안한 요청을 주인이 수락할 때는 상태가 필수
+- `sitting_cancel(id)` — 요청을 낸 쪽이 응답 전에 거둔다
+- `sitting_state(id)` — 지연 계산한 현재 상태. 돌보미에게는 레벨·상태만, 주인에게는 종·돌보미 이름도
+- `sitting_care(id, kind)` — 돌보미만. 앱과 같은 규칙, 20초 연타 차단(쓰다듬기 30초), 맡김당 하루 60번, 돌보미 경험치 +3(하루 40)·친밀도 +2
+- `sitting_reward_claim(id)` — 돌보미가 6시간 이상 이어 가는 중에 뽑기권을 받아 간다(조건은 서버가 판정, 맡김마다 한 번)
+- `sitting_end(id)` — 주인 데려오기 / 돌보미 그만두기. 조건을 채웠으면 보상이 함께 지급된다
+- `sitting_ack(id)` — 주인 앱이 결과를 합친 뒤 알린다. 처음 한 번만 `first = true`
+- `my_sittings()` — 요청 중·맡기는 중, 아직 합치지 않은 끝난 맡김(주인), 최근 7일 안에 끝난 것
+- 읽는 함수들은 먼저 정리를 한다: 24시간 지난 요청은 만료, 30일 넘은 맡김은 정리용 종료.
 
 모든 함수는 기존 방식(`security definer`, `search_path = ''`, 권한 회수 후 `authenticated` 에만 허용)을 따른다. SQL 시험(PGlite)으로 권한·상태 전이·보상 한도·동시 요청을 시험한다.
 
@@ -147,7 +153,7 @@
 
 각 단계는 시험을 같이 만들고, 서버 변경은 마이그레이션 + SQL 시험 후 반영한다.
 
-1. **서버**: `pet_sittings` 표·함수·읽기 정책, SQL 시험(권한·전이·한도·보상).
+1. **서버** — 마이그레이션 `0037_pet_sitting.sql` 과 SQL 시험 `supabase/tests/pet-sitting.test.ts`(32건)를 만들었다(2026-11-30). 앱 규칙과 같은지 `applyElapsed`·`feed`·`play`·`wash`·`touch` 와 직접 비교한다. **서버 반영(`db push`)은 앱 쪽 단계와 함께 확인하고 올린다.**
 2. **돌보미 쪽 앱**: 요청·수락·돌봄·종료·보상 화면(폴링 30초).
 3. **주인 쪽 앱**: 여행 상태 표시, 로컬 동작 차단, 끝나고 합치기(백업 포함).
 4. **실시간**: Realtime 구독으로 교체(폴링은 보조 유지).
