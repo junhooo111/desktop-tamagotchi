@@ -7,6 +7,7 @@ import {
   REST_MS,
   STROLL_MS,
   WASH_MS,
+  canInspect,
   clearHome,
   createBehavior,
   drop,
@@ -190,6 +191,24 @@ describe('혼자 놀게 두기(여기서만)', () => {
     const s = setHome(base(), 300, 300);
     expect(s.home).toEqual({ x: 300, y: 300, radius: HOME_RADIUS });
     expect(clearHome(s).home).toBeNull();
+  });
+
+  it('이미 멀리 가는 중이었어도 혼자 놀게 두면 그 길을 멈추고 범위 안으로 돌아온다', () => {
+    const going = base({ x: 100, y: 100, mode: 'run', then: 'climb', targetX: 900, targetY: 700 });
+    const s = setHome(going, 800, 600);
+    expect(s.mode).toBe('idle');
+    expect(s.then).toBe('none');
+    const next = step(s, ctxOf({ rng: () => 0.5 }));
+    expect(next.mode).toBe('walk'); // 멀리 있으니 범위 쪽으로 걸어간다
+    expect(Math.abs(next.targetX + SIZE / 2 - 800)).toBeLessThanOrEqual(HOME_RADIUS + SIZE);
+    // 문제를 알리러 가는 길은 끊지 않는다
+    expect(setHome({ ...going, then: 'alert' }, 800, 600).mode).toBe('run');
+  });
+
+  it('혼자 놀게 두는 중에는 문제 자리로 검사하러 가지 않는다', () => {
+    expect(canInspect(base({ mode: 'idle' }), 'adult')).toBe(true);
+    expect(canInspect(setHome(base({ mode: 'idle' }), 300, 300), 'adult')).toBe(false);
+    expect(canInspect(clearHome(setHome(base({ mode: 'idle' }), 300, 300)), 'adult')).toBe(true);
   });
 
   it('돌아다닐 곳을 정할 때 범위 안만 고르고, 벽 타러 멀리 가지 않는다', () => {

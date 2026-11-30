@@ -296,7 +296,8 @@ export function clampToAreas(
 
 /** 검사하러 갈 수 있는 상태인지: 알이 아니고, 자거나 벽을 타거나 다른 일을 하는 중이 아니어야 한다. */
 export function canInspect(s: BehaviorState, stage: Stage): boolean {
-  if (stage === 'egg' || s.then !== 'none') return false;
+  // 혼자 놀게 두는 중에는 문제 자리로 달려가지 않는다.
+  if (stage === 'egg' || s.then !== 'none' || s.home) return false;
   return s.mode === 'idle' || s.mode === 'walk' || s.mode === 'run' || s.mode === 'play' || s.mode === 'sit';
 }
 
@@ -337,7 +338,11 @@ export const HOME_RADIUS = 220;
 
 /** 혼자 놀게 둔다: (x, y) 근방에서만 행동하게 한다. */
 export function setHome(s: BehaviorState, x: number, y: number): BehaviorState {
-  return { ...s, home: { x, y, radius: HOME_RADIUS } };
+  const home = { x, y, radius: HOME_RADIUS };
+  // 이미 멀리 가는 중(걷기·달리기, 벽 쪽으로 가는 길)이면 그 길을 멈추고, 다음 틱에 범위 안으로 돌아오게 한다.
+  const onTheWay = (s.mode === 'walk' || s.mode === 'run') && (s.then === 'none' || s.then === 'climb');
+  if (onTheWay) return { ...s, home, mode: 'idle', surface: 'floor', then: 'none', until: 0 };
+  return { ...s, home };
 }
 
 /** 혼자 놀게 두기를 풀고 다시 자유롭게 돌아다니게 한다. */
