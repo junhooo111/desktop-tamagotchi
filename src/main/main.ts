@@ -1290,7 +1290,8 @@ async function refreshSittings(): Promise<boolean> {
 function pollSittings(): void {
   if (!sittingOn()) return;
   const busy = sittingsCache.some(isOpen) || (friendsWin !== null && !friendsWin.isDestroyed());
-  if (busy || Date.now() - lastSittingPollAt >= 5 * 60_000) void refreshSittings();
+  // 서버·네트워크 오류가 앱에 번지지 않게 여기서 막는다(다음 30초에 다시 읽는다)
+  if (busy || Date.now() - lastSittingPollAt >= 5 * 60_000) void refreshSittings().catch((error) => console.error('맡김 목록 읽기 실패', error));
 }
 
 async function friendsData(): Promise<FriendsView> {
@@ -2109,7 +2110,7 @@ async function activateServer(): Promise<void> {
   setTimeout(() => void checkCosmeticTrades(), 26_000);
   setTimeout(() => void companionLoop(), 34_000);
   setTimeout(() => void syncPetProgress(), 45_000);
-  setTimeout(() => void refreshSittings(), 20_000);
+  setTimeout(() => void refreshSittings().catch((error) => console.error('맡김 목록 읽기 실패', error)), 20_000);
   setTimeout(() => void checkFriendHighlights(), 40_000);
   setTimeout(() => void refreshEvents(), 16_000);
   setTimeout(() => void loadMissions(), 14_000);
