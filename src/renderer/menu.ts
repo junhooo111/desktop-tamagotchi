@@ -126,6 +126,8 @@ function header(m: NonNullable<MenuModel['header']>): HTMLElement {
     const filled = Math.round(b.value / 10);
     for (let i = 0; i < 10; i++) track.append(el('i', i < filled ? `seg on ${b.level}` : 'seg'));
     line.append(track);
+    // 색에 기대지 않고도 읽히도록 숫자도 함께 보여 준다(흑백 화면)
+    line.append(el('span', 'bar-value', String(Math.round(b.value))));
     bars.append(line);
   }
   h.append(bars);
