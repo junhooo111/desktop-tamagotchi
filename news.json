@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.20.8-gift-history",
+      "date": "2026-11-30",
+      "title": "선물 상자와 뽑기 기록이 생겼어요",
+      "body": "친구가 뽑기권을 선물하면 펫이 선물 상자를 들고 와요. 뽑기 기록과 컬렉션의 최고 레벨도 앱과 웹에서 볼 수 있어요.",
+      "en": {
+        "title": "Gift boxes and pull history",
+        "body": "When a friend gifts you a ticket, your pet brings a gift box. Pull history and best levels now show in the app and on the web."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.8"
+    },
+    {
       "id": "v0.20.7-moving-effects",
       "date": "2026-11-30",
       "title": "꾸미기 효과가 움직여요",
