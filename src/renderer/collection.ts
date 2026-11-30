@@ -25,7 +25,8 @@ function centeredProp(prop: Prop): string[] {
   });
 }
 import { RARITY_NAME, RARITY_NAME_EN, isRarity, type Rarity } from '../shared/rarity.js';
-import { DUPLICATE_XP, type CollectionEntry, type CollectionView } from '../shared/collection.js';
+import type { CollectionEntry, CollectionView, PetEntry } from '../shared/collection.js';
+import { DEFAULT_PET_LIST, defaultDescFor, listPets, type LockFilter, type PetListOptions, type PetSortKey } from '../shared/pet-list.js';
 import { levelTier } from '../shared/pet.js';
 import { ACCESSORIES, VARIANTS, spriteSet, type Accessory, type SpeciesId, type Variant } from '../shared/species.js';
 
@@ -40,7 +41,9 @@ interface CollectionApi {
   lang?(): Promise<Lang>;
   pullSpecies(): Promise<PullResult>;
   pullCosmetic(): Promise<PullResult>;
-  switchTo(id: SpeciesId): Promise<{ ok: boolean; message: string; view: CollectionView }>;
+  switchTo(id: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
+  setLocked?(id: string, locked: boolean): Promise<{ ok: boolean; message: string; view: CollectionView }>;
+  rename?(id: string, name: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   onRefresh(callback: () => void): void;
   close(): void;
 }
@@ -246,54 +249,67 @@ const iga = (word: string): string => {
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '이' : '가';
 };
 
-function petCard(e: CollectionEntry): HTMLElement {
+function petCard(e: PetEntry): HTMLElement {
   const box = document.createElement('div');
-  box.className = 'pet' + (e.hidden ? ' hidden-pet' : '') + (e.owned ? '' : ' empty') + (e.active ? ' active' : '') + ` rarity-${e.rarity}`;
+  box.className = 'pet' + (e.hidden ? ' hidden-pet' : '') + (e.active ? ' active' : '') + (e.locked ? ' locked' : '') + ` rarity-${e.rarity}`;
   box.dataset['id'] = e.id;
+  box.dataset['pet'] = e.petId;
 
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
-  const stage = e.owned ? (e.stage === 'egg' ? 'baby' : e.stage) : 'adult';
+  const stage = e.stage === 'egg' ? 'baby' : e.stage;
   const set = spriteSet(e.id, stage);
-  drawSprite(canvas, set.frames.idleA, set.palette, 2, e.owned ? undefined : e.hidden ? '#cbbce6' : '#d9cfc0');
+  drawSprite(canvas, set.frames.idleA, set.palette, 2);
 
   const name = document.createElement('div');
   name.className = 'name';
-  name.textContent = e.owned || !e.hidden ? e.speciesName : '???';
+  name.textContent = e.speciesName;
 
   const meta = document.createElement('div');
   meta.className = 'meta';
-  if (e.owned) {
-    // 사용자가 지어 준 이름은 번역하지 않는다(data-no-translate)
-    const nick = document.createElement('span');
-    nick.setAttribute('data-no-translate', '');
-    nick.textContent = e.name ? `${e.name} · ` : '';
-    const tier = levelTier(e.level);
-    const lv = document.createElement('b');
-    lv.className = 'lvc';
-    lv.textContent = `Lv.${e.level}`;
-    lv.style.setProperty('color', tier.color);
-    meta.append(nick, lv, ` ${tier.name} · ${STAGE_NAME[e.stage]}${e.count > 1 ? ` ×${e.count}` : ''} `, gradeTag(e.rarity));
-  } else {
-    meta.textContent = e.hidden ? '히든 동물' : '아직 없어요';
-  }
+  // 사용자가 지어 준 이름은 번역하지 않는다(data-no-translate)
+  const nick = document.createElement('span');
+  nick.setAttribute('data-no-translate', '');
+  nick.textContent = e.name ? `${e.name} · ` : '';
+  const tier = levelTier(e.level);
+  const lv = document.createElement('b');
+  lv.className = 'lvc';
+  lv.textContent = `Lv.${e.level}`;
+  lv.style.setProperty('color', tier.color);
+  meta.append(nick, lv, ` ${tier.name} · ${STAGE_NAME[e.stage]} `, gradeTag(e.rarity));
 
-  box.append(canvas, name, meta);
-  if (e.owned) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = e.active ? '키우는 중' : '꺼내기';
-    button.disabled = e.active;
-    button.addEventListener('click', () => void switchTo(e.id));
-    box.append(button);
-  }
+  const xp = document.createElement('div');
+  xp.className = 'xp';
+  xp.textContent = `경험치 ${e.xp}`;
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = e.active ? '키우는 중' : '꺼내기';
+  button.disabled = e.active;
+  button.addEventListener('click', () => void switchTo(e.petId));
+  const lock = document.createElement('button');
+  lock.type = 'button';
+  lock.className = 'lock';
+  lock.textContent = e.locked ? '🔒 잠김' : '🔓 잠그기';
+  lock.setAttribute('aria-pressed', String(e.locked));
+  lock.addEventListener('click', () => void toggleLock(e));
+  const rename = document.createElement('button');
+  rename.type = 'button';
+  rename.className = 'rename';
+  rename.textContent = '✏ 이름';
+  rename.addEventListener('click', () => editName(box, e));
+  actions.append(button, lock, rename);
+
+  box.append(canvas, name, meta, xp, actions);
   return box;
 }
 
 function render(): void {
   setText('tickets', `🎟 뽑기권 ${data.tickets}장`);
-  setText('owned-count', `가진 동물 ${data.ownedCount}/${data.total}`);
+  setText('owned-count', has('grid') ? `가진 동물 ${data.pets.length}마리 · 도감 ${data.ownedCount}/${data.total}종` : `가진 동물 ${data.ownedCount}/${data.total}`);
   renderGacha();
   renderPets();
   renderHistory();
@@ -330,13 +346,101 @@ function renderHistory(): void {
   }
 }
 
+/** 내 펫 목록의 검색·필터·정렬 상태(창을 열어 두는 동안만 기억한다) */
+let listOptions: PetListOptions = { ...DEFAULT_PET_LIST };
+
 function renderPets(): void {
   if (!has('grid')) return;
   const grid = $('grid');
   grid.textContent = '';
-  // 키우는 동물을 맨 앞에, 나머지는 레벨 높은 순으로 보여 준다(가진 동물만).
-  const mine = data.entries.filter((e) => e.owned).sort((a, b) => Number(b.active) - Number(a.active) || b.level - a.level);
-  for (const e of mine) grid.append(petCard(e));
+  // 같은 종도 마리마다 한 줄이다. 키우는 동물은 어떤 정렬이든 맨 앞에 둔다.
+  const shown = listPets(data.pets, listOptions);
+  for (const e of shown) grid.append(petCard(e));
+  if (has('list-count')) setText('list-count', shown.length === data.pets.length ? `${shown.length}마리` : `${shown.length}마리 / 전체 ${data.pets.length}마리`);
+  if (has('list-empty')) $('list-empty').hidden = shown.length > 0;
+}
+
+function bindListControls(): void {
+  if (!has('list-search')) return;
+  const search = $<HTMLInputElement>('list-search');
+  const rarity = $<HTMLSelectElement>('list-rarity');
+  const lock = $<HTMLSelectElement>('list-lock');
+  const sort = $<HTMLSelectElement>('list-sort');
+  const dir = $<HTMLButtonElement>('list-dir');
+  const showDir = (): void => {
+    dir.textContent = listOptions.desc ? '↓ 높은 순' : '↑ 낮은 순';
+    dir.setAttribute('aria-label', listOptions.desc ? '내림차순' : '오름차순');
+  };
+  search.addEventListener('input', () => {
+    listOptions = { ...listOptions, search: search.value };
+    renderPets();
+  });
+  rarity.addEventListener('change', () => {
+    listOptions = { ...listOptions, rarity: rarity.value as PetListOptions['rarity'] };
+    renderPets();
+  });
+  lock.addEventListener('change', () => {
+    listOptions = { ...listOptions, lock: lock.value as LockFilter };
+    renderPets();
+  });
+  sort.addEventListener('change', () => {
+    const key = sort.value as PetSortKey;
+    listOptions = { ...listOptions, sort: key, desc: defaultDescFor(key) };
+    showDir();
+    renderPets();
+  });
+  dir.addEventListener('click', () => {
+    listOptions = { ...listOptions, desc: !listOptions.desc };
+    showDir();
+    renderPets();
+  });
+  showDir();
+}
+
+/** 카드 안에서 닉네임을 바로 고친다(Enter 저장, Esc 취소). 이름은 12자까지고, 비우면 이름을 지운다. */
+function editName(box: HTMLElement, e: PetEntry): void {
+  if (!window.collectionApi.rename || box.querySelector('.name-edit')) return;
+  const row = document.createElement('div');
+  row.className = 'name-edit';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 12;
+  input.value = e.name;
+  input.placeholder = '이름 (12자까지)';
+  input.setAttribute('aria-label', '닉네임');
+  input.setAttribute('data-no-translate', '');
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = '저장';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = '취소';
+  const done = async (): Promise<void> => {
+    const r = await window.collectionApi.rename!(e.petId, input.value);
+    data = r.view;
+    render();
+    setText('switch-note', r.message);
+  };
+  save.addEventListener('click', () => void done());
+  cancel.addEventListener('click', () => row.remove());
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') void done();
+    else if (ev.key === 'Escape') {
+      ev.stopPropagation();
+      row.remove();
+    }
+  });
+  row.append(input, save, cancel);
+  box.querySelector('.meta')?.after(row);
+  input.focus();
+}
+
+async function toggleLock(e: PetEntry): Promise<void> {
+  if (!window.collectionApi.setLocked) return;
+  const r = await window.collectionApi.setLocked(e.petId, !e.locked);
+  data = r.view;
+  render();
+  setText('switch-note', r.message);
 }
 
 function renderGacha(): void {
@@ -369,7 +473,7 @@ function describePull(text: HTMLElement, r: SpeciesPullResult, rarity: Rarity): 
   text.textContent = '';
   text.append(en ? `${nameEn(ko)} appeared! (` : `${ko}${iga(ko)} 나왔어요! (`, gradeSpan(rarity), ')');
   if (r.isNew) text.append(en ? ' ✨ New!' : ' ✨ 새로 왔어요!');
-  else text.append(en ? ` · #${r.count} · XP +${DUPLICATE_XP}` : ` · ${r.count}번째 · 경험치 +${DUPLICATE_XP}`);
+  else text.append(en ? ` · #${r.count}` : ` · ${r.count}마리째`);
 }
 
 /** "마법사 모자를 얻었어요! (희귀)" — 등급에 색이 입혀진다. */
@@ -454,7 +558,7 @@ async function pull(kind: 'species' | 'cosmetic'): Promise<void> {
   }
 }
 
-async function switchTo(id: SpeciesId): Promise<void> {
+async function switchTo(id: string): Promise<void> {
   const r = await window.collectionApi.switchTo(id);
   data = r.view;
   render();
@@ -479,6 +583,7 @@ if (has('pull-species')) {
   $('pull-species').addEventListener('click', () => void pull('species'));
   $('pull-cosmetic').addEventListener('click', () => void pull('cosmetic'));
 }
+bindListControls();
 for (const id of ['close', 'close-pets']) if (has(id)) $(id).addEventListener('click', () => window.collectionApi.close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.collectionApi.close();

@@ -30,7 +30,7 @@ import { noticeOf } from '../shared/notice.js';
 import type { NoticeMessage } from '../shared/view.js';
 import { QUIZZES } from '../shared/quizzes.js';
 import { addIgnored, buildResults, isMuted, visibleFindings } from '../shared/results.js';
-import { DEFAULT_SETTINGS, sanitizeSettings, tipIntervalMs, type Settings } from '../shared/settings.js';
+import { DEFAULT_SETTINGS, sanitizePetName, sanitizeSettings, tipIntervalMs, type Settings } from '../shared/settings.js';
 import { TIP_PENDING_MS, pickTip, shouldOfferTip, tipText, type Tip } from '../shared/tips.js';
 import { resolveLang, type Lang } from '../shared/i18n.js';
 import { randomUUID } from 'node:crypto';
@@ -80,7 +80,9 @@ import {
   type WardrobePatch,
 } from '../shared/wardrobe.js';
 import {
-  DUPLICATE_XP,
+  activeOwned,
+  activeSpecies,
+  bestOf,
   buildCollectionView,
   claimCare,
   addUptime,
@@ -91,6 +93,8 @@ import {
   ownedIds,
   pullCosmetic,
   pullSpecies,
+  renamePet,
+  setLocked,
   switchActive,
   syncActive,
   type Collection,
@@ -1016,12 +1020,13 @@ async function exportCard(): Promise<void> {
   const current = applyElapsedInPlace();
   collection = syncActive(collection, current, settings.petName);
   // 카드에는 고른 동물(없으면 지금 키우는 동물) 자신의 레벨·모습이 나온다.
-  const cardId = cardSpeciesOf(settings.cardSpecies, collection.active, ownedIds(collection));
-  const entry = collection.owned[cardId];
+  const activeSp = activeSpecies(collection) ?? pet.speciesId;
+  const cardId = cardSpeciesOf(settings.cardSpecies, activeSp, ownedIds(collection));
+  const entry = bestOf(collection, cardId);
   const svg = renderProfileCard({
-    pet: cardId === collection.active ? current : (entry?.pet ?? current),
-    stage: cardId === collection.active ? effectiveStage(stageOf(current), settings.displayStage) : undefined,
-    name: cardId === collection.active ? settings.petName : (entry?.name ?? ''),
+    pet: cardId === activeSp ? current : (entry?.pet ?? current),
+    stage: cardId === activeSp ? effectiveStage(stageOf(current), settings.displayStage) : undefined,
+    name: cardId === activeSp ? settings.petName : (entry?.name ?? ''),
     style: { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect },
     prop: settings.prop,
     codex: buildCodex(growth, growthCtx(), Date.now()),
@@ -1188,9 +1193,9 @@ function finishReturn(ret: SittingReturn): void {
     updateTray();
     sendView();
   } else if (isSpeciesId(ret.species_id)) {
-    const owned = collection.owned[ret.species_id];
+    const owned = bestOf(collection, ret.species_id);
     if (owned) {
-      collection = { ...collection, owned: { ...collection.owned, [ret.species_id]: { ...owned, pet: gainXp(owned.pet, ret.xp_gained).pet } } };
+      collection = { ...collection, pets: { ...collection.pets, [owned.id]: { ...owned, pet: gainXp(owned.pet, ret.xp_gained).pet } } };
       saveCollectionSafe();
     }
   }
@@ -1825,7 +1830,7 @@ function act(type: 'touch' | 'feed' | 'play' | 'wash'): ActionResult {
 }
 
 /** 가진 동물 중 하나를 꺼내서 키운다(한 번에 한 마리). 지금 동물은 상태를 저장해 넣어 둔다. */
-function switchPet(id: SpeciesId): { ok: boolean; message: string } {
+function switchPet(id: string): { ok: boolean; message: string } {
   if (awaySitting()) return { ok: false, message: L('펫이 여행 중이라 동물을 바꿀 수 없어요', 'Your pet is away, so you cannot switch animals') };
   if (id === collection.active) return { ok: false, message: L('이미 키우고 있어요', 'Already raising this one') };
   const now = Date.now();
@@ -1839,7 +1844,7 @@ function switchPet(id: SpeciesId): { ok: boolean; message: string } {
   refreshWardrobe();
   updateTray();
   sendView(true);
-  const name = r.name || getSpecies(id).name;
+  const name = r.name || getSpecies(r.pet.speciesId).name;
   say(L(`${name}(이)가 나왔어요!`, `${nameEn(name)} came out!`));
   return { ok: true, message: L(`${name}(을)를 꺼냈어요`, `Took out ${nameEn(name)}`) };
 }
@@ -1874,9 +1879,11 @@ async function syncPetProgress(): Promise<void> {
   const game = serverGame;
   if (!serverOn() || !game) return;
   const items: Record<string, number> = {};
-  for (const [id, o] of Object.entries(collection.owned)) {
+  // 서버에 올라간 동물(id 가 uuid)만 맞춘다. 아직 서버 id 를 못 받은 로컬 동물은 서버 상태를 읽을 때 id 를 받는다.
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  for (const [id, o] of Object.entries(collection.pets)) {
     const xp = Math.floor(o.pet.xp);
-    if (xp > 0 && (reportedXp.get(id) ?? -1) < xp) items[id] = xp;
+    if (UUID.test(id) && xp > 0 && (reportedXp.get(id) ?? -1) < xp) items[id] = xp;
   }
   if (Object.keys(items).length === 0) return;
   const done = await game.reportPetProgress(items); // 서버에 아직 이 함수가 없으면 null: 다음에 다시 시도한다
@@ -1908,8 +1915,8 @@ async function doPullSpecies() {
     if (!applied) return { ok: false as const, message: L('알 수 없는 동물이 나왔어요. 앱을 업데이트해 주세요', 'An unknown animal came out. Please update the app'), view: collectionData() };
     collection = applied.collection;
     recordPull('species', r.result.speciesId, applied.rarity, applied.isNew);
-    const activeOwned = collection.owned[collection.active];
-    if (activeOwned) pet = activeOwned.pet;
+    const raised = activeOwned(collection);
+    if (raised) pet = raised.pet;
     persist();
     updateTray();
     sendView();
@@ -1917,7 +1924,7 @@ async function doPullSpecies() {
     const sp = getSpecies(r.result.speciesId as Parameters<typeof getSpecies>[0]);
     const message = applied.isNew
       ? L(`${sp.name}(이)가 새로 왔어요!${applied.hidden ? ' ✨히든 동물!' : ''}`, `${nameEn(sp.name)} joined you!${applied.hidden ? ' ✨Hidden animal!' : ''}`)
-      : L(`${sp.name}(이)가 또 나왔어요! (${applied.count}번째) 경험치 +${DUPLICATE_XP}`, `${nameEn(sp.name)} again! (#${applied.count}) XP +${DUPLICATE_XP}`);
+      : L(`${sp.name}(이)가 또 나왔어요! (${applied.count}마리째)`, `${nameEn(sp.name)} again! (#${applied.count})`);
     return { ok: true as const, message, id: r.result.speciesId as Parameters<typeof getSpecies>[0], isNew: applied.isNew, rarity: applied.rarity, hidden: applied.hidden, count: applied.count, view: collectionData() };
   }
   return doPullSpeciesLocal();
@@ -1931,9 +1938,8 @@ function doPullSpeciesLocal() {
   collection = r.collection;
   if (!r.result.ok) return { ok: false as const, message: r.result.reason, view: collectionData() };
   recordPull('species', r.result.id, r.result.rarity, r.result.isNew);
-  // 중복으로 지금 키우는 동물이 경험치를 받았으면 살아 있는 상태에도 반영한다.
-  const active = collection.owned[collection.active];
-  if (active) pet = active.pet;
+  const raised = activeOwned(collection);
+  if (raised) pet = raised.pet;
   persist();
   updateTray();
   sendView();
@@ -1941,7 +1947,7 @@ function doPullSpeciesLocal() {
   const sp = getSpecies(r.result.id);
   const message = r.result.isNew
     ? L(`${sp.name}(이)가 새로 왔어요!${r.result.hidden ? ' ✨히든 동물!' : ''}`, `${nameEn(sp.name)} joined you!${r.result.hidden ? ' ✨Hidden animal!' : ''}`)
-    : L(`${sp.name}(이)가 또 나왔어요! (${r.result.count}번째) 경험치 +${DUPLICATE_XP}`, `${nameEn(sp.name)} again! (#${r.result.count}) XP +${DUPLICATE_XP}`);
+    : L(`${sp.name}(이)가 또 나왔어요! (${r.result.count}마리째)`, `${nameEn(sp.name)} again! (#${r.result.count})`);
   return { ok: true as const, message, id: r.result.id, isNew: r.result.isNew, rarity: r.result.rarity, hidden: r.result.hidden, count: r.result.count, view: collectionData() };
 }
 
@@ -2801,9 +2807,42 @@ function setupIpc(): void {
   ipcMain.handle('collection:pull-species', () => doPullSpecies());
   ipcMain.handle('collection:pull-cosmetic', () => doPullCosmetic());
   ipcMain.handle('collection:switch', (_event, id: unknown) => {
-    if (!isSpeciesId(id)) return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
+    if (typeof id !== 'string' || !collection.pets[id]) return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
     const r = switchPet(id);
     return { ...r, view: collectionData() };
+  });
+  ipcMain.handle('collection:rename', async (_event, id: unknown, name: unknown) => {
+    if (typeof id !== 'string' || !collection.pets[id] || typeof name !== 'string') return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
+    let clean = sanitizePetName(name);
+    // 서버에 올라간 동물은 서버에도 저장한다(서버가 다듬은 이름을 쓴다). 닿지 않으면 이 PC 에만 저장하고 알려 준다.
+    let note = '';
+    if (serverOn() && serverGame && serverGame.state?.pets.some((p) => p.id === id)) {
+      const r = await serverGame.setPetName(id, clean);
+      if (r.ok && typeof r.name === 'string') clean = r.name;
+      else note = L(' (서버에는 아직 저장하지 못했어요)', ' (not saved to the server yet)');
+    }
+    if (id === collection.active) {
+      applySettings({ petName: clean }); // 지금 키우는 동물의 이름은 설정이 기준이고, 저장할 때 컬렉션에 반영된다
+      persist();
+    } else {
+      collection = renamePet(collection, id, clean);
+      saveCollectionSafe();
+    }
+    refreshCollection();
+    sendView();
+    return { ok: true, message: (clean ? L(`이름을 '${clean}'(으)로 바꿨어요`, `Renamed to '${clean}'`) : L('이름을 지웠어요', 'Name cleared')) + note, view: collectionData() };
+  });
+  ipcMain.handle('collection:set-locked', async (_event, id: unknown, locked: unknown) => {
+    if (typeof id !== 'string' || !collection.pets[id] || typeof locked !== 'boolean') return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
+    // 서버에 올라간 동물은 서버도 알아야 판매가 막힌다(서버에 닿지 않으면 바꾸지 않는다)
+    if (serverOn() && serverGame && serverGame.state?.pets.some((p) => p.id === id)) {
+      const r = await serverGame.setPetLocked(id, locked);
+      if (!r.ok) return { ok: false, message: r.message, view: collectionData() };
+    }
+    collection = setLocked(collection, id, locked);
+    saveCollectionSafe();
+    refreshCollection();
+    return { ok: true, message: locked ? L('잠갔어요', 'Locked') : L('잠금을 풀었어요', 'Unlocked'), view: collectionData() };
   });
   ipcMain.on('collection:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());
   ipcMain.handle('wardrobe:set', (_event, patch: unknown) => applyWardrobe(patch));
@@ -3122,7 +3161,7 @@ if (!app.requestSingleInstanceLock()) {
         updateGift = gift.tickets;
       }
     }
-    pet = applyElapsed(collection.owned[collection.active]?.pet ?? starter, now);
+    pet = applyElapsed(activeOwned(collection)?.pet ?? starter, now);
     persist();
     if (updateGift > 0) setTimeout(() => announceTickets(L(`새 버전으로 업데이트해 줘서 고마워요! 뽑기권 +${updateGift}장`, `Thanks for updating! +${updateGift} ticket(s)`)), 5_000);
     if (!loadedCollection) {

@@ -113,7 +113,8 @@ export interface MyPetView {
   /** 지어 준 이름(없으면 빈 문자열) */
   name: string;
   look: { variant?: 'default' | 'pastel' | 'deep' | 'mono'; accessory?: string; neck?: string; effect?: string };
-  owned: Array<{ id: string; xp: number; name: string; count: number }>;
+  /** 가진 동물 한 마리 한 마리(같은 종도 따로). petId 는 개체 id, id 는 종 */
+  owned: Array<{ petId: string; id: string; xp: number; name: string; active: boolean }>;
   /** 마지막으로 맞춘 상태에서 now 까지 시간이 흐른 만큼 배고픔·기분·청결을 계산한 현재 상태 */
   petAt: (now: number) => PetState;
 }
@@ -150,15 +151,16 @@ export async function fetchMyPet(): Promise<MyPetView | null> {
   const collection = sanitizeCollection(files['collection.json'], ACCESSORIES, VARIANTS);
   if (!collection) return null;
   const live = readPet(files['pet.json']);
-  const active = live ?? collection.owned[collection.active]?.pet ?? null;
+  const activeEntry = collection.pets[collection.active];
+  const active = live ?? activeEntry?.pet ?? null;
   if (!active) return null;
 
   const login = (await supabase.from('profiles').select('github_login')).data?.[0]?.github_login as string | undefined;
   const card = login ? await fetchPublicProfile(login) : null;
   const e = (card?.extras ?? {}) as { name?: string; variant?: 'default' | 'pastel' | 'deep' | 'mono'; accessory?: string; neck?: string; effect?: string };
 
-  const owned = Object.entries(collection.owned)
-    .map(([id, o]) => ({ id, xp: id === active.speciesId ? active.xp : o.pet.xp, name: o.name, count: o.count }))
+  const owned = Object.values(collection.pets)
+    .map((o) => ({ petId: o.id, id: o.pet.speciesId, xp: o.id === collection.active ? active.xp : o.pet.xp, name: o.name, active: o.id === collection.active }))
     .sort((a, b) => b.xp - a.xp);
   return {
     updatedAt: row.updated_at ?? '',

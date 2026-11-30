@@ -120,7 +120,7 @@ const obj = (v: unknown): Loose => (v && typeof v === 'object' ? (v as Loose) : 
 export function summarize(snap: Snapshot): Summary {
   const c = obj(snap.files['collection.json']);
   return {
-    pets: Object.keys(obj(c.owned)).length,
+    pets: Object.keys(Object.keys(obj(c.pets)).length > 0 ? obj(c.pets) : obj(c.owned)).length,
     tickets: typeof c.tickets === 'number' ? c.tickets : 0,
     pulls: typeof c.pulls === 'number' ? c.pulls : 0,
   };

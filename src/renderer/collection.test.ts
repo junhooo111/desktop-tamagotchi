@@ -185,7 +185,7 @@ describe('뽑기·컬렉션 창', () => {
       await settle();
       expect(el('result-text').textContent, id).toContain(`${who} 나왔어요!`);
       expect(el('result-text').querySelector(`.grade-${cls}`), id).not.toBeNull();
-      expect(el('result-text').textContent, id).toContain('2번째');
+      expect(el('result-text').textContent, id).toContain('2마리째');
     }
     expect(el('result').classList.contains('win-legend')).toBe(true);
   });
@@ -201,15 +201,102 @@ describe('뽑기·컬렉션 창', () => {
   it('꺼내기를 누르면 그 동물만 메인에 보내고, 돌려받은 상태(키우는 중 표시)로 다시 그린다', async () => {
     const two = pullSpecies(base(3), 2, () => 0.75).collection;
     const { api } = await open(view(two));
-    const switched: Collection = { ...two, active: 'owl' };
+    const owlId = Object.values(two.pets).find((o) => o.pet.speciesId === 'owl')!.id;
+    const switched: Collection = { ...two, active: owlId };
     api.switchTo.mockResolvedValue({ ok: true, message: '펭귄(을)를 꺼냈어요', view: view(switched) });
     pet('owl').querySelector('button')!.click();
     await flush();
-    expect(api.switchTo).toHaveBeenCalledWith('owl');
+    expect(api.switchTo).toHaveBeenCalledWith(owlId);
     expect(pet('owl').classList.contains('active')).toBe(true);
     expect(pet('cat').classList.contains('active')).toBe(false);
     expect(pet('cat').querySelector('button')!.textContent).toBe('꺼내기');
     expect(el('result-text').textContent).toContain('꺼냈어요');
+  });
+
+  describe('내 펫 목록: 마리마다·필터·정렬·잠금·이름', () => {
+    /** 고양이(키우는 중) + 부엉이 두 마리(하나는 경험치가 높다) */
+    const herd = (): Collection => {
+      const c = base(9);
+      const withOwls = pullSpecies(pullSpecies(c, 2, () => 0.75, () => 'o1').collection, 2, () => 0.75, () => 'o2').collection;
+      return { ...withOwls, pets: { ...withOwls.pets, o2: { ...withOwls.pets['o2']!, name: '큰부엉이', obtainedAt: 99, pet: { ...withOwls.pets['o2']!.pet, xp: 900 } } } };
+    };
+    const cards = (): string[] => [...document.querySelectorAll<HTMLElement>('#grid .pet')].map((p) => p.dataset['pet']!);
+
+    it('같은 종도 마리마다 한 줄로 나오고, 키우는 동물이 맨 앞, 나머지는 레벨 높은 순이다', async () => {
+      const c = herd();
+      await open(view(c));
+      expect(cards()).toHaveLength(3);
+      expect(cards()[0]).toBe(c.active);
+      expect(cards().slice(1)).toEqual(['o2', 'o1']);
+      expect(el('owned-count').textContent).toContain('3마리');
+      expect(el('owned-count').textContent).toContain('도감 2/31종');
+    });
+
+    it('등급·잠금·검색으로 거르고 정렬을 바꾼다', async () => {
+      const h = herd();
+      const locked = { ...h, pets: { ...h.pets, o1: { ...h.pets['o1']!, locked: true } } };
+      await open(view(locked));
+      const select = (id: string, value: string) => {
+        const e = el<HTMLSelectElement>(id);
+        e.value = value;
+        e.dispatchEvent(new Event('change'));
+      };
+      select('list-rarity', 'rare');
+      expect(cards().sort()).toEqual(['o1', 'o2']);
+      select('list-lock', 'locked');
+      expect(cards()).toEqual(['o1']);
+      select('list-lock', 'all');
+      const search = el<HTMLInputElement>('list-search');
+      search.value = '큰부엉';
+      search.dispatchEvent(new Event('input'));
+      expect(cards()).toEqual(['o2']);
+      search.value = '없는이름';
+      search.dispatchEvent(new Event('input'));
+      expect(cards()).toEqual([]);
+      expect(el('list-empty').hidden).toBe(false);
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+      select('list-rarity', 'all');
+      select('list-sort', 'obtained'); // 얻은 순은 처음에 최근 것이 앞
+      expect(cards().slice(1)).toEqual(['o2', 'o1']);
+      el('list-dir').click();
+      expect(cards().slice(1)).toEqual(['o1', 'o2']);
+    });
+
+    it('잠그기를 누르면 그 마리만 메인에 알리고, 돌려받은 목록으로 다시 그린다', async () => {
+      const c = herd();
+      const { api } = await open(view(c));
+      const after = { ...c, pets: { ...c.pets, o1: { ...c.pets['o1']!, locked: true } } };
+      Object.assign(api, { setLocked: vi.fn(async () => ({ ok: true, message: '잠갔어요', view: view(after) })) });
+      document.querySelector<HTMLElement>('#grid .pet[data-pet="o1"] button.lock')!.click();
+      await flush();
+      expect((api as unknown as { setLocked: ReturnType<typeof vi.fn> }).setLocked).toHaveBeenCalledWith('o1', true);
+      expect(document.querySelector('#grid .pet[data-pet="o1"]')!.classList.contains('locked')).toBe(true);
+      expect(document.querySelector('#grid .pet[data-pet="o1"] button.lock')!.textContent).toContain('잠김');
+    });
+
+    it('이름 버튼은 카드 안에 입력칸을 열고, 저장하면 그 마리의 이름만 바꾼다(Esc 는 취소)', async () => {
+      const c = herd();
+      const { api } = await open(view(c));
+      const after = { ...c, pets: { ...c.pets, o1: { ...c.pets['o1']!, name: '아기부엉이' } } };
+      const rename = vi.fn(async () => ({ ok: true, message: "이름을 '아기부엉이'(으)로 바꿨어요", view: view(after) }));
+      Object.assign(api, { rename });
+      const card = () => document.querySelector<HTMLElement>('#grid .pet[data-pet="o1"]')!;
+      card().querySelector<HTMLButtonElement>('button.rename')!.click();
+      const input = card().querySelector<HTMLInputElement>('.name-edit input')!;
+      expect(input.maxLength).toBe(12);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(card().querySelector('.name-edit')).toBeNull();
+      expect(rename).not.toHaveBeenCalled();
+      card().querySelector<HTMLButtonElement>('button.rename')!.click();
+      const again = card().querySelector<HTMLInputElement>('.name-edit input')!;
+      again.value = '아기부엉이';
+      again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await flush();
+      expect(rename).toHaveBeenCalledWith('o1', '아기부엉이');
+      expect(card().textContent).toContain('아기부엉이');
+      expect(el('switch-note').textContent).toContain('아기부엉이');
+    });
   });
 
   it('메인이 새로고침 신호를 보내면 다시 가져와 그린다(중복으로 쌓이지 않는다)', async () => {

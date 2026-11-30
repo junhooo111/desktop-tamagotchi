@@ -19,7 +19,8 @@
 - **기존 사용자의 진행을 잃지 않는다.** 로컬 저장 파일을 덮어쓰기 전에 항상 백업(`account-sync.ts` 의 `backupLocal`), 서로 다른 진행이 있으면 자동 덮어쓰기 대신 묻는다.
 - 비밀키(Supabase service/secret 키, GitHub 클라이언트 시크릿, DB 비밀번호)는 레포·대화·로그에 두지 않는다. 앱에 들어가는 값은 주소와 publishable 키뿐이다(`src/shared/backend.ts`).
 - 클라이언트는 테이블을 직접 고치지 못하고 서버 함수(RPC)만 부른다. 새 테이블은 RLS 를 켜고 권한을 회수한 뒤 필요한 것만 연다(0001·0004 참고).
-- (2026-11-27) 경매장은 수수료가 없다. 중복 동물은 경험치가 아니라 **별개의 펫(개체)** 으로 남긴다 — 앱(로컬)은 중복이면 경험치 +30 이지만 서버는 거래를 위해 개체로 둔다. 서버 연결(C 단계) 때 화면 문구를 맞춘다.
+- (2026-11-27) 경매장은 수수료가 없다. 중복 동물은 경험치가 아니라 **별개의 펫(개체)** 으로 남긴다. (2026-11-30, v0.21.0) 앱도 이제 **개체 단위**로 저장한다: `collection.pets[개체id]`(종당 한 마리였던 `owned` 는 옛 모양). 마리마다 경험치·레벨·이름·잠금이 따로이고, 레벨 보상 뽑기권도 마리마다 한 번씩이다. 서버 `pets` 행과 id 가 같다(`report_pets_progress` 가 id 별 경험치, `pet_set_name`·`pet_set_locked`).
+- **개체 전환의 안전장치**: 옛 파일을 읽을 때 `sanitizeCollection` 이 종마다 첫 마리(`legacy:<종>:1`)에 기존 경험치·이름·상태를 넘기고 중복 `count` 만큼 갓 뽑은 개체(`legacy:<종>:2…`)를 만든다(같은 파일은 언제나 같은 id). 서버 계정은 `mirrorCollection` 의 `reconcilePets` 가 같은 종의 로컬 개체를 서버 id 와 짝지어 id 를 이어받게 한다. 처음 읽을 때 옛 파일을 `collection.json.before-individual-pets.json` 으로 복사하고, 저장 파일에는 옛 앱이 읽을 수 있게 `owned`(종별 대표) 도 함께 적는다. 서버 마이그레이션 0041 은 같은 종 여러 마리 중 대표 1마리(키우는 동물, 없으면 가장 먼저 얻은 것)만 종 경험치를 두고 나머지는 20 으로 되돌리며 원래 값은 `pets.legacy_xp` 에 남긴다. 옛 `report_pet_progress`(종 단위)는 no-op 이다 — 옛 앱이 마리별 경험치를 덮어쓰지 못하게.
 - 재화는 둘이다: **뽑기권(tickets)** 은 뽑기용, **게임머니(coins)** 는 돌봄·업적·GitHub 커밋으로 얻어 경매장에서만 쓴다(수수료 없음). 원장(ledger)은 재화별로 "잔액 = 원장 합계".
 - 현금화 수단을 만들지 않는다.
 
@@ -60,3 +61,4 @@
 - **저장소 이름**: 2026-11-28 에 GitHub 저장소를 `junhooo111/desktop-tamagotchi` → `junhooo111/dotchi-pet` 로 바꿨다. 옛 주소(raw 공지 파일·릴리스 다운로드·API)는 GitHub 가 넘겨 줘서(확인함) 이미 설치된 앱의 업데이트·공지는 그대로 동작한다. 앞으로 만드는 앱은 새 주소를 쓴다.
 - **이름 정리(2026-11-28)**: 이름은 **Dotchi Pet** 하나로 통일했다(앱 표시 이름·설치 파일 `Dotchi-Pet-Setup-…`·웹·저장소). 저장소 `junhooo111/dotchi-pet`, 웹 `dotchi-pet.vercel.app`, Vercel 프로젝트 `dotchi-pet`. (아래 "앱 안의 짧은 이름 Dotchi" 는 이전 구분이며 지금은 쓰지 않는다)(저장소 `junhooo111/dotchi-pet`, 웹 `dotchi-pet.vercel.app`, Vercel 프로젝트 `dotchi-pet`), 앱 안의 짧은 이름은 **Dotchi Pet**. 저장소는 `desktop-tamagotchi` → `dotchi` → `dotchi-pet` 으로 바뀌었고 옛 이름 주소는 모두 GitHub 가 새 저장소로 넘겨 준다(확인함).
 - **새 PC/다른 PC에서 이어서 작업**: 준비 순서와 로그인이 필요한 일은 `docs/new-pc-setup.md`. 코드·문서·서버 변경 이력은 저장소에 있고, 로그인 정보와 Claude 의 개인 기억은 PC마다 따로다.
+- **개체 전환 이후 새 코드**: 종 id 로 동물을 찾던 곳은 `bestOf(collection, 종)`(경험치 높은 한 마리), 개체는 `collection.pets[id]`, 키우는 동물은 `activeOwned`·`activeSpecies`. 내 펫 목록의 필터·정렬은 순수 함수 `src/shared/pet-list.ts`(시험 포함). 조합·먹이기는 이 개체 모델 위에 얹을 예정(재료 규칙: 키우는·잠근·판매 중·맡긴·마지막 한 마리 제외).

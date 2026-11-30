@@ -90,11 +90,11 @@ export function MyPet() {
         <h2>가진 동물 {data.owned.length}마리</h2>
         <div className="grid">
           {data.owned.map((o) => (
-            <div key={o.id} className="tile" style={{ ['--grade' as string]: 'var(--line)' }}>
+            <div key={o.petId} className="tile" style={{ ['--grade' as string]: 'var(--line)' }}>
               <Pet speciesId={o.id} xp={o.xp} size={72} />
               <div className="tile-name">{o.name || getSpecies(o.id as SpeciesId).name}</div>
-              <div className="tile-sub">Lv.{levelOf(o.xp)}{o.count > 1 ? ` · ${o.count}번 만남` : ''}</div>
-              {o.id === data.activeId && <div className="tile-sub">키우는 중</div>}
+              <div className="tile-sub">Lv.{levelOf(o.xp)}</div>
+              {o.active && <div className="tile-sub">키우는 중</div>}
             </div>
           ))}
         </div>

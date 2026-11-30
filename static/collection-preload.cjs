@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('collectionApi', {
   pullCosmetic: () => ipcRenderer.invoke('collection:pull-cosmetic'),
   // 어떤 동물이든 메인 프로세스가 가진 동물인지 다시 검증한다.
   switchTo: (id) => ipcRenderer.invoke('collection:switch', id),
+  setLocked: (id, locked) => ipcRenderer.invoke('collection:set-locked', id, locked),
+  rename: (id, name) => ipcRenderer.invoke('collection:rename', id, name),
   onRefresh: (callback) => ipcRenderer.on('collection:refresh', () => callback()),
   close: () => ipcRenderer.send('collection:close'),
 });

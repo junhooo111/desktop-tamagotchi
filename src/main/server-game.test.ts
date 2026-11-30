@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { startCollection } from '../shared/collection.js';
+import { ownedIds, sanitizeCollection, speciesCount, startCollection } from '../shared/collection.js';
+import { ACCESSORIES, VARIANTS } from '../shared/species.js';
 import { createPet } from '../shared/pet.js';
 import type { RpcResult } from './account-sync.js';
-import { ServerGame, applyServerPull, friendlyError, mirrorCollection, sittingError, type ServerRpc, type ServerState } from './server-game.js';
+import { ServerGame, applyServerPull, friendlyError, mirrorCollection, sittingError, type ServerPet, type ServerRpc, type ServerState } from './server-game.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pet-server-'));
 const ok = <T,>(data: T): RpcResult<T> => ({ data, error: null });
@@ -67,7 +68,25 @@ describe('ServerGame.refresh / activate', () => {
     const { rpc } = fakeRpc({}, profileTables);
     const g = new ServerGame(rpc, tmpDir());
     expect((await g.refresh()).ok).toBe(true);
-    expect(g.state).toEqual({ tickets: 15, coins: 230, imported: true, pity: 7, equippedSpecies: 'dragon', species: { cat: 250, dragon: 40 }, accessories: ['crown'], variants: ['pastel'], necks: [], effects: [], props: [] });
+    expect(g.state).toEqual({
+      tickets: 15,
+      coins: 230,
+      imported: true,
+      pity: 7,
+      equippedSpecies: 'dragon',
+      equippedPetId: 'p2',
+      pets: [
+        { id: 'p1', speciesId: 'cat', xp: 250, locked: false, name: '', createdAt: 0 },
+        { id: 'p2', speciesId: 'dragon', xp: 40, locked: false, name: '', createdAt: 0 },
+        { id: 'p3', speciesId: 'cat', xp: 30, locked: false, name: '', createdAt: 0 },
+      ],
+      species: { cat: 250, dragon: 40 },
+      accessories: ['crown'],
+      variants: ['pastel'],
+      necks: [],
+      effects: [],
+      props: [],
+    });
   });
 
   it('activate 는 기존 진행 가져오기를 부른 뒤 서버 상태를 읽는다', async () => {
@@ -98,8 +117,9 @@ describe('뽑기', () => {
     const { rpc } = fakeRpc({ gacha_pull: () => ok({ species_id: 'fox', rarity: 'common', tickets: 9, pet_id: 'x' }) }, profileTables);
     const g = new ServerGame(rpc, tmpDir());
     await g.refresh();
-    expect(await g.pullSpecies()).toEqual({ ok: true, result: { speciesId: 'fox', rarity: 'common', tickets: 9 } });
+    expect(await g.pullSpecies()).toEqual({ ok: true, result: { speciesId: 'fox', rarity: 'common', tickets: 9, petId: 'x' } });
     expect(g.state?.tickets).toBe(9);
+    expect(g.state?.pets.some((p) => p.id === 'x' && p.speciesId === 'fox')).toBe(true); // 새 개체가 상태에 들어온다
     expect(g.state?.pity).toBe(8);
   });
 
@@ -251,53 +271,106 @@ describe('GitHub 기여 동기화', () => {
 
 describe('컬렉션에 반영', () => {
   const now = 1_700_000_000_000;
-  const local = () => startCollection(createPet('rabbit', now), now);
-  const state: ServerState = { tickets: 15, coins: 0, imported: false, pity: 7, equippedSpecies: 'dragon', species: { cat: 250, dragon: 40 }, accessories: ['crown', 'laser'], variants: ['pastel'] };
+  const local = () => startCollection(createPet('rabbit', now), now, '', 'r-1');
+  const sp = (id: string, speciesId: string, xp: number, extra: Partial<ServerPet> = {}): ServerPet => ({ id, speciesId, xp, locked: false, name: '', createdAt: 0, ...extra });
+  const state: ServerState = {
+    tickets: 15,
+    coins: 0,
+    imported: false,
+    pity: 7,
+    equippedSpecies: 'dragon',
+    equippedPetId: 'p2',
+    pets: [sp('p1', 'cat', 250), sp('p2', 'dragon', 40)],
+    species: { cat: 250, dragon: 40 },
+    accessories: ['crown', 'laser'],
+    variants: ['pastel'],
+  };
 
   it('서버의 뽑기권·천장·동물·꾸미기를 덮어쓰되 로컬 동물과 지금 키우는 동물은 지우지 않는다', () => {
     const c = mirrorCollection(local(), state, now);
     expect(c.tickets).toBe(15);
     expect(c.sinceHidden).toBe(7);
-    expect(Object.keys(c.owned).sort()).toEqual(['cat', 'dragon', 'rabbit']);
-    expect(c.owned.cat?.pet.xp).toBe(250);
-    expect(c.active).toBe('rabbit');
+    expect(ownedIds(c)).toEqual(['rabbit', 'cat', 'dragon']); // 도감 순서
+    expect(c.pets['p1']?.pet.xp).toBe(250);
+    expect(c.active).toBe('r-1');
     expect(c.accessories).toEqual(['crown']); // 모르는 꾸미기(laser)는 버린다
     expect(c.variants).toEqual(['pastel']);
   });
 
   it('이미 가져온 계정은 서버가 기준이다: 경매장에서 판 동물은 사라지고 키우던 동물이 없어지면 서버의 장착 동물로 바뀐다', () => {
     const c = mirrorCollection(local(), { ...state, imported: true }, now);
-    expect(Object.keys(c.owned).sort()).toEqual(['cat', 'dragon']);
-    expect(c.active).toBe('dragon');
+    expect(Object.keys(c.pets).sort()).toEqual(['p1', 'p2']);
+    expect(c.active).toBe('p2');
   });
 
   it('서버에 동물이 하나도 없으면 아무것도 지우지 않는다', () => {
-    const c = mirrorCollection(local(), { ...state, imported: true, species: {} }, now);
-    expect(Object.keys(c.owned)).toEqual(['rabbit']);
+    const c = mirrorCollection(local(), { ...state, imported: true, pets: [], species: {} }, now);
+    expect(Object.keys(c.pets)).toEqual(['r-1']);
   });
 
-  it('이미 가진 동물은 서버 경험치가 더 높을 때만 올린다', () => {
-    const base = mirrorCollection(local(), { ...state, species: { rabbit: 500 } }, now);
-    expect(base.owned.rabbit?.pet.xp).toBe(500);
-    const again = mirrorCollection(base, { ...state, species: { rabbit: 100 } }, now);
-    expect(again.owned.rabbit?.pet.xp).toBe(500);
+  it('같은 id 의 동물은 서버 경험치가 더 높을 때만 올리고, 잠금은 서버 값을 따른다', () => {
+    const c0 = mirrorCollection(local(), { ...state, pets: [sp('r-1', 'rabbit', 500, { locked: true })] }, now);
+    expect(c0.pets['r-1']?.pet.xp).toBe(500);
+    expect(c0.pets['r-1']?.locked).toBe(true);
+    const again = mirrorCollection(c0, { ...state, pets: [sp('r-1', 'rabbit', 100)] }, now);
+    expect(again.pets['r-1']?.pet.xp).toBe(500);
+    expect(again.pets['r-1']?.locked).toBe(false);
   });
 
-  it('서버 뽑기: 처음 나온 동물은 새로, 같은 동물은 횟수와 경험치(+30)로 반영한다', () => {
-    const first = applyServerPull(local(), { speciesId: 'cat', rarity: 'common', tickets: 9 }, now)!;
-    expect(first).toMatchObject({ isNew: true, count: 1, hidden: false });
+  it('닉네임: 이 PC 에 이름이 있으면 그것을 두고, 없으면 서버 이름을 받는다', () => {
+    const named = { ...local(), pets: { 'r-1': { ...local().pets['r-1']!, name: '토순이' } } };
+    expect(mirrorCollection(named, { ...state, pets: [sp('r-1', 'rabbit', 0, { name: '서버이름' })] }, now).pets['r-1']?.name).toBe('토순이');
+    expect(mirrorCollection(local(), { ...state, pets: [sp('r-1', 'rabbit', 0, { name: '서버이름' })] }, now).pets['r-1']?.name).toBe('서버이름');
+    // 서버에만 있는 동물도 이름을 가져온다
+    expect(mirrorCollection(local(), { ...state, pets: [sp('p9', 'owl', 20, { name: '부엉' })] }, now).pets['p9']?.name).toBe('부엉');
+  });
+
+  it('옛 저장에서 풀어 낸 동물(legacy:…)은 같은 종의 서버 동물과 짝이 되어 서버 id 를 이어받고, 경험치 높은 쪽이 대표와 짝이다', () => {
+    const old = sanitizeCollection(
+      { owned: { cat: { pet: { speciesId: 'cat', xp: 640, hunger: 70, happiness: 60, lastTickAt: 5 }, name: '나비', count: 3, obtainedAt: 100, rewardedLevel: 8 } }, active: 'cat', tickets: 1 },
+      ACCESSORIES,
+      VARIANTS,
+    )!;
+    expect(Object.keys(old.pets).sort()).toEqual(['legacy:cat:1', 'legacy:cat:2', 'legacy:cat:3']);
+    const server: ServerState = {
+      ...state,
+      imported: true,
+      equippedPetId: 'c-main',
+      equippedSpecies: 'cat',
+      pets: [sp('c-b', 'cat', 20, { createdAt: 3 }), sp('c-main', 'cat', 250, { createdAt: 2 }), sp('c-c', 'cat', 20, { createdAt: 4 })],
+      species: { cat: 250 },
+    };
+    const c = mirrorCollection(old, server, now);
+    expect(Object.keys(c.pets).sort()).toEqual(['c-b', 'c-c', 'c-main']);
+    expect(c.pets['c-main']!.name).toBe('나비'); // 대표(키우는 동물)가 옛 첫 마리의 이름·상태를 이어받는다
+    expect(c.pets['c-main']!.pet.xp).toBe(640); // 로컬이 더 높으면 유지
+    expect(c.pets['c-main']!.rewardedLevel).toBe(8);
+    expect(c.active).toBe('c-main'); // 키우던 동물이 서버 id 로 바뀌어도 계속 키운다
+    expect(c.pets['c-b']!.name).toBe('');
+  });
+
+  it('서버에 마리 수가 더 많으면 모자란 만큼 새로 만든다', () => {
+    const c = mirrorCollection(local(), { ...state, imported: false, pets: [sp('p1', 'cat', 250), sp('p5', 'cat', 20), sp('p6', 'cat', 20)] }, now);
+    expect(speciesCount(c, 'cat')).toBe(3);
+    expect(c.pets['p5']!.pet.xp).toBe(20);
+  });
+
+  it('서버 뽑기: 서버가 알려 준 id 로 새 개체가 생기고, 같은 동물이 또 나와도 별개의 개체다(경험치 보너스 없음)', () => {
+    const first = applyServerPull(local(), { speciesId: 'cat', rarity: 'common', tickets: 9, petId: 'n1' }, now)!;
+    expect(first).toMatchObject({ isNew: true, count: 1, hidden: false, petId: 'n1' });
     expect(first.collection.tickets).toBe(9);
     expect(first.collection.pulls).toBe(1);
     expect(first.collection.sinceHidden).toBe(1);
-    const dupe = applyServerPull(first.collection, { speciesId: 'cat', rarity: 'common', tickets: 6 }, now)!;
-    expect(dupe).toMatchObject({ isNew: false, count: 2 });
-    expect(dupe.collection.owned.cat?.pet.xp).toBe((first.collection.owned.cat?.pet.xp ?? 0) + 30);
+    const dupe = applyServerPull(first.collection, { speciesId: 'cat', rarity: 'common', tickets: 6, petId: 'n2' }, now)!;
+    expect(dupe).toMatchObject({ isNew: false, count: 2, petId: 'n2' });
+    expect(dupe.collection.pets['n1']?.pet.xp).toBe(first.collection.pets['n1']?.pet.xp);
+    expect(dupe.collection.pets['n2']?.pet.xp).toBe(first.collection.pets['n1']?.pet.xp);
   });
 
   it('히든이 나오면 천장이 0, 모르는 종은 무시한다', () => {
     const c = { ...local(), sinceHidden: 20 };
-    expect(applyServerPull(c, { speciesId: 'dragon', rarity: 'hidden', tickets: 3 }, now)?.collection.sinceHidden).toBe(0);
-    expect(applyServerPull(c, { speciesId: 'alien', rarity: 'common', tickets: 3 }, now)).toBeNull();
+    expect(applyServerPull(c, { speciesId: 'dragon', rarity: 'hidden', tickets: 3, petId: 'h1' }, now)?.collection.sinceHidden).toBe(0);
+    expect(applyServerPull(c, { speciesId: 'alien', rarity: 'common', tickets: 3, petId: 'a1' }, now)).toBeNull();
   });
 });
 

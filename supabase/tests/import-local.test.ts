@@ -38,11 +38,13 @@ describe('기존 로컬 진행 가져오기 (import_local_collection)', () => {
     const u = await signUp(db, 'veteran');
     await saveCollection(u, played);
     const r = await run(u);
-    expect(r).toEqual({ imported: true, pets: 3, tickets: 12, cosmetics: 3 });
+    expect(r).toEqual({ imported: true, pets: 5, tickets: 12, cosmetics: 3 }); // 고양이는 3마리(중복 횟수 count)
 
-    const pets = (await db.query<{ species_id: string; xp: number; level: number }>('select species_id, xp, level from public.pets where owner_id = $1 order by species_id', [u])).rows;
+    const pets = (await db.query<{ species_id: string; xp: number; level: number }>('select species_id, xp, level from public.pets where owner_id = $1 order by species_id, xp desc', [u])).rows;
     expect(pets).toEqual([
       { species_id: 'cat', xp: 250, level: 6 },
+      { species_id: 'cat', xp: 20, level: 2 }, // 중복으로 가졌던 나머지는 갓 뽑은 상태
+      { species_id: 'cat', xp: 20, level: 2 },
       { species_id: 'dragon', xp: 40, level: 3 },
       { species_id: 'rabbit', xp: 0, level: 1 },
     ]);
@@ -69,7 +71,7 @@ describe('기존 로컬 진행 가져오기 (import_local_collection)', () => {
     await saveCollection(u, played);
     await run(u);
     expect(await run(u)).toEqual({ imported: false, reason: 'already_imported' });
-    expect((await db.query('select id from public.pets where owner_id = $1', [u])).rows).toHaveLength(3);
+    expect((await db.query('select id from public.pets where owner_id = $1', [u])).rows).toHaveLength(5);
     expect(await ticketsOf(db, u)).toBe(15);
   });
 
@@ -128,7 +130,7 @@ describe('기존 로컬 진행 가져오기 (import_local_collection)', () => {
     await saveCollection(u, played);
     await run(u);
     const own = await as(db, u, async () => (await db.query('select pets, tickets, cosmetics from public.account_imports')).rows);
-    expect(own).toEqual([{ pets: 3, tickets: 12, cosmetics: 3 }]);
+    expect(own).toEqual([{ pets: 5, tickets: 12, cosmetics: 3 }]);
     expect(await errorOf(() => as(db, u, () => db.query('delete from public.account_imports')))).toMatch(/permission denied/);
     expect(await errorOf(() => as(db, null, () => db.query('select * from public.account_imports')))).toMatch(/permission denied/);
   });

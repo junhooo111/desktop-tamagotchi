@@ -655,3 +655,13 @@
 ## 2026-11-30 — v0.20.13
 
 - 오류 수집에 `rpc_reject:<함수>:<코드>` 종류를 더한 릴리스(위 항목). 그 밖의 변화 없음.
+
+## 2026-11-30 — 동물을 마리마다(개체) 따로 키우기, 내 펫 목록 개편, 닉네임·잠금
+
+- **왜**: 같은 종이 여러 마리여도 다 같은 레벨이던 것이 어색했고, 앞으로 조합·먹이기(개체의 누적 경험치를 재료로)를 하려면 마리마다 경험치가 있어야 한다. 서버 `pets` 는 이미 마리마다 행이 있었지만 앱이 종 단위로 합쳐서 다뤘고 `report_pet_progress` 가 같은 종의 모든 행을 같은 경험치로 맞췄다.
+- **모델**: `Collection.pets`(개체 id → `OwnedPet{id, pet, name, locked, obtainedAt, rewardedLevel}`), `active` 는 개체 id. 뽑으면 항상 새 개체(중복 경험치 +30 은 없어졌다). 레벨 보상은 마리마다 따로(사용자 결정).
+- **이전**: 위 CLAUDE.md 의 "개체 전환의 안전장치". 로컬 파일은 `sanitizeCollection` 이 풀고, 서버 계정은 `reconcilePets` 가 서버 id 와 짝짓는다. 서버 0041 은 같은 종 여러 마리 중 대표 1마리만 종 경험치를 두고 나머지는 20 으로(원래 값은 `legacy_xp`). 가져오기(`import_local_collection`)는 새 모양(마리마다)과 옛 모양(`count` 만큼 여러 마리)을 모두 읽는다.
+- **서버(0041)**: `pets.locked`·`pets.name`·`pets.legacy_xp`, `report_pets_progress`(id 별·올리기만), `pet_set_locked`, `pet_set_name`(앱과 같은 규칙으로 서버도 다듬음), `my_pets` 에 `locked`·`name`, `create_listing` 이 잠근 동물을 `pet_locked` 로 거절, 옛 `report_pet_progress` 는 no-op.
+- **내 펫 화면**: 마리마다 한 줄, 검색·등급/잠금 필터·6가지 정렬(방향 전환), 카드 안에서 닉네임 바꾸기(Enter 저장/Esc 취소)·잠금. 키우는 동물은 항상 맨 앞. 규칙은 `shared/pet-list.ts`.
+- **웹**: `#/pet` 의 가진 동물이 마리마다 나온다(같은 읽기 코드 `sanitizeCollection` 이 옛·새 모양 모두 읽는다).
+- **다음**: 조합(같은 등급 3마리 → 다음 등급, 성공 확률 80/60/40/20/10%, 5회째 확정)과 경험치 먹이기(먹이는 개체 경험치의 60% + 등급 기본값 10~320)는 이 개체 모델 위에 v0.21.1 로 올린다.

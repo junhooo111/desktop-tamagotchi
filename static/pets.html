@@ -14,6 +14,34 @@
       </div>
       <p class="hint">한 번에 한 마리만 꺼내서 키울 수 있어요. 꺼내 두지 않은 동물은 시간이 멈춰 있어요. 아직 못 만난 동물은 메뉴의 `도감·기록…` 에서 볼 수 있어요.</p>
       <p class="hint" id="switch-note" role="status"></p>
+      <div class="list-controls" role="search">
+        <input id="list-search" type="search" placeholder="이름·종 검색" aria-label="이름이나 종으로 검색" autocomplete="off" />
+        <select id="list-rarity" aria-label="등급">
+          <option value="all">등급 전체</option>
+          <option value="common">일반</option>
+          <option value="uncommon">고급</option>
+          <option value="rare">희귀</option>
+          <option value="special">특별</option>
+          <option value="legend">전설</option>
+          <option value="hidden">히든</option>
+        </select>
+        <select id="list-lock" aria-label="잠금">
+          <option value="all">잠금 전체</option>
+          <option value="locked">잠근 것만</option>
+          <option value="unlocked">안 잠근 것만</option>
+        </select>
+        <select id="list-sort" aria-label="정렬">
+          <option value="level">레벨순</option>
+          <option value="xp">경험치순</option>
+          <option value="rarity">등급순</option>
+          <option value="obtained">얻은 순</option>
+          <option value="name">이름순</option>
+          <option value="species">종순</option>
+        </select>
+        <button id="list-dir" type="button"></button>
+      </div>
+      <p class="hint" id="list-count" role="status"></p>
+      <p class="hint" id="list-empty" hidden>조건에 맞는 동물이 없어요.</p>
       <div id="grid" class="grid"></div>
       <footer>
         <button id="close-pets" type="button">닫기</button>

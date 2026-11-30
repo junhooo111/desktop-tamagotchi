@@ -148,7 +148,7 @@ When you pull an animal or a cosmetic, a strip of cells **spins sideways.** It s
 
 - **Pity**: if no Legendary appears, the 50th pull always gives one (Hidden has no pity and only comes at its low odds). The counter resets when a Legendary or Hidden appears. The gacha window shows how many pulls are left.
 - Adding animals never changes a grade's total, only the per-animal odds inside that grade.
-- **A duplicate** raises that animal's count and gives +30 XP.
+- **A duplicate** becomes a separate animal. Even within the same species, each one has its own XP, level and nickname.
 - An animal pull costs **3 tickets**; a cosmetic pull costs **2**. When logged in, the odds and results are decided by the **server**.
 
 ### How to get tickets
@@ -166,7 +166,7 @@ When you pull an animal or a cosmetic, a strip of cells **spins sideways.** It s
 
 ### My pets window
 
-Right-click → **`My pets…`**. It shows only the animals you own: **the one you are raising comes first**, then the rest by level, each with level, stage, name, and a grade tag. **`Take out`** saves the current animal's state and puts it to rest. Names are set in [Customize](#customize). **Pull history** (in the gacha window) shows your last 100 pulls, and each animal's best level and stage are synced to the server every 5 minutes so the website stays current.
+Right-click → **`My pets…`**. Every animal you own gets **its own row** (even within the same species): **the one you are raising comes first**, then the rest in your chosen order, each with level, stage, XP, nickname, and a grade tag. You can **search** by name or species, **filter** by grade and lock state, and **sort** by level, XP, grade, date obtained, name or species. **`✏ Name`** changes that one animal's nickname (up to 12 characters; saved per animal and synced to the server, so other PCs show it too). **`🔒 Lock`** keeps an animal out of the auction house (and out of the upcoming fusion and feeding); the server enforces it. Level-up ticket rewards are given once **per animal**. **`Take out`** saves the current animal's state and puts it to rest. Names are set in [Customize](#customize). **Pull history** (in the gacha window) shows your last 100 pulls, and each animal's best level and stage are synced to the server every 5 minutes so the website stays current.
 
 ### Gift box
 

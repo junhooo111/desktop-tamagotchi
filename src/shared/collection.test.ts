@@ -3,22 +3,27 @@ import {
   CARE_PER_TICKET,
   COST,
   DAILY_TICKETS,
-  DUPLICATE_XP,
   LEGEND_PITY,
   PULLED_START_XP,
   WELCOME_TICKETS,
+  bestOf,
   buildCollectionView,
   claimCare,
   claimDaily,
+  legacyOwned,
   percentEach,
   levelRewards,
   migrateCollection,
   newOwned,
   ownedIds,
+  petList,
   pullCosmetic,
   pullSpecies,
+  renamePet,
   rollSpecies,
   sanitizeCollection,
+  setLocked,
+  speciesCount,
   startCollection,
   switchActive,
   syncActive,
@@ -32,7 +37,7 @@ import { ACCESSORIES, EFFECTS, HIDDEN_SPECIES, NECKS, SPECIES, VARIANTS, species
 import { GACHA_ACCESSORIES } from './wardrobe.js';
 
 const NOW = 1_000_000;
-const start = (): Collection => startCollection({ ...createPet('cat', NOW), xp: 300 }, NOW);
+const start = (): Collection => startCollection({ ...createPet('cat', NOW), xp: 300 }, NOW, '', 'cat-1');
 const withTickets = (c: Collection, tickets: number): Collection => ({ ...c, tickets });
 /** 정해 둔 값을 차례로 돌려주는 난수(다 쓰면 마지막 값 반복) */
 const seq = (...values: number[]) => {
@@ -110,32 +115,65 @@ describe('동물 뽑기', () => {
   it('처음 나온 동물은 새끼로 컬렉션에 들어오고, 뽑기권과 횟수가 바뀐다', () => {
     const c = withTickets(start(), 5);
     const { collection, result } = pullSpecies(c, NOW, () => 0.75); // 부엉이(희귀)
-    expect(result).toMatchObject({ ok: true, id: 'owl', rarity: 'rare', isNew: true, hidden: false, count: 1, xpBonus: 0 });
+    expect(result).toMatchObject({ ok: true, id: 'owl', rarity: 'rare', isNew: true, hidden: false, count: 1 });
     expect(collection.tickets).toBe(5 - COST.species);
     expect(collection.pulls).toBe(1);
-    expect(collection.owned.owl).toMatchObject({ count: 1, name: '' });
-    expect(collection.owned.owl!.pet.xp).toBe(PULLED_START_XP);
-    expect(stageOf(collection.owned.owl!.pet)).toBe('baby'); // 알이 아니라 바로 새끼로 나온다
-    expect(collection.active).toBe('cat'); // 꺼내는 건 따로 한다
+    expect(bestOf(collection, 'owl')).toMatchObject({ name: '', locked: false });
+    expect(speciesCount(collection, 'owl')).toBe(1);
+    expect(bestOf(collection, 'owl')!.pet.xp).toBe(PULLED_START_XP);
+    expect(stageOf(bestOf(collection, 'owl')!.pet)).toBe('baby'); // 알이 아니라 바로 새끼로 나온다
+    expect(collection.active).toBe('cat-1'); // 꺼내는 건 따로 한다
   });
 
-  it('이미 가진 동물이 나오면 중복으로 세고, 그 동물이 경험치를 받는다', () => {
+  it('이미 가진 동물이 또 나오면 별개의 개체로 남고(경험치도 따로), 가진 마리 수가 는다', () => {
     const c = withTickets(start(), 10);
-    const first = pullSpecies(c, NOW, () => 0.75).collection;
-    const { collection, result } = pullSpecies(first, NOW, () => 0.75);
-    expect(result).toMatchObject({ ok: true, id: 'owl', isNew: false, count: 2, xpBonus: DUPLICATE_XP });
-    expect(collection.owned.owl!.count).toBe(2);
-    expect(collection.owned.owl!.pet.xp).toBe(PULLED_START_XP + DUPLICATE_XP);
+    let n = 0;
+    const newId = () => `pet-${++n}`;
+    const first = pullSpecies(c, NOW, () => 0.75, newId).collection;
+    const { collection, result } = pullSpecies(first, NOW, () => 0.75, newId);
+    expect(result).toMatchObject({ ok: true, id: 'owl', isNew: false, count: 2, petId: 'pet-2' });
+    expect(speciesCount(collection, 'owl')).toBe(2);
+    expect(collection.pets['pet-1']!.pet.xp).toBe(PULLED_START_XP);
+    expect(collection.pets['pet-2']!.pet.xp).toBe(PULLED_START_XP); // 중복이라고 한쪽이 경험치를 받지 않는다
+    expect(ownedIds(collection)).toEqual(['cat', 'owl']); // 종 목록에는 한 번만 나온다
+  });
+
+  it('같은 종도 마리마다 경험치·이름·잠금이 따로다', () => {
+    const c = withTickets(start(), 10);
+    const two = pullSpecies(pullSpecies(c, NOW, () => 0.75, () => 'a').collection, NOW, () => 0.75, () => 'b').collection;
+    const grown = { ...two, pets: { ...two.pets, a: { ...two.pets['a']!, pet: { ...two.pets['a']!.pet, xp: 900 } } } };
+    expect(grown.pets['a']!.pet.xp).toBe(900);
+    expect(grown.pets['b']!.pet.xp).toBe(PULLED_START_XP);
+    expect(bestOf(grown, 'owl')!.id).toBe('a'); // 경험치가 높은 쪽이 대표
+    const named = renamePet(setLocked(grown, 'b', true), 'b', '작은 부엉이');
+    expect(named.pets['b']).toMatchObject({ locked: true, name: '작은 부엉이' });
+    expect(named.pets['a']).toMatchObject({ locked: false, name: '' });
+    // 바뀐 게 없으면 같은 객체
+    expect(setLocked(named, 'b', true)).toBe(named);
+    expect(renamePet(named, 'b', '작은 부엉이')).toBe(named);
+    expect(setLocked(named, 'nope', true)).toBe(named);
+  });
+
+  it('레벨 보상은 마리마다 따로 받는다', () => {
+    const c = withTickets(start(), 10);
+    const two = pullSpecies(pullSpecies(c, NOW, () => 0.75, () => 'a').collection, NOW, () => 0.75, () => 'b').collection;
+    const lv10 = 10 * 9 ** 2;
+    const grown = { ...two, pets: { ...two.pets, a: { ...two.pets['a']!, pet: { ...two.pets['a']!.pet, xp: lv10 } }, b: { ...two.pets['b']!, pet: { ...two.pets['b']!.pet, xp: lv10 } } } };
+    const ra = levelRewards(grown, 'a');
+    expect(ra.tickets).toBe(ticketsForLevel(3) + ticketsForLevel(5) + ticketsForLevel(8) + ticketsForLevel(10)); // 새끼로 나온 레벨 2 다음부터
+    const rb = levelRewards(ra.collection, 'b'); // a 가 받았어도 b 는 자기 몫을 따로 받는다
+    expect(rb.tickets).toBe(ra.tickets);
+    expect(levelRewards(rb.collection, 'a').tickets).toBe(0); // 같은 마리는 두 번 받지 않는다
   });
 
   it('전설이나 히든이 나오면 천장 카운터가 0 으로 돌아가고, 아니면 늘어난다', () => {
     const c = { ...withTickets(start(), 20), sinceHidden: 7 };
     const legend = pullSpecies(c, NOW, () => 0.9601).collection;
     expect(legend.sinceHidden).toBe(0);
-    expect(legend.owned.dragon).toBeDefined();
+    expect(bestOf(legend, 'dragon')).toBeDefined();
     const hidden = pullSpecies({ ...legend, sinceHidden: 9 }, NOW, () => 0.995).collection;
     expect(hidden.sinceHidden).toBe(0);
-    expect(hidden.owned.tortoise).toBeDefined();
+    expect(bestOf(hidden, 'tortoise')).toBeDefined();
     const common = pullSpecies(hidden, NOW, () => 0.1).collection;
     expect(common.sinceHidden).toBe(1);
   });
@@ -250,9 +288,10 @@ describe('뽑기권을 버는 길', () => {
 
   it('levelRewards: 아직 안 준 레벨 보상을 한꺼번에 주고, 같은 보상을 두 번 주지 않는다', () => {
     const c = start(); // 고양이 xp 300 → 레벨 6, 보상 이미 받은 것으로 시작
-    expect(levelRewards(c, 'cat').tickets).toBe(0);
-    const up = { ...c, owned: { cat: { ...c.owned.cat!, pet: { ...c.owned.cat!.pet, xp: 10 * 9 ** 2 } } } }; // 레벨 10
-    const r = levelRewards(up, 'cat');
+    expect(levelRewards(c, c.active).tickets).toBe(0);
+    const cat = bestOf(c, 'cat')!;
+    const up = { ...c, pets: { [cat.id]: { ...cat, pet: { ...cat.pet, xp: 10 * 9 ** 2 } } } }; // 레벨 10
+    const r = levelRewards(up, cat.id);
     expect(r.level).toBe(10);
     expect(r.tickets).toBe(ticketsForLevel(8) + ticketsForLevel(10));
     expect(r.collection.tickets).toBe(up.tickets + r.tickets);
@@ -292,17 +331,17 @@ describe('시작과 옮겨 오기', () => {
   it('startCollection: 받은 동물 하나와 시작 뽑기권', () => {
     const c = start();
     expect(ownedIds(c)).toEqual(['cat']);
-    expect(c).toMatchObject({ active: 'cat', tickets: WELCOME_TICKETS, pulls: 0 });
-    expect(c.owned.cat!.rewardedLevel).toBe(levelOf(300));
+    expect(c).toMatchObject({ active: 'cat-1', tickets: WELCOME_TICKETS, pulls: 0 });
+    expect(bestOf(c, 'cat')!.rewardedLevel).toBe(levelOf(300));
   });
 
   it('예전 버전에서 올라오면 이미 업적으로 열어 둔 동물도 새끼로 함께 넣어 준다', () => {
     const pet = { ...createPet('cat', NOW), xp: 300 };
     const c = migrateCollection(pet, { 'first-confirm': 1, 'fix-10': 1 }, NOW, '콩이');
     expect(ownedIds(c)).toEqual(['cat', 'fox', 'penguin']);
-    expect(c.owned.cat!.name).toBe('콩이');
-    expect(c.owned.fox!.pet.xp).toBe(PULLED_START_XP);
-    expect(c.active).toBe('cat');
+    expect(bestOf(c, 'cat')!.name).toBe('콩이');
+    expect(bestOf(c, 'fox')!.pet.xp).toBe(PULLED_START_XP);
+    expect(c.pets[c.active]!.pet.speciesId).toBe('cat');
     // 지금 키우는 동물이 열어 둔 동물이면 중복해서 넣지 않는다
     expect(ownedIds(migrateCollection({ ...pet, speciesId: 'fox' }, { 'first-confirm': 1 }, NOW))).toEqual(['fox']);
   });
@@ -312,38 +351,40 @@ describe('한 마리만 꺼내기', () => {
   const two = (): Collection => pullSpecies(withTickets(start(), 6), NOW, () => 0.75).collection; // 고양이 + 부엉이
 
   it('가진 동물만 꺼낼 수 있다', () => {
-    expect(switchActive(two(), 'dragon', createPet('cat', NOW), '', NOW)).toBeNull();
+    expect(switchActive(two(), 'no-such-pet', createPet('cat', NOW), '', NOW)).toBeNull();
   });
 
   it('바꾸면 지금 동물의 상태·이름이 저장되고, 꺼낸 동물은 자기 상태·이름으로 나온다', () => {
     const c = two();
-    const cat = { ...c.owned.cat!.pet, xp: 777, hunger: 12 };
-    const r = switchActive(c, 'owl', cat, '야옹이', NOW + 5_000)!;
-    expect(r.collection.active).toBe('owl');
-    expect(r.collection.owned.cat).toMatchObject({ name: '야옹이' });
-    expect(r.collection.owned.cat!.pet).toMatchObject({ xp: 777, hunger: 12 }); // 넣어 둔 동안 상태가 그대로다
+    const cat = { ...bestOf(c, 'cat')!.pet, xp: 777, hunger: 12 };
+    const owlId = bestOf(c, 'owl')!.id;
+    const catId = bestOf(c, 'cat')!.id;
+    const r = switchActive(c, owlId, cat, '야옹이', NOW + 5_000)!;
+    expect(r.collection.active).toBe(owlId);
+    expect(bestOf(r.collection, 'cat')).toMatchObject({ name: '야옹이' });
+    expect(bestOf(r.collection, 'cat')!.pet).toMatchObject({ xp: 777, hunger: 12 }); // 넣어 둔 동안 상태가 그대로다
     expect(r.pet.speciesId).toBe('owl');
     expect(r.pet.xp).toBe(PULLED_START_XP);
     expect(r.pet.lastTickAt).toBe(NOW + 5_000); // 꺼낸 순간부터 시간이 흐른다
     expect(r.name).toBe('');
     // 다시 고양이로 돌아오면 저장해 둔 상태 그대로다
-    const back = switchActive(r.collection, 'cat', r.pet, '', NOW + 9_000)!;
+    const back = switchActive(r.collection, catId, r.pet, '', NOW + 9_000)!;
     expect(back.pet).toMatchObject({ xp: 777, hunger: 12, lastTickAt: NOW + 9_000 });
     expect(back.name).toBe('야옹이');
   });
 
   it('이미 꺼낸 동물을 고르면 그대로다', () => {
     const c = two();
-    const r = switchActive(c, 'cat', c.owned.cat!.pet, '', NOW)!;
-    expect(r.collection.active).toBe('cat');
+    const r = switchActive(c, 'cat-1', bestOf(c, 'cat')!.pet, '', NOW)!;
+    expect(r.collection.active).toBe('cat-1');
   });
 
   it('syncActive: 지금 동물의 상태를 컬렉션에 반영하고, 바뀐 게 없으면 같은 객체를 돌려준다', () => {
     const c = start();
-    expect(syncActive(c, c.owned.cat!.pet, '')).toBe(c);
-    const grown = syncActive(c, { ...c.owned.cat!.pet, xp: 999 }, '두부');
-    expect(grown.owned.cat).toMatchObject({ name: '두부' });
-    expect(grown.owned.cat!.pet.xp).toBe(999);
+    expect(syncActive(c, bestOf(c, 'cat')!.pet, '')).toBe(c);
+    const grown = syncActive(c, { ...bestOf(c, 'cat')!.pet, xp: 999 }, '두부');
+    expect(bestOf(grown, 'cat')).toMatchObject({ name: '두부' });
+    expect(bestOf(grown, 'cat')!.pet.xp).toBe(999);
   });
 });
 
@@ -368,8 +409,24 @@ describe('화면에 보여 줄 값', () => {
   it('히든 동물이 충분히 자라면 전설 단계로 보인다', () => {
     const c = start();
     const dragon = newOwned('dragon', NOW, 10 * (LEGEND_LEVEL - 1) ** 2);
-    const v = buildCollectionView({ ...c, owned: { ...c.owned, dragon } }, 0);
+    const v = buildCollectionView({ ...c, pets: { ...c.pets, [dragon.id]: dragon } }, 0);
     expect(v.entries.find((e) => e.id === 'dragon')).toMatchObject({ stage: 'legend', level: LEGEND_LEVEL });
+    expect(v.pets.find((e) => e.id === 'dragon')).toMatchObject({ stage: 'legend', level: LEGEND_LEVEL });
+  });
+
+  it('내 펫 목록은 같은 종도 마리마다 한 줄이고, 도감(entries)은 종마다 한 줄에 마리 수를 센다', () => {
+    const c = withTickets(start(), 9);
+    let n = 0;
+    const three = pullSpecies(pullSpecies(c, NOW, () => 0.75, () => `o${++n}`).collection, NOW, () => 0.75, () => `o${++n}`).collection;
+    const lock = setLocked(three, 'o2', true);
+    const v = buildCollectionView(lock, 0);
+    expect(v.pets.map((p) => p.petId)).toEqual(['cat-1', 'o1', 'o2']); // 얻은 순
+    expect(v.pets.filter((p) => p.id === 'owl')).toHaveLength(2);
+    expect(v.pets.find((p) => p.petId === 'o2')).toMatchObject({ locked: true, active: false });
+    expect(v.pets.find((p) => p.petId === 'cat-1')).toMatchObject({ active: true });
+    expect(v.activePetId).toBe('cat-1');
+    expect(v.entries.find((e) => e.id === 'owl')).toMatchObject({ owned: true, count: 2 });
+    expect(v.ownedCount).toBe(2); // 도감은 종 수
   });
 });
 
@@ -388,13 +445,19 @@ describe('저장 파일 검증', () => {
   });
 
   it('깨졌거나 비어 있으면 null 이라 예전 저장에서 옮겨 오게 한다', () => {
-    for (const bad of [null, undefined, 1, 'x', [], {}, { owned: {} }, { owned: { cat: { pet: 'x' } } }]) expect(clean(bad)).toBeNull();
+    for (const bad of [null, undefined, 1, 'x', [], {}, { owned: {} }, { owned: { cat: { pet: 'x' } } }, { pets: {} }, { pets: { a: { pet: { speciesId: 'cat' } } } }]) expect(clean(bad)).toBeNull();
   });
 
   it('이상한 항목만 버리고 나머지는 살린다(모르는 동물·음수·범위 밖 값·없는 장식)', () => {
+    const cat = ok.pets['cat-1'];
     const raw = {
       ...ok,
-      owned: { ...ok.owned, chimera: ok.owned.cat, dog: { pet: { xp: 5, hunger: 500, happiness: -3, lastTickAt: 1 }, name: '<b>멍멍</b>', count: -4 } },
+      pets: {
+        ...ok.pets,
+        'x-1': { ...cat, id: 'x-1', pet: { ...cat.pet, speciesId: 'chimera' } },
+        'dog-1': { id: 'dog-1', pet: { speciesId: 'dog', xp: 5, hunger: 500, happiness: -3, lastTickAt: 1 }, name: '<b>멍멍</b>', locked: 'yes' },
+        'bad id!': { ...cat },
+      },
       tickets: -7,
       accessories: ['ribbon', 'laser', 3],
       variants: ['mono', 'neon'],
@@ -403,13 +466,78 @@ describe('저장 파일 검증', () => {
     };
     const c = clean(raw)!;
     expect(ownedIds(c)).toEqual(['cat', 'dog']);
-    expect(c.owned.dog!.pet).toMatchObject({ hunger: 100, happiness: 0, clean: 100 });
-    expect(c.owned.dog!.name).toBe('b멍멍/b');
-    expect(c.owned.dog!.count).toBe(1);
+    expect(Object.keys(c.pets).sort()).toEqual(['cat-1', 'dog-1']);
+    expect(bestOf(c, 'dog')!.pet).toMatchObject({ hunger: 100, happiness: 0, clean: 100 });
+    expect(bestOf(c, 'dog')!.name).toBe('b멍멍/b');
+    expect(bestOf(c, 'dog')!.locked).toBe(false); // true 가 아니면 잠기지 않는다
     expect(c.tickets).toBe(0);
     expect(c.accessories).toEqual(['ribbon']);
     expect(c.variants).toEqual(['mono']);
-    expect(c.active).toBe('cat'); // 없는 동물이면 가진 동물 중 첫 번째
+    expect(c.pets[c.active]).toBeDefined(); // 없는 동물이면 가진 동물 중 가장 먼저 얻은 것
     expect(c.lastDaily).toBe('');
   });
+
+  it('새 모양은 저장했다가 읽어도 그대로다(잠금·이름·여러 마리)', () => {
+    const c = withTickets(start(), 9);
+    let n = 0;
+    const many = renamePet(setLocked(pullSpecies(pullSpecies(c, NOW, () => 0.75, () => `o${++n}`).collection, NOW, () => 0.75, () => `o${++n}`).collection, 'o1', true), 'o2', '둘째');
+    const back = clean(JSON.parse(JSON.stringify(many)))!;
+    expect(back).toEqual(many);
+  });
+});
+
+describe('옛 저장(종마다 한 마리) 읽기', () => {
+  const clean = (raw: unknown) => sanitizeCollection(raw, ACCESSORIES, VARIANTS);
+  const cat = { speciesId: 'cat', xp: 640, hunger: 70, happiness: 60, lastTickAt: 5, lastTouchAt: 0, clean: 90 };
+  const oldFile = (): Record<string, unknown> => ({
+    owned: {
+      cat: { pet: cat, name: '나비', count: 3, obtainedAt: 100, rewardedLevel: 8 },
+      dog: { pet: { ...cat, speciesId: 'dog', xp: 40 }, name: '', count: 1, obtainedAt: 200, rewardedLevel: 3 },
+    },
+    active: 'dog',
+    tickets: 7,
+    pulls: 12,
+    sinceHidden: 4,
+  });
+
+  it('종마다 첫 마리가 경험치·이름·상태를 이어받고, 중복으로 가졌던 나머지는 갓 뽑은 상태의 개체가 된다', () => {
+    const c = clean(oldFile())!;
+    expect(Object.keys(c.pets).sort()).toEqual(['legacy:cat:1', 'legacy:cat:2', 'legacy:cat:3', 'legacy:dog:1']);
+    expect(c.pets['legacy:cat:1']).toMatchObject({ name: '나비', locked: false, rewardedLevel: 8, obtainedAt: 100 });
+    expect(c.pets['legacy:cat:1']!.pet).toMatchObject({ xp: 640, hunger: 70, happiness: 60 });
+    for (const id of ['legacy:cat:2', 'legacy:cat:3']) {
+      expect(c.pets[id]!.pet.xp).toBe(PULLED_START_XP);
+      expect(c.pets[id]!.name).toBe('');
+      expect(c.pets[id]!.rewardedLevel).toBe(levelOf(PULLED_START_XP));
+    }
+    expect(speciesCount(c, 'cat')).toBe(3);
+    expect(ownedIds(c)).toEqual(['cat', 'dog']);
+    expect(c.tickets).toBe(7);
+  });
+
+  it('키우던 동물은 옛 active(종)가 가리키던 첫 마리로 이어지고, 같은 파일은 언제 읽어도 같은 id 가 나온다', () => {
+    const a = clean(oldFile())!;
+    const b = clean(oldFile())!;
+    expect(a.active).toBe('legacy:dog:1');
+    expect(Object.keys(b.pets)).toEqual(Object.keys(a.pets));
+    expect(petList(a).map((o) => o.id)).toEqual(petList(b).map((o) => o.id));
+  });
+
+  it('보유 수가 터무니없이 커도 99마리까지만 만든다', () => {
+    const f = oldFile();
+    (f['owned'] as Record<string, { count: number }>)['cat']!.count = 1_000_000;
+    expect(speciesCount(clean(f)!, 'cat')).toBe(100);
+  });
+
+  it('옛 앱이 읽을 수 있게 저장 파일에 함께 적는 owned 는 종마다 가장 경험치 높은 한 마리와 마리 수다', () => {
+    const c = clean(oldFile())!;
+    const legacy = legacyOwned(c);
+    expect(Object.keys(legacy).sort()).toEqual(['cat', 'dog']);
+    expect(legacy['cat']).toMatchObject({ name: '나비', count: 3, rewardedLevel: 8 });
+    expect(legacy['cat']!.pet.xp).toBe(640);
+    // 새 모양과 옛 모양이 함께 있으면 새 모양(pets)만 읽는다
+    const both = { ...JSON.parse(JSON.stringify(c)), owned: legacy };
+    expect(clean(both)!.pets).toEqual(c.pets);
+  });
+
 });

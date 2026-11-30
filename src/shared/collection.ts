@@ -2,7 +2,8 @@
  * 컬렉션과 뽑기: 가진 동물 목록, 뽑기 재화(뽑기권), 뽑기 규칙, 레벨·출석·돌봄 보상.
  *
  * 동물은 뽑기로만 얻는다(꾸미기 장식과 색은 업적으로도 얻고 뽑기로도 얻는다). 가진 동물은 여러 마리여도 한 마리만 꺼내서 키운다.
- * 동물마다 상태(경험치·배고픔·기분·청결)·이름·중복으로 뽑은 횟수를 따로 저장한다. 꺼내 두지 않은 동물은 시간이 멈춘다.
+ * 같은 종이어도 **마리마다 따로**(개체) 상태(경험치·배고픔·기분·청결)·이름·잠금을 저장한다. 꺼내 두지 않은 동물은 시간이 멈춘다.
+ * (v0.21 이전에는 종마다 한 마리로 합쳐 저장했다. 옛 저장 파일은 읽을 때 개체로 풀어 준다: sanitizeCollection)
  *
  * 순수 함수라서 시계·파일·난수를 밖에서 받아 테스트한다. 저장은 main/collection-store.ts 가 맡는다.
  */
@@ -34,7 +35,7 @@ export const UPTIME_TICKETS_PER_DAY = 1;
 export const UPDATE_GIFT_TICKETS = 2;
 /** 쓰다듬기·밥·놀기·씻기·산책을 이만큼 하면 뽑기권 1장 */
 export const CARE_PER_TICKET = 25;
-/** 이미 가진 동물이 또 나오면 그 동물이 받는 경험치 */
+/** (옛 규칙) 이미 가진 동물이 또 나오면 그 종이 받던 경험치. 이제 중복은 별개의 개체라서 주지 않는다. */
 export const DUPLICATE_XP = 30;
 /** 전설이 안 나온 채로 이만큼 뽑으면 다음 뽑기는 전설이 나온다(천장). 히든은 천장 없이 낮은 확률로만 나온다. */
 export const LEGEND_PITY = 50;
@@ -51,21 +52,28 @@ const totalPercent = (): number => RARITIES.reduce((sum, r) => sum + (speciesOf(
 
 // ---- 자료형 ----
 
+/** 새 개체의 id. 서버에 연결된 계정은 서버가 정한 id(pets.id)를 쓰고, 로컬 전용 개체는 앱이 만든다. */
+export const newPetId = (): string => globalThis.crypto.randomUUID();
+
+/** 가진 동물 한 마리(개체). 같은 종이어도 마리마다 하나씩이다. */
 export interface OwnedPet {
+  /** 개체 id (서버에 연결된 계정은 서버 pets.id 와 같다) */
+  id: string;
   pet: PetState;
   /** 이 동물에게 지어 준 이름(없으면 빈 문자열) */
   name: string;
-  /** 같은 동물을 뽑은 횟수(처음 얻은 것까지 센다) */
-  count: number;
+  /** 잠그면 조합·먹이기·판매에서 빠진다 */
+  locked: boolean;
   obtainedAt: number;
   /** 레벨 보상을 이미 준 가장 높은 레벨(같은 보상을 두 번 주지 않는다) */
   rewardedLevel: number;
 }
 
 export interface Collection {
-  owned: Partial<Record<SpeciesId, OwnedPet>>;
-  /** 지금 꺼내서 키우는 동물 */
-  active: SpeciesId;
+  /** 가진 동물 전부(개체 id → 한 마리). 같은 종이 여러 마리여도 마리마다 따로다. */
+  pets: Record<string, OwnedPet>;
+  /** 지금 꺼내서 키우는 동물(개체 id) */
+  active: string;
   tickets: number;
   /** 지금까지 한 동물 뽑기 횟수 */
   pulls: number;
@@ -101,16 +109,16 @@ export interface Collection {
 
 // ---- 만들기 ----
 
-export function newOwned(speciesId: SpeciesId, now: number, xp = PULLED_START_XP): OwnedPet {
+export function newOwned(speciesId: SpeciesId, now: number, xp = PULLED_START_XP, id: string = newPetId()): OwnedPet {
   const pet = { ...createPet(speciesId, now), xp };
-  return { pet, name: '', count: 1, obtainedAt: now, rewardedLevel: levelOf(xp) };
+  return { id, pet, name: '', locked: false, obtainedAt: now, rewardedLevel: levelOf(xp) };
 }
 
 /** 처음 시작: 받은(임의의) 동물 하나와 시작 뽑기권. */
-export function startCollection(pet: PetState, now: number, name = ''): Collection {
+export function startCollection(pet: PetState, now: number, name = '', id: string = newPetId()): Collection {
   return {
-    owned: { [pet.speciesId]: { pet, name, count: 1, obtainedAt: now, rewardedLevel: levelOf(pet.xp) } },
-    active: pet.speciesId,
+    pets: { [id]: { id, pet, name, locked: false, obtainedAt: now, rewardedLevel: levelOf(pet.xp) } },
+    active: id,
     tickets: WELCOME_TICKETS,
     pulls: 0,
     sinceHidden: 0,
@@ -139,37 +147,72 @@ export function migrateCollection(pet: PetState, achievements: Readonly<Record<s
   const c = startCollection(pet, now, name);
   for (const s of SPECIES) {
     const need = LEGACY_SPECIES_UNLOCK[s.id];
-    if (need !== undefined && achievements[need] !== undefined && c.owned[s.id] === undefined) c.owned[s.id] = newOwned(s.id, now);
+    if (need !== undefined && achievements[need] !== undefined && !owns(c, s.id)) {
+      const o = newOwned(s.id, now);
+      c.pets[o.id] = o;
+    }
   }
   return c;
 }
 
 // ---- 조회 ----
 
-export const ownedIds = (c: Collection): SpeciesId[] => SPECIES.map((s) => s.id).filter((id) => c.owned[id] !== undefined);
-export const owns = (c: Collection, id: SpeciesId): boolean => c.owned[id] !== undefined;
+/** 가진 개체 목록(획득 순) */
+export const petList = (c: Collection): OwnedPet[] => Object.values(c.pets).sort((a, b) => a.obtainedAt - b.obtainedAt || (a.id < b.id ? -1 : 1));
+/** 한 종을 몇 마리 가졌는가 */
+export const speciesCount = (c: Collection, id: SpeciesId): number => Object.values(c.pets).filter((o) => o.pet.speciesId === id).length;
+/** 가진 종(중복 없이, 도감 순서) */
+export const ownedIds = (c: Collection): SpeciesId[] => {
+  const have = new Set(Object.values(c.pets).map((o) => o.pet.speciesId));
+  return SPECIES.map((s) => s.id).filter((id) => have.has(id));
+};
+export const owns = (c: Collection, id: SpeciesId): boolean => Object.values(c.pets).some((o) => o.pet.speciesId === id);
+/** 한 종 중에서 경험치가 가장 높은 한 마리(없으면 undefined). 같은 경험치면 먼저 얻은 쪽 */
+export const bestOf = (c: Collection, id: SpeciesId): OwnedPet | undefined =>
+  petList(c)
+    .filter((o) => o.pet.speciesId === id)
+    .reduce<OwnedPet | undefined>((b, o) => (!b || o.pet.xp > b.pet.xp ? o : b), undefined);
+/** 지금 꺼내서 키우는 동물(없으면 undefined) */
+export const activeOwned = (c: Collection): OwnedPet | undefined => c.pets[c.active];
+/** 지금 키우는 동물의 종 */
+export const activeSpecies = (c: Collection): SpeciesId | undefined => c.pets[c.active]?.pet.speciesId;
 
 // ---- 꺼낸 동물 ----
 
 /** 지금 꺼낸 동물의 상태와 이름을 컬렉션에 반영한다(저장 직전에 부른다). */
 export function syncActive(c: Collection, pet: PetState, name: string): Collection {
-  const cur = c.owned[c.active];
+  const cur = c.pets[c.active];
   if (!cur || cur.pet.speciesId !== pet.speciesId) return c;
   if (cur.pet === pet && cur.name === name) return c;
-  return { ...c, owned: { ...c.owned, [c.active]: { ...cur, pet, name } } };
+  return { ...c, pets: { ...c.pets, [c.active]: { ...cur, pet, name } } };
 }
 
 /**
  * 다른 동물로 바꿔 꺼낸다. 지금 동물은 상태를 저장해 넣어 두고(시간이 멈춘다), 꺼낸 동물은 지금부터 시간이 흐른다.
  * 가진 동물이 아니면 null.
  */
-export function switchActive(c: Collection, id: SpeciesId, current: PetState, currentName: string, now: number): { collection: Collection; pet: PetState; name: string } | null {
-  const target = c.owned[id];
+export function switchActive(c: Collection, id: string, current: PetState, currentName: string, now: number): { collection: Collection; pet: PetState; name: string } | null {
+  const target = c.pets[id];
   if (!target) return null;
   const saved = syncActive(c, current, currentName);
   if (id === saved.active) return { collection: saved, pet: target.pet, name: target.name };
   const pet = { ...target.pet, lastTickAt: now };
-  return { collection: { ...saved, active: id, owned: { ...saved.owned, [id]: { ...target, pet } } }, pet, name: target.name };
+  return { collection: { ...saved, active: id, pets: { ...saved.pets, [id]: { ...target, pet } } }, pet, name: target.name };
+}
+
+/** 한 마리를 잠그거나 푼다. 없는 개체면 그대로 둔다. */
+export function setLocked(c: Collection, id: string, locked: boolean): Collection {
+  const o = c.pets[id];
+  if (!o || o.locked === locked) return c;
+  return { ...c, pets: { ...c.pets, [id]: { ...o, locked } } };
+}
+
+/** 한 마리의 이름을 바꾼다(지금 키우는 동물이면 settings.petName 도 함께 바꿔야 해서 호출한 쪽이 맡는다). */
+export function renamePet(c: Collection, id: string, name: string): Collection {
+  const o = c.pets[id];
+  const clean = sanitizePetName(name);
+  if (!o || o.name === clean) return c;
+  return { ...c, pets: { ...c.pets, [id]: { ...o, name: clean } } };
 }
 
 // ---- 동물 뽑기 ----
@@ -199,19 +242,16 @@ export function rollSpecies(rng: () => number, sinceTop: number): { id: SpeciesI
 
 export type SpeciesPull =
   | { ok: false; reason: string }
-  | { ok: true; id: SpeciesId; rarity: Rarity; hidden: boolean; isNew: boolean; count: number; xpBonus: number };
+  | { ok: true; id: SpeciesId; rarity: Rarity; hidden: boolean; isNew: boolean; count: number; petId: string };
 
-export function pullSpecies(c: Collection, now: number, rng: () => number): { collection: Collection; result: SpeciesPull } {
+export function pullSpecies(c: Collection, now: number, rng: () => number, newId: () => string = newPetId): { collection: Collection; result: SpeciesPull } {
   if (c.tickets < COST.species) return { collection: c, result: { ok: false, reason: `뽑기권이 모자라요 (${COST.species}장 필요)` } };
   const roll = rollSpecies(rng, c.sinceHidden);
   const base: Collection = { ...c, tickets: c.tickets - COST.species, pulls: c.pulls + 1, sinceHidden: PITY_RESETS_ON.includes(roll.rarity) ? 0 : c.sinceHidden + 1 };
-  const have = base.owned[roll.id];
-  if (!have) {
-    return { collection: { ...base, owned: { ...base.owned, [roll.id]: newOwned(roll.id, now) } }, result: { ok: true, id: roll.id, rarity: roll.rarity, hidden: roll.hidden, isNew: true, count: 1, xpBonus: 0 } };
-  }
-  // 이미 가진 동물: 횟수가 늘고 그 동물이 경험치를 받는다(꺼내 둔 동물이면 지금 상태에 더한다).
-  const grown: OwnedPet = { ...have, count: have.count + 1, pet: { ...have.pet, xp: have.pet.xp + DUPLICATE_XP } };
-  return { collection: { ...base, owned: { ...base.owned, [roll.id]: grown } }, result: { ok: true, id: roll.id, rarity: roll.rarity, hidden: roll.hidden, isNew: false, count: grown.count, xpBonus: DUPLICATE_XP } };
+  // 같은 동물이 또 나와도 별개의 개체로 남는다(마리마다 경험치·이름이 따로다).
+  const had = speciesCount(c, roll.id);
+  const o = newOwned(roll.id, now, PULLED_START_XP, newId());
+  return { collection: { ...base, pets: { ...base.pets, [o.id]: o } }, result: { ok: true, id: roll.id, rarity: roll.rarity, hidden: roll.hidden, isNew: had === 0, count: had + 1, petId: o.id } };
 }
 
 // ---- 꾸미기 뽑기 ----
@@ -279,15 +319,15 @@ export function ticketsForLevel(level: number): number {
   return 0;
 }
 
-/** 꺼낸 동물이 레벨이 올랐으면 아직 안 준 레벨 보상을 합쳐서 준다. */
-export function levelRewards(c: Collection, id: SpeciesId): { collection: Collection; tickets: number; level: number } {
-  const have = c.owned[id];
+/** 그 동물(개체)이 레벨이 올랐으면 아직 안 준 레벨 보상을 합쳐서 준다. 레벨 보상은 마리마다 따로 한 번씩이다. */
+export function levelRewards(c: Collection, id: string): { collection: Collection; tickets: number; level: number } {
+  const have = c.pets[id];
   if (!have) return { collection: c, tickets: 0, level: 0 };
   const level = levelOf(have.pet.xp);
   if (level <= have.rewardedLevel) return { collection: c, tickets: 0, level };
   let tickets = 0;
   for (let l = have.rewardedLevel + 1; l <= level; l++) tickets += ticketsForLevel(l);
-  return { collection: { ...c, tickets: c.tickets + tickets, owned: { ...c.owned, [id]: { ...have, rewardedLevel: level } } }, tickets, level };
+  return { collection: { ...c, tickets: c.tickets + tickets, pets: { ...c.pets, [id]: { ...have, rewardedLevel: level } } }, tickets, level };
 }
 
 /** 오늘 처음 켰으면 출석 보상을 준다. today 는 로컬 날짜 'YYYY-MM-DD'. */
@@ -348,8 +388,29 @@ export interface CollectionEntry {
   level: number;
   stage: Stage;
   xp: number;
+  /** 이 종을 몇 마리 가졌는가 */
   count: number;
+  /** 이 종의 한 마리가 지금 키우는 동물인가 */
   active: boolean;
+}
+
+/** 가진 동물 한 마리(내 펫 목록의 한 줄) */
+export interface PetEntry {
+  /** 개체 id */
+  petId: string;
+  /** 종 */
+  id: SpeciesId;
+  speciesName: string;
+  hidden: boolean;
+  rarity: Rarity;
+  /** 지어 준 이름 */
+  name: string;
+  level: number;
+  stage: Stage;
+  xp: number;
+  active: boolean;
+  locked: boolean;
+  obtainedAt: number;
 }
 
 export interface CollectionView {
@@ -358,8 +419,14 @@ export interface CollectionView {
   pulls: number;
   /** 천장까지 남은 뽑기 수 */
   untilPity: number;
+  /** 지금 키우는 동물의 종 */
   active: SpeciesId;
+  /** 지금 키우는 동물의 개체 id */
+  activePetId: string;
+  /** 종별 도감(가진 종과 못 가진 종 전부) */
   entries: CollectionEntry[];
+  /** 가진 동물 한 마리 한 마리(획득 순). 같은 종도 따로 나온다. */
+  pets: PetEntry[];
   ownedCount: number;
   total: number;
   /** 꾸미기 뽑기로 아직 얻을 수 있는 개수 */
@@ -371,20 +438,41 @@ export interface CollectionView {
 }
 
 export function buildCollectionView(c: Collection, cosmeticLeft: number): CollectionView {
+  const list = petList(c);
+  const activeSp = activeSpecies(c);
   const entries: CollectionEntry[] = SPECIES.map((s) => {
-    const o = c.owned[s.id];
+    // 같은 종을 여러 마리 가졌으면 경험치가 가장 높은 한 마리를 대표로 보여 준다
+    const mine = list.filter((o) => o.pet.speciesId === s.id);
+    const best = mine.reduce<OwnedPet | undefined>((b, o) => (!b || o.pet.xp > b.pet.xp ? o : b), undefined);
     return {
       id: s.id,
       speciesName: s.name,
       hidden: s.rarity === 'hidden',
       rarity: s.rarity,
-      owned: o !== undefined,
-      name: o?.name ?? '',
-      level: o ? levelOf(o.pet.xp) : 0,
-      stage: o ? stageOf(o.pet) : 'egg',
-      xp: o ? Math.floor(o.pet.xp) : 0,
-      count: o?.count ?? 0,
-      active: c.active === s.id,
+      owned: best !== undefined,
+      name: best?.name ?? '',
+      level: best ? levelOf(best.pet.xp) : 0,
+      stage: best ? stageOf(best.pet) : 'egg',
+      xp: best ? Math.floor(best.pet.xp) : 0,
+      count: mine.length,
+      active: activeSp === s.id,
+    };
+  });
+  const pets: PetEntry[] = list.map((o) => {
+    const sp = SPECIES.find((s) => s.id === o.pet.speciesId)!;
+    return {
+      petId: o.id,
+      id: sp.id,
+      speciesName: sp.name,
+      hidden: sp.rarity === 'hidden',
+      rarity: sp.rarity,
+      name: o.name,
+      level: levelOf(o.pet.xp),
+      stage: stageOf(o.pet),
+      xp: Math.floor(o.pet.xp),
+      active: o.id === c.active,
+      locked: o.locked,
+      obtainedAt: o.obtainedAt,
     };
   });
   return {
@@ -392,13 +480,29 @@ export function buildCollectionView(c: Collection, cosmeticLeft: number): Collec
     cost: COST,
     pulls: c.pulls,
     untilPity: Math.max(0, LEGEND_PITY - c.sinceHidden),
-    active: c.active,
+    active: activeSp ?? SPECIES[0]!.id,
+    activePetId: c.active,
     entries,
+    pets,
     ownedCount: entries.filter((e) => e.owned).length,
     total: entries.length,
     cosmeticLeft,
     chances: RARITIES.filter((r) => speciesOf(r).length > 0).map((rarity) => ({ rarity, count: speciesOf(rarity).length, each: percentEach(rarity), total: GRADE_PERCENT[rarity] })),
   };
+}
+
+/**
+ * 저장 파일에 함께 적는 옛 모양(owned: 종 → 가장 경험치 높은 한 마리 + 보유 수).
+ * v0.21 이전 앱이 이 파일(다른 PC 의 계정 저장분 등)을 읽어도 컬렉션이 비었다고 오해해 새로 시작하지 않게 하는 호환용이다.
+ * 새 앱은 pets 가 있으면 owned 를 읽지 않는다.
+ */
+export function legacyOwned(c: Collection): Record<string, { pet: PetState; name: string; count: number; obtainedAt: number; rewardedLevel: number }> {
+  const out: Record<string, { pet: PetState; name: string; count: number; obtainedAt: number; rewardedLevel: number }> = {};
+  for (const sp of SPECIES) {
+    const best = bestOf(c, sp.id);
+    if (best) out[sp.id] = { pet: best.pet, name: best.name, count: speciesCount(c, sp.id), obtainedAt: best.obtainedAt, rewardedLevel: best.rewardedLevel };
+  }
+  return out;
 }
 
 // ---- 저장 파일 검증 ----
@@ -422,27 +526,59 @@ function sanitizePet(raw: unknown, id: SpeciesId): PetState | null {
   };
 }
 
-/** 어떤 값이 와도 죽지 않고, 읽을 수 없으면 null 을 돌려준다(그러면 호출한 쪽이 예전 저장에서 옮겨 온다). */
+/** 개체 id 로 쓸 수 있는 글자(서버 uuid 도, 옛 저장을 풀 때 만든 legacy:… 도 통과한다) */
+const PET_ID = /^[A-Za-z0-9:_-]{1,64}$/;
+
+/**
+ * 어떤 값이 와도 죽지 않고, 읽을 수 없으면 null 을 돌려준다(그러면 호출한 쪽이 예전 저장에서 옮겨 온다).
+ * 두 모양을 읽는다: 새 모양(`pets`: 개체 id → 한 마리)과 v0.21 이전의 옛 모양(`owned`: 종 → 한 마리 + 중복 횟수 count).
+ * 옛 모양은 개체로 풀어 준다: 종마다 첫 마리가 기존 경험치·이름·상태를 그대로 이어받고(id `legacy:<종>:1`),
+ * 중복으로 가졌던 나머지는 갓 뽑은 동물로 만든다(id `legacy:<종>:2`…). 같은 파일은 언제 읽어도 같은 id 가 나온다.
+ */
 export function sanitizeCollection(raw: unknown, validAccessories: readonly Accessory[], validVariants: readonly Variant[]): Collection | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const ownedRaw = typeof r['owned'] === 'object' && r['owned'] !== null ? (r['owned'] as Record<string, unknown>) : {};
-  const owned: Collection['owned'] = {};
-  for (const s of SPECIES) {
-    const o = ownedRaw[s.id];
-    if (typeof o !== 'object' || o === null) continue;
-    const e = o as Record<string, unknown>;
-    const pet = sanitizePet(e['pet'], s.id);
-    if (!pet) continue;
-    owned[s.id] = { pet, name: sanitizePetName(e['name']), count: Math.max(1, count(e['count'], 1)), obtainedAt: isNum(e['obtainedAt']) ? e['obtainedAt'] : 0, rewardedLevel: count(e['rewardedLevel'], levelOf(pet.xp)) };
+  const pets: Collection['pets'] = {};
+  let legacyActive: string | undefined;
+  if (typeof r['pets'] === 'object' && r['pets'] !== null) {
+    for (const [id, o] of Object.entries(r['pets'] as Record<string, unknown>)) {
+      if (!PET_ID.test(id) || typeof o !== 'object' || o === null) continue;
+      const e = o as Record<string, unknown>;
+      const rawPet = typeof e['pet'] === 'object' && e['pet'] !== null ? (e['pet'] as Record<string, unknown>) : null;
+      const sid = rawPet?.['speciesId'];
+      if (!isSpeciesId(sid)) continue;
+      const pet = sanitizePet(rawPet, sid);
+      if (!pet) continue;
+      pets[id] = { id, pet, name: sanitizePetName(e['name']), locked: e['locked'] === true, obtainedAt: isNum(e['obtainedAt']) ? e['obtainedAt'] : 0, rewardedLevel: count(e['rewardedLevel'], levelOf(pet.xp)) };
+    }
+  } else if (typeof r['owned'] === 'object' && r['owned'] !== null) {
+    const ownedRaw = r['owned'] as Record<string, unknown>;
+    for (const s of SPECIES) {
+      const o = ownedRaw[s.id];
+      if (typeof o !== 'object' || o === null) continue;
+      const e = o as Record<string, unknown>;
+      const pet = sanitizePet(e['pet'], s.id);
+      if (!pet) continue;
+      const obtainedAt = isNum(e['obtainedAt']) ? e['obtainedAt'] : 0;
+      const first = `legacy:${s.id}:1`;
+      pets[first] = { id: first, pet, name: sanitizePetName(e['name']), locked: false, obtainedAt, rewardedLevel: count(e['rewardedLevel'], levelOf(pet.xp)) };
+      if (r['active'] === s.id) legacyActive = first;
+      const extra = Math.min(99, Math.max(1, count(e['count'], 1)) - 1);
+      for (let i = 0; i < extra; i++) {
+        const id = `legacy:${s.id}:${i + 2}`;
+        const fresh = newOwned(s.id, obtainedAt, PULLED_START_XP, id);
+        pets[id] = { ...fresh, pet: { ...fresh.pet, lastTickAt: pet.lastTickAt } };
+      }
+    }
   }
-  const ids = ownedIds({ owned } as Collection);
-  if (ids.length === 0) return null;
+  const all = Object.keys(pets);
+  if (all.length === 0) return null;
+  const first = petList({ pets } as Collection)[0]!.id;
   const history = sanitizeHistory(r['history']);
-  const active = isSpeciesId(r['active']) && owned[r['active']] ? r['active'] : ids[0]!;
+  const active = typeof r['active'] === 'string' && pets[r['active']] ? r['active'] : (legacyActive ?? first);
   const list = <T extends string>(v: unknown, valid: readonly T[]): T[] => (Array.isArray(v) ? valid.filter((x) => v.includes(x)) : []);
   return {
-    owned,
+    pets,
     active,
     tickets: count(r['tickets']),
     pulls: count(r['pulls']),

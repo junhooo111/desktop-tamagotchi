@@ -37,10 +37,11 @@ export const demoMyPet = (): MyPetView => ({
   name: '여름이',
   look: { accessory: 'santa', neck: 'scarf' },
   owned: [
-    { id: 'dragon', xp: 900, name: '', count: 1 },
-    { id: 'fox', xp: 520, name: '여름이', count: 2 },
-    { id: 'panda', xp: 300, name: '', count: 1 },
-    { id: 'cat', xp: 160, name: '', count: 1 },
+    { petId: 'd1', id: 'dragon', xp: 900, name: '', active: true },
+    { petId: 'f1', id: 'fox', xp: 520, name: '여름이', active: false },
+    { petId: 'f2', id: 'fox', xp: 60, name: '', active: false },
+    { petId: 'p1', id: 'panda', xp: 300, name: '', active: false },
+    { petId: 'c1', id: 'cat', xp: 160, name: '', active: false },
   ],
   petAt: (now) => ({ speciesId: 'fox', xp: 520, hunger: Math.max(0, 82 - (now - Date.now()) / 360_000), happiness: 64, clean: 71, lastTickAt: Date.now(), lastTouchAt: Date.now() - 3_600_000 }),
 });
