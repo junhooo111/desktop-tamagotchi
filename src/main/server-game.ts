@@ -12,6 +12,7 @@ import { DUPLICATE_XP, newOwned, type Collection } from '../shared/collection.js
 import { isAccessory, isEffect, isNeck, isProp, isSpeciesId, isVariant, rarityOf } from '../shared/species.js';
 import { PITY_RESETS_ON, isRarity, type Rarity } from '../shared/rarity.js';
 import { cosmeticTradable } from '../shared/cosmetics.js';
+import { parseSittings, type CareKind, type SittingView } from '../shared/sitting.js';
 
 export interface ServerRpc {
   call<T>(fn: string, args?: Record<string, unknown>): Promise<RpcResult<T>>;
@@ -198,6 +199,27 @@ export function friendlyError(message: string): string {
   return '서버에서 처리하지 못했어요: ' + message.slice(0, 80);
 }
 
+/** 펫 맡아주기 함수가 돌려주는 오류 글(같은 코드라도 친구 찾기와 뜻이 달라서 따로 둔다) */
+export function sittingError(message: string): string {
+  if (/already_sitting/.test(message)) return '이미 맡기는 중이거나 요청 중인 펫이에요';
+  if (/declined_recently/.test(message)) return '방금 거절당했어요. 하루 뒤에 다시 요청할 수 있어요';
+  if (/egg_not_allowed/.test(message)) return '알은 맡길 수 없어요. 부화한 뒤에 해 주세요';
+  if (/sitter_limit/.test(message)) return '돌보미는 동시에 세 마리까지만 맡을 수 있어요';
+  if (/not_friends/.test(message)) return '친구 사이일 때만 할 수 있어요';
+  if (/not_active/.test(message)) return '지금 맡기는 중이 아니에요';
+  if (/not_requested/.test(message)) return '이미 답했거나 만료된 요청이에요';
+  if (/not_responder|not_initiator/.test(message)) return '이 요청은 상대만 답할 수 있어요';
+  if (/care_too_fast/.test(message)) return '조금 있다가 다시 해 주세요';
+  if (/already_full/.test(message)) return '배불러요!';
+  if (/too_hungry/.test(message)) return '배고파서 못 놀아요…';
+  if (/already_clean/.test(message)) return '이미 깨끗해요!';
+  if (/daily_care_limit/.test(message)) return '오늘은 이 펫을 더 돌볼 수 없어요(하루 60번까지)';
+  if (/bad_state|bad_kind|bad_role/.test(message)) return '펫 상태를 보내지 못했어요. 앱을 업데이트해 주세요';
+  if (/not_found/.test(message)) return '맡김 기록을 찾지 못했어요';
+  if (/function .* does not exist|PGRST202/i.test(message)) return '서버가 아직 맡아주기를 지원하지 않아요';
+  return friendlyError(message);
+}
+
 const isNetwork = (message: string): boolean => /fetch failed|network|timeout|ENOTFOUND|ECONN|Failed to fetch/i.test(message);
 
 export class ServerGame {
@@ -253,15 +275,17 @@ export class ServerGame {
 
   /** 서버의 내 상태를 읽는다. */
   async refresh(): Promise<{ ok: boolean; message?: string }> {
-    const [profile, pets, cos, imp] = await Promise.all([
-      this.rpc.select<{ tickets: number; coins: number; pity: number; equipped_pet_id: string | null }>('profiles', 'tickets, coins, pity, equipped_pet_id'),
-      this.rpc.select<{ id: string; species_id: string; xp: number }>('pets', 'id, species_id, xp'),
+    const [profile, allPets, cos, imp] = await Promise.all([
+      this.rpc.select<{ user_id: string; tickets: number; coins: number; pity: number; equipped_pet_id: string | null }>('profiles', 'user_id, tickets, coins, pity, equipped_pet_id'),
+      // 주의: 서버의 읽기 규칙(pets_read)은 "내 펫 + 경매장에 올라온 남의 펫"을 모두 보여 준다. 그래서 owner_id 로 내 것만 걸러야 한다.
+      this.rpc.select<{ id: string; owner_id: string; species_id: string; xp: number }>('pets', 'id, owner_id, species_id, xp'),
       this.rpc.select<{ kind: string; item_id: string }>('cosmetics', 'kind, item_id'),
       this.rpc.select<{ user_id: string }>('account_imports', 'user_id'),
     ]);
-    const err = profile.error ?? pets.error ?? cos.error;
+    const err = profile.error ?? allPets.error ?? cos.error;
     const p = profile.data?.[0];
     if (err || !p) return { ok: false, message: friendlyError(err?.message ?? '프로필을 찾지 못했어요') };
+    const pets = { data: (allPets.data ?? []).filter((x) => typeof p.user_id === 'string' && x.owner_id === p.user_id) };
     const species: Record<string, number> = {};
     for (const pet of pets.data ?? []) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
     const equipped = (pets.data ?? []).find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
@@ -407,6 +431,52 @@ export class ServerGame {
   async cosmeticGifts(since: string): Promise<CosmeticGiftRow[] | null> {
     const r = await this.rpc.call<CosmeticGiftRow[]>('cosmetic_gifts_received', { p_since: since });
     return r.error || !Array.isArray(r.data) ? null : r.data;
+  }
+
+  // ---- 펫 맡아주기(서버 0037) ----
+
+  /** 내 맡김 목록(요청 중·맡기는 중·최근 끝난 것). 서버에 닿지 않거나 아직 지원하지 않으면 null. */
+  async sittings(): Promise<SittingView[] | null> {
+    const r = await this.rpc.call<unknown>('my_sittings');
+    return r.error || !Array.isArray(r.data) ? null : parseSittings(r.data);
+  }
+
+  private async sittingCall(name: string, args: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    const r = await this.rpc.call<Record<string, unknown>>(name, args);
+    if (r.error || !r.data) return { ok: false, message: sittingError(r.error?.message ?? '') };
+    return { ok: true, message: '', data: r.data };
+  }
+
+  /** 맡김 요청. as 가 'owner' 면 내 펫을 맡기겠다는 부탁(펫 상태를 함께 보낸다), 'sitter' 면 내가 돌봐 주겠다는 제안. */
+  sittingRequest(friendshipId: string, as: 'owner' | 'sitter', state?: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    return this.sittingCall('sitting_request', { p_friendship: friendshipId, p_as: as, p_state: as === 'owner' ? (state ?? null) : null });
+  }
+
+  /** 요청에 답한다. 주인이 수락할 때는 지금 펫 상태를 함께 보낸다(돌보미가 제안한 요청일 때 필수). */
+  sittingRespond(id: string, accept: boolean, state?: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    return this.sittingCall('sitting_respond', { p_id: id, p_accept: accept, p_state: state ?? null });
+  }
+
+  sittingCancel(id: string): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    return this.sittingCall('sitting_cancel', { p_id: id });
+  }
+
+  /** 돌보미가 돌본다. 성공하면 돌보미 펫이 받을 경험치(sitter_xp)와 친밀도 결과(friend)가 data 에 있다. */
+  sittingCare(id: string, kind: CareKind): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    return this.sittingCall('sitting_care', { p_id: id, p_kind: kind });
+  }
+
+  /** 주인이 데려오거나 돌보미가 그만둔다. */
+  sittingEnd(id: string): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    return this.sittingCall('sitting_end', { p_id: id });
+  }
+
+  /** 돌보미가 6시간 이상 이어 간 보상(뽑기권)을 받아 간다. 받았으면 true. */
+  async sittingRewardClaim(id: string): Promise<boolean> {
+    const r = await this.rpc.call<{ paid?: boolean; tickets?: number }>('sitting_reward_claim', { p_id: id });
+    if (r.error || !r.data) return false;
+    if (r.data.paid === true && this.state && typeof r.data.tickets === 'number') this.state = { ...this.state, tickets: r.data.tickets };
+    return r.data.paid === true;
   }
 
   /** 친구가 나에게 보낸 뽑기권 선물(since 이후, 오래된 순). 서버에 아직 이 함수가 없거나 닿지 않으면 null. */

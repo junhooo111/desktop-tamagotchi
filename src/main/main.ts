@@ -138,6 +138,7 @@ import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from
 import { buildStatus } from '../shared/status.js';
 import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
 import { addPull, historyRows } from '../shared/pull-history.js';
+import { PET_SITTING_ENABLED, diffSittings, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
 import { GIFT_LIFE_MS, GIFT_WINDOW, friendGiftArrival, friendGiftOpened, giftHtml, giftSpot, giftText, nextGiftDelayMs, offerGift, rollGift } from '../shared/gift.js';
 import { POOP_LIFE_MS, POOP_SIZE, poopHtml } from '../shared/poop.js';
 import { fetchNews, loadSeen, saveSeen } from './news.js';
@@ -1109,6 +1110,8 @@ interface FriendsView {
   rows: FriendRow[];
   /** 지금 데리고 다니는 친구의 friendship_id(없으면 null) */
   companionId?: string | null;
+  /** 펫 맡아주기(기능이 켜진 때만): 내 맡김 목록과 내 펫을 맡길 수 있는지 */
+  sitting?: { list: SittingView[]; canHandOver: boolean };
 }
 
 function pendingFriendRequests(): number {
@@ -1136,11 +1139,69 @@ async function refreshFriends(notify = false): Promise<boolean> {
   return true;
 }
 
+// ---- 펫 맡아주기(서버 0037, 설계 docs/pet-sitting-design.md). 스위치 PET_SITTING_ENABLED 가 꺼져 있으면 아무것도 하지 않는다 ----
+let sittingsCache: SittingView[] = [];
+/** 마지막으로 읽은 맡김 상태(id → 상태). 바뀐 것만 펫이 말한다. null 이면 아직 한 번도 안 읽었다. */
+let sittingSeen: Map<string, SittingStatus> | null = null;
+/** 내가 직접 답하거나 끝낸 맡김(내가 한 일은 알림으로 다시 알리지 않는다) */
+const sittingMine = new Set<string>();
+let lastSittingPollAt = 0;
+
+/** 맡기거나 수락할 때 서버에 보내는 내 펫의 지금 상태 */
+function ownerPetState(): Record<string, unknown> {
+  const p = applyElapsedInPlace();
+  return { hunger: p.hunger, happiness: p.happiness, clean: p.clean, xp: Math.floor(p.xp), species_id: p.speciesId };
+}
+
+/** 내 펫을 맡길 수 있는지(알이 아니고, 요청 중이거나 맡기는 중인 내 펫이 없을 때) */
+function canHandOver(): boolean {
+  return stageOf(pet) !== 'egg' && !sittingsCache.some((s) => s.role === 'owner' && isOpen(s));
+}
+
+/** 서버에서 내 맡김 목록을 읽고, 바뀐 것을 펫이 말하고, 돌보미 보상(뽑기권)을 받아 온다. 읽었으면 true. */
+async function refreshSittings(): Promise<boolean> {
+  const game = serverGame;
+  if (!PET_SITTING_ENABLED || !serverOn() || !game) {
+    sittingsCache = [];
+    return false;
+  }
+  const list = await game.sittings();
+  lastSittingPollAt = Date.now();
+  if (!list) return false;
+  const events = diffSittings(sittingSeen, list, sittingMine);
+  sittingsCache = list;
+  sittingSeen = new Map(list.map((s) => [s.id, s.status]));
+  if (events.length > 0) say(events.map((e) => eventText(e, L)).slice(0, 2).join(' '));
+  for (const s of list) {
+    if (!rewardReady(s, Date.now())) continue;
+    if (await game.sittingRewardClaim(s.id)) {
+      if (game.state) collection = mirrorCollection(collection, game.state, Date.now());
+      saveCollectionSafe();
+      updateTray();
+      say(L(`🎟️ ${s.owner_login ?? '친구'} 님의 펫을 6시간 넘게 돌봐 줘서 뽑기권 +1장!`, `🎟️ You looked after ${s.owner_login ?? "a friend"}'s pet for 6+ hours: +1 ticket!`));
+    }
+  }
+  return true;
+}
+
+/** 30초마다: 요청이나 맡김이 있거나 친구 창이 열려 있으면 바로 읽고, 아니면 5분에 한 번만 읽는다(평소 서버 부담을 줄인다). */
+function pollSittings(): void {
+  if (!PET_SITTING_ENABLED) return;
+  const busy = sittingsCache.some(isOpen) || (friendsWin !== null && !friendsWin.isDestroyed());
+  if (busy || Date.now() - lastSittingPollAt >= 5 * 60_000) void refreshSittings();
+}
+
 async function friendsData(): Promise<FriendsView> {
   if (!serverOn() || !serverGame) return { ok: false, message: L('로그인하면 친구를 사귈 수 있어요', 'Log in to make friends'), tickets: 0, rows: [] };
-  const [ok] = await Promise.all([refreshFriends(), serverGame.refresh()]);
+  const [ok] = await Promise.all([refreshFriends(), serverGame.refresh(), PET_SITTING_ENABLED ? refreshSittings() : Promise.resolve(false)]);
   if (!ok) return { ok: false, message: L('친구 목록을 불러오지 못했어요', 'Could not load your friends'), tickets: 0, rows: [] };
-  return { ok: true, tickets: serverGame.state?.tickets ?? 0, rows: friendsCache, companionId: companionMate.friendshipId() };
+  return {
+    ok: true,
+    tickets: serverGame.state?.tickets ?? 0,
+    rows: friendsCache,
+    companionId: companionMate.friendshipId(),
+    ...(PET_SITTING_ENABLED ? { sitting: { list: sittingsCache, canHandOver: canHandOver() } } : {}),
+  };
 }
 
 async function friendsAct(run: (g: ServerGame) => Promise<{ ok: boolean; message: string }>): Promise<{ ok: boolean; message: string; view: FriendsView }> {
@@ -1934,6 +1995,7 @@ async function activateServer(): Promise<void> {
   setTimeout(() => void checkCosmeticTrades(), 26_000);
   setTimeout(() => void companionLoop(), 34_000);
   setTimeout(() => void syncPetProgress(), 45_000);
+  setTimeout(() => void refreshSittings(), 20_000);
   setTimeout(() => void checkFriendHighlights(), 40_000);
   setTimeout(() => void refreshEvents(), 16_000);
   setTimeout(() => void loadMissions(), 14_000);
@@ -2693,6 +2755,65 @@ function setupIpc(): void {
         })
       : badFriendReq(),
   );
+  // ---- 펫 맡아주기(기능이 꺼져 있으면 모두 거절한다) ----
+  const sittingOff = () => badFriendReq();
+  ipcMain.handle('friends:sitting-request', (_e, id: unknown, as: unknown) =>
+    PET_SITTING_ENABLED && isUuid(id) && (as === 'owner' || as === 'sitter')
+      ? friendsAct(async (g) => {
+          if (as === 'owner' && !canHandOver()) return { ok: false, message: L('지금은 펫을 맡길 수 없어요(알이거나 이미 맡기는 중이에요)', 'You cannot hand over your pet right now (egg, or already handed over)') };
+          const r = await g.sittingRequest(id, as, as === 'owner' ? ownerPetState() : undefined);
+          return r.ok ? { ok: true, message: as === 'owner' ? L('🏠 맡아 달라고 부탁했어요. 친구가 수락하면 시작해요', '🏠 Asked your friend to look after your pet') : L('🤝 돌봐 주겠다고 제안했어요. 친구가 수락하면 시작해요', '🤝 Offered to look after their pet') } : r;
+        })
+      : sittingOff(),
+  );
+  ipcMain.handle('friends:sitting-respond', (_e, id: unknown, accept: unknown) =>
+    PET_SITTING_ENABLED && isUuid(id) && typeof accept === 'boolean'
+      ? friendsAct(async (g) => {
+          const s = sittingsCache.find((x) => x.id === id);
+          sittingMine.add(id);
+          // 내가 주인이고 돌보미가 제안한 요청을 수락하면, 그 순간의 내 펫 상태를 보낸다
+          const r = await g.sittingRespond(id, accept, accept && s?.role === 'owner' ? ownerPetState() : undefined);
+          if (!r.ok) return r;
+          return { ok: true, message: accept ? L('수락했어요! 맡기기가 시작돼요', 'Accepted! It starts now') : L('거절했어요', 'Declined') };
+        })
+      : sittingOff(),
+  );
+  ipcMain.handle('friends:sitting-cancel', (_e, id: unknown) =>
+    PET_SITTING_ENABLED && isUuid(id)
+      ? friendsAct(async (g) => {
+          sittingMine.add(id);
+          const r = await g.sittingCancel(id);
+          return r.ok ? { ok: true, message: L('요청을 거뒀어요', 'Request withdrawn') } : r;
+        })
+      : sittingOff(),
+  );
+  ipcMain.handle('friends:sitting-care', (_e, id: unknown, kind: unknown) =>
+    PET_SITTING_ENABLED && isUuid(id) && (kind === 'touch' || kind === 'feed' || kind === 'play' || kind === 'wash')
+      ? friendsAct(async (g) => {
+          const r = await g.sittingCare(id, kind as CareKind);
+          if (!r.ok) return r;
+          const d = r.data as { sitter_xp?: number; friend?: { granted: number; level: number; leveled_up?: boolean; tickets_each?: number } } | undefined;
+          const xp = d?.sitter_xp ?? 0;
+          let note = '';
+          if (xp > 0) {
+            const gained = gainXp(applyElapsedInPlace(), xp);
+            pet = gained.pet;
+            note = gained.note;
+          }
+          const base = L(`친구의 펫을 돌봤어요!${xp > 0 ? ` 경험치 +${xp}` : ''}${note ? ' ·' + note : ''}`, `You looked after your friend's pet!${xp > 0 ? ` XP +${xp}` : ''}`);
+          return { ok: true, message: d?.friend ? friendReward(d.friend, base) : base };
+        })
+      : sittingOff(),
+  );
+  ipcMain.handle('friends:sitting-end', (_e, id: unknown) =>
+    PET_SITTING_ENABLED && isUuid(id)
+      ? friendsAct(async (g) => {
+          sittingMine.add(id);
+          const r = await g.sittingEnd(id);
+          return r.ok ? { ok: true, message: L('맡기기를 마쳤어요', 'Finished') } : r;
+        })
+      : sittingOff(),
+  );
   ipcMain.on('friends:close', () => {
     if (friendsWin && !friendsWin.isDestroyed()) friendsWin.close();
   });
@@ -2845,6 +2966,7 @@ if (!app.requestSingleInstanceLock()) {
       setInterval(() => void checkCosmeticTrades(), 5 * 60_000);
       setInterval(() => void companionLoop(), 10 * 60_000);
       setInterval(() => void syncPetProgress(), 5 * 60_000);
+      setInterval(() => pollSittings(), 30_000);
       setInterval(() => void checkFriendHighlights(), 5 * 60_000);
       setInterval(() => void refreshEvents(), 10 * 60_000);
       setInterval(() => void loadMissions(), 10 * 60_000); // 날짜가 바뀌면 새 미션을 읽어 온다

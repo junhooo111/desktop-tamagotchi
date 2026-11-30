@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { startCollection } from '../shared/collection.js';
 import { createPet } from '../shared/pet.js';
 import type { RpcResult } from './account-sync.js';
-import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type ServerRpc, type ServerState } from './server-game.js';
+import { ServerGame, applyServerPull, friendlyError, mirrorCollection, sittingError, type ServerRpc, type ServerState } from './server-game.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pet-server-'));
 const ok = <T,>(data: T): RpcResult<T> => ({ data, error: null });
@@ -26,15 +26,41 @@ function fakeRpc(handlers: Record<string, (args?: Record<string, unknown>) => Rp
 }
 
 const profileTables = {
-  profiles: [{ tickets: 15, coins: 230, pity: 7, equipped_pet_id: 'p2' }],
+  profiles: [{ user_id: 'u1', tickets: 15, coins: 230, pity: 7, equipped_pet_id: 'p2' }],
   pets: [
-    { id: 'p1', species_id: 'cat', xp: 250 },
-    { id: 'p2', species_id: 'dragon', xp: 40 },
-    { id: 'p3', species_id: 'cat', xp: 30 },
+    { id: 'p1', owner_id: 'u1', species_id: 'cat', xp: 250 },
+    { id: 'p2', owner_id: 'u1', species_id: 'dragon', xp: 40 },
+    { id: 'p3', owner_id: 'u1', species_id: 'cat', xp: 30 },
   ],
   cosmetics: [{ kind: 'accessory', item_id: 'crown' }, { kind: 'variant', item_id: 'pastel' }],
   account_imports: [{ user_id: 'u1' }],
 };
+
+describe('ServerGame.refresh: 남의 펫 거르기', () => {
+  it('서버의 읽기 규칙이 보여 주는 경매장의 남의 펫은 내 컬렉션에 넣지 않는다', async () => {
+    const tables = { ...profileTables, pets: [...profileTables.pets, { id: 'x1', owner_id: 'someone-else', species_id: 'duck', xp: 1900 }] };
+    const { rpc } = fakeRpc({}, tables);
+    const game = new ServerGame(rpc, tmpDir());
+    await game.refresh();
+    expect(game.state?.species).toEqual({ cat: 250, dragon: 40 }); // 오리(남의 것)가 없다
+    expect(game.state?.species).not.toHaveProperty('duck');
+  });
+
+  it('내 프로필의 user_id 를 모르면 어느 펫도 내 것으로 치지 않는다(안전한 쪽)', async () => {
+    const { rpc } = fakeRpc({}, { ...profileTables, profiles: [{ tickets: 1, coins: 0, pity: 0, equipped_pet_id: null }] });
+    const game = new ServerGame(rpc, tmpDir());
+    await game.refresh();
+    expect(game.state?.species).toEqual({});
+  });
+
+  it('남의 펫이 장착 펫으로 잘못 잡히지 않는다', async () => {
+    const tables = { ...profileTables, profiles: [{ ...profileTables.profiles[0]!, equipped_pet_id: 'x1' }], pets: [...profileTables.pets, { id: 'x1', owner_id: 'someone-else', species_id: 'duck', xp: 1900 }] };
+    const { rpc } = fakeRpc({}, tables);
+    const game = new ServerGame(rpc, tmpDir());
+    await game.refresh();
+    expect(game.state?.equippedSpecies).toBeNull();
+  });
+});
 
 describe('ServerGame.refresh / activate', () => {
   it('서버의 뽑기권·천장·가진 동물(종마다 가장 높은 경험치)·꾸미기·장착을 읽는다', async () => {
@@ -320,5 +346,65 @@ describe('ServerGame 일일 미션·동행', () => {
     const bad = new ServerGame(fakeRpc({ set_companion: () => fail('not_found'), companion_claim: () => fail('x') }).rpc, tmpDir());
     expect((await bad.setCompanion('f')).ok).toBe(false);
     expect(await bad.companionClaim()).toBe(0);
+  });
+});
+
+describe('펫 맡아주기 서버 호출', () => {
+  const game = (handlers: Record<string, (args?: Record<string, unknown>) => RpcResult<unknown>>) => {
+    const f = fakeRpc(handlers);
+    return { g: new ServerGame(f.rpc, tmpDir()), calls: f.calls };
+  };
+
+  it('내 맡김 목록을 읽고, 모양이 이상한 줄은 버리며, 서버에 함수가 없으면 null 이다', async () => {
+    const { g } = game({ my_sittings: () => ok([{ id: 'a', status: 'active', role: 'sitter', initiator: 'owner', care_count: 2, owner_login: 'kim' }, { id: 'b', status: 'nope' }]) });
+    expect((await g.sittings())?.map((s) => s.id)).toEqual(['a']);
+    const none = game({});
+    expect(await none.g.sittings()).toBeNull();
+  });
+
+  it('요청은 부탁(owner)일 때만 펫 상태를 보내고, 제안(sitter)일 때는 보내지 않는다', async () => {
+    const { g, calls } = game({ sitting_request: () => ok({ id: 'x', status: 'requested' }) });
+    const state = { hunger: 50, happiness: 50, clean: 50, xp: 100, species_id: 'cat' };
+    expect((await g.sittingRequest('f1', 'owner', state)).ok).toBe(true);
+    await g.sittingRequest('f1', 'sitter', state);
+    expect(calls[0]!.args).toMatchObject({ p_friendship: 'f1', p_as: 'owner', p_state: state });
+    expect(calls[1]!.args).toMatchObject({ p_as: 'sitter', p_state: null });
+  });
+
+  it('수락할 때 보낸 상태가 서버 호출에 실린다', async () => {
+    const { g, calls } = game({ sitting_respond: () => ok({ id: 'x', status: 'active' }) });
+    await g.sittingRespond('x', true, { hunger: 1 });
+    await g.sittingRespond('x', false);
+    expect(calls[0]!.args).toMatchObject({ p_id: 'x', p_accept: true, p_state: { hunger: 1 } });
+    expect(calls[1]!.args).toMatchObject({ p_accept: false, p_state: null });
+  });
+
+  it('돌보기 결과(돌보미 경험치·친밀도)를 data 로 돌려준다', async () => {
+    const { g } = game({ sitting_care: () => ok({ ok: true, sitter_xp: 3, friend: { granted: 2, level: 1 } }) });
+    const r = await g.sittingCare('x', 'feed');
+    expect(r.ok).toBe(true);
+    expect((r.data as { sitter_xp: number }).sitter_xp).toBe(3);
+  });
+
+  it('보상을 받으면 뽑기권을 서버 기준으로 바꾸고 true, 못 받으면 false', async () => {
+    const { g } = game({ sitting_reward_claim: () => ok({ paid: true, tickets: 9 }) });
+    expect(await g.sittingRewardClaim('x')).toBe(true);
+    expect(await game({ sitting_reward_claim: () => ok({ paid: false, tickets: 3 }) }).g.sittingRewardClaim('x')).toBe(false);
+    expect(await game({ sitting_reward_claim: () => fail('boom') }).g.sittingRewardClaim('x')).toBe(false);
+  });
+
+  it('서버 오류 코드를 친구 찾기와 헷갈리지 않는 쉬운 말로 바꾼다', () => {
+    expect(sittingError('not_found')).toBe('맡김 기록을 찾지 못했어요'); // 친구 찾기의 not_found 문구가 아니다
+    expect(sittingError('already_sitting')).toContain('이미 맡기는 중');
+    expect(sittingError('care_too_fast')).toContain('조금 있다가');
+    expect(sittingError('egg_not_allowed')).toContain('알');
+    expect(sittingError('sitter_limit')).toContain('세 마리');
+    expect(sittingError('function public.my_sittings() does not exist')).toContain('아직 맡아주기를 지원하지 않아요');
+    expect(sittingError('fetch failed')).toBe(friendlyError('fetch failed'));
+  });
+
+  it('실패하면 오류 글과 함께 ok=false 다', async () => {
+    const { g } = game({ sitting_cancel: () => fail('not_requested') });
+    expect(await g.sittingCancel('x')).toMatchObject({ ok: false, message: '이미 답했거나 만료된 요청이에요' });
   });
 });

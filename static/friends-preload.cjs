@@ -12,5 +12,11 @@ contextBridge.exposeInMainWorld('friendsApi', {
   gift: (id) => ipcRenderer.invoke('friends:gift', id),
   cosmetics: () => ipcRenderer.invoke('friends:cosmetics'),
   giftCosmetic: (id, kind, item) => ipcRenderer.invoke('friends:gift-cosmetic', id, kind, item),
+  // 펫 맡아주기(기능이 꺼져 있으면 메인이 거절한다)
+  sittingRequest: (id, as) => ipcRenderer.invoke('friends:sitting-request', id, as),
+  sittingRespond: (id, accept) => ipcRenderer.invoke('friends:sitting-respond', id, accept),
+  sittingCancel: (id) => ipcRenderer.invoke('friends:sitting-cancel', id),
+  sittingCare: (id, kind) => ipcRenderer.invoke('friends:sitting-care', id, kind),
+  sittingEnd: (id) => ipcRenderer.invoke('friends:sitting-end', id),
   close: () => ipcRenderer.send('friends:close'),
 });

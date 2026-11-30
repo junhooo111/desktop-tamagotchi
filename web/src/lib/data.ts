@@ -44,8 +44,9 @@ export interface MyCollection {
 export async function fetchMyCollection(): Promise<MyCollection | null> {
   if (isDemo()) return demoCollection;
   const [profile, pets, cos, save] = await Promise.all([
-    supabase.from('profiles').select('github_login, tickets, coins, equipped_pet_id'),
-    supabase.from('pets').select('id, species_id, xp'),
+    supabase.from('profiles').select('user_id, github_login, tickets, coins, equipped_pet_id'),
+    // 서버의 읽기 규칙은 경매장에 올라온 남의 펫도 보여 주므로, owner_id 로 내 펫만 거른다.
+    supabase.from('pets').select('id, owner_id, species_id, xp'),
     supabase.from('cosmetics').select('kind, item_id'),
     supabase.rpc('save_get'), // 뽑기 기록은 앱의 저장분에 들어 있다(없거나 못 읽어도 컬렉션은 보여 준다)
   ]);
@@ -53,9 +54,10 @@ export async function fetchMyCollection(): Promise<MyCollection | null> {
   const history = sanitizeCollection(saved?.data?.files?.['collection.json'], ACCESSORIES, VARIANTS)?.history ?? [];
   const p = profile.data?.[0];
   if (profile.error || !p) return null;
+  const mine = (pets.data ?? []).filter((x) => typeof p.user_id === 'string' && x.owner_id === p.user_id);
   const species: Record<string, number> = {};
-  for (const pet of pets.data ?? []) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
-  const equipped = (pets.data ?? []).find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
+  for (const pet of mine) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
+  const equipped = mine.find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
   return { login: p.github_login ?? null, tickets: p.tickets, coins: p.coins, equippedSpeciesId: equipped, species, history, cosmetics: cos.data ?? [] };
 }
 
