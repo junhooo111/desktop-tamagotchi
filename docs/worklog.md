@@ -647,3 +647,5 @@
 - **서버가 맡긴 펫을 지킨다**: 맡기는 중(active)인 주인은 키우는 펫(`equipped_pet_id`)을 판매 등록·진화시킬 수 없고, 키우는 펫을 바꿀 수도 없다(`pet_away`). 요청 단계와 끝난 뒤에는 막지 않는다. 서버는 맡긴 펫의 id 를 따로 저장하지 않고 "맡기는 중인 주인의 키우는 펫"을 맡긴 펫으로 본다. 옛 앱·다른 PC 가 맡긴 펫을 팔던 틈을 막는다.
 - **버전 검사**: `sitting_request`·`sitting_respond` 가 `p_client_version` 을 받아 `min_client_version` 을 검사한다(앱이 보낸다). 기본 0.0.0 은 검사하지 않는다.
 - 시험 `supabase/tests/sitting-guards.test.ts`(7건), 앱 쪽 호출·오류 문구 시험 추가. 운영 DB 에 0039 적용.
+
+- 연말 선물 주간도 매년 열리게 했다(0040). 운영 DB 의 `min_client_version` 을 `0.20.12` 로 올렸다(두 PC 모두 v0.20.12 확인 뒤). 되돌리려면 `update public.app_config set value = '0.0.0' where key = 'min_client_version'`. 시험 DB 는 0.0.0 이어야 해서 이 값은 마이그레이션이 아니라 SQL 로 직접 올린다.
