@@ -7,6 +7,17 @@ For developers there is a bonus: the pet looks at the `localhost` pages you are 
 
 ![Pets wandering the desktop: 26 animals from common to legendary, and the silhouettes of 5 hidden animals you can only meet through gacha](docs/images/hero.svg)
 
+### Preview
+
+The pet runs to a problem it found, tells you what is wrong, and cheers when you fix it. (An illustration of the app's behavior drawn with the real pixel art, not a screen recording.)
+
+<p align="center"><img src="docs/images/gif/inspect.gif" width="400" alt="The pet runs to a problem, shows a speech bubble, and celebrates the fix" /></p>
+
+It grows from egg to baby, adult and legend; the gacha roulette spins and stops; and you can dress it up.
+
+<p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
+<p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
+
 > 🐣 **v0.20.1** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">

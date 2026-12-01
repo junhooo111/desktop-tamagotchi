@@ -7,6 +7,17 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
+### 미리보기
+
+문제를 찾으면 달려가 알려 주고, 고치면 좋아해요. (앱의 동작을 도트 그림으로 옮긴 장면이에요.)
+
+<p align="center"><img src="docs/images/gif/inspect.gif" width="400" alt="펫이 문제를 찾아 달려가 말풍선으로 알려 주고, 고치면 좋아하는 모습" /></p>
+
+알에서 새끼, 성체, 전설로 자라고, 뽑기 룰렛이 돌다가 멈추고, 꾸미기를 입혀 줘요.
+
+<p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="알, 새끼, 성체, 전설로 자라는 모습" /></p>
+<p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="뽑기 룰렛이 돌다가 멈추는 모습" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="꾸미기를 하나씩 입는 모습" /></p>
+
 > 🐣 **v0.27.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">

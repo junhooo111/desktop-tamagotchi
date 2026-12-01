@@ -19,6 +19,7 @@
     "build:extension": "node scripts/build-extension.mjs",
     "card": "npm run build && node scripts/export-card.mjs",
     "pack:mac": "npm run build && node scripts/pack-mac.mjs",
+    "readme-gifs": "node scripts/make-readme-gifs.mjs",
     "readme-images": "npm run build && node scripts/make-readme-images.mjs",
     "build:function": "npm run build && node scripts/build-card-function.mjs"
   },
