@@ -127,9 +127,7 @@ describe('구매 (buy_listing)', () => {
     await equip(buyer, pet);
     expect(await errorOf(() => equip(seller, pet))).toMatch(/not_your_pet/);
     expect(await errorOf(() => sell(seller, pet, 5))).toMatch(/not_your_pet/);
-    expect(await errorOf(() => sell(buyer, pet, 50))).toMatch(/last_pet/); // 산 펫이 유일한 펫이면 못 판다
-    await givePet(db, buyer, 'owl', 0);
-    expect(await errorOf(() => sell(buyer, pet, 50))).toBeNull();
+    expect(await errorOf(() => sell(buyer, pet, 50))).toBeNull(); // 산 펫이 유일한 펫이어도 팔 수 있다(0046)
   });
 
   it('재화가 부족하면 거절하고 모든 것이 그대로다(롤백)', async () => {

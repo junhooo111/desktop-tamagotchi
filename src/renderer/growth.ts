@@ -44,8 +44,8 @@ const pets = (): PetEntry[] => view?.pets ?? [];
 const main = (): PetEntry | undefined => pets().find((p) => p.petId === mainId);
 const foodEntries = (): PetEntry[] => pets().filter((p) => foods.has(p.petId));
 
-/** 먹일 수 있는 후보: 대상 자신과 키우는 동물·잠근 동물은 안 된다 */
-const blockedReason = (p: PetEntry): string => (p.petId === mainId ? t('키울 펫', 'Target') : p.active ? t('키우는 중', 'Raising') : p.locked ? t('잠김', 'Locked') : '');
+/** 먹일 수 있는 후보: 대상 자신과 잠근 동물은 안 된다(키우는 동물은 먹일 수 있다) */
+const blockedReason = (p: PetEntry): string => (p.petId === mainId ? t('키울 펫', 'Target') : p.locked ? t('잠김', 'Locked') : '');
 
 // ---------------- 대상 카드 ----------------
 

@@ -73,11 +73,29 @@ describe('동물 조합: 재료 규칙', () => {
     expect(await fail(null, 'public.pet_fuse($1::uuid[])', [mine])).toMatch(/permission denied/);
   });
 
-  it('키우는 동물·잠근 동물·경매장에 올린 동물은 재료가 될 수 없다', async () => {
-    const u = await signUp(db, 'fz-c');
+  it('키우는 동물이 재료에 들어가도 되고(0046), 그러면 새로 얻은 동물이 키우는 동물을 이어받는다', async () => {
+    const u = await signUp(db, 'fz-eq');
     const eq = await equipSpare(u);
+    const [a, b] = await givePets(u, 'common', 2);
+    const r = await call(u, 'public.pet_fuse($1::uuid[])', [[eq, a, b]]);
+    expect(await exists(eq)).toBe(false);
+    const equipped = (await db.query<{ equipped_pet_id: string | null }>('select equipped_pet_id from public.profiles where user_id = $1', [u])).rows[0]!.equipped_pet_id;
+    expect(equipped).toBe(r.pet_id);
+  });
+
+  it('마지막 세 마리를 모두 조합에 써도 새로 한 마리가 남는다', async () => {
+    const u = await signUp(db, 'fz-last3');
+    await db.exec(`delete from public.pets where owner_id = '${u}'`);
+    const ids = await givePets(u, 'common', 3);
+    await admin(db, 'update public.profiles set equipped_pet_id = $2 where user_id = $1', [u, ids[0]]);
+    const r = await call(u, 'public.pet_fuse($1::uuid[])', [ids]);
+    expect((await db.query('select 1 from public.pets where owner_id = $1', [u])).rows).toHaveLength(1);
+    expect(r.pet_id).toBeTruthy();
+  });
+
+  it('잠근 동물·경매장에 올린 동물은 재료가 될 수 없다', async () => {
+    const u = await signUp(db, 'fz-c');
     const [a, b, c, d] = await givePets(u, 'common', 4);
-    expect(await fail(u, 'public.pet_fuse($1::uuid[])', [[eq, a, b]])).toMatch(/pet_active/);
     await call(u, 'public.pet_set_locked($1, true)', [a]);
     expect(await fail(u, 'public.pet_fuse($1::uuid[])', [[a, b, c]])).toMatch(/pet_locked/);
     await call(u, 'public.pet_set_locked($1, false)', [a]);
@@ -266,11 +284,18 @@ describe('경험치 먹이기', () => {
     }
   });
 
-  it('키우는 동물·잠근 동물·경매장에 올린 동물은 먹이로 못 쓰고, 대상 자신도 안 된다', async () => {
-    const u = await signUp(db, 'fd-c');
+  it('키우는 동물도 먹이로 쓸 수 있고(0046), 그러면 키우는 동물 지정이 비워진다', async () => {
+    const u = await signUp(db, 'fd-eq');
     const eq = await equipSpare(u);
+    const [target] = await givePets(u, 'common', 1);
+    await call(u, 'public.pet_feed($1, $2::uuid[])', [target, [eq]]);
+    expect(await exists(eq)).toBe(false);
+    expect((await db.query<{ equipped_pet_id: string | null }>('select equipped_pet_id from public.profiles where user_id = $1', [u])).rows[0]!.equipped_pet_id).toBeNull();
+  });
+
+  it('잠근 동물·경매장에 올린 동물은 먹이로 못 쓰고, 대상 자신도 안 된다', async () => {
+    const u = await signUp(db, 'fd-c');
     const [target, a, b, c] = await givePets(u, 'common', 4);
-    expect(await fail(u, 'public.pet_feed($1, $2::uuid[])', [target, [eq]])).toMatch(/pet_active/);
     await call(u, 'public.pet_set_locked($1, true)', [a]);
     expect(await fail(u, 'public.pet_feed($1, $2::uuid[])', [target, [a]])).toMatch(/pet_locked/);
     await call(u, 'public.create_listing($1, 100)', [b]);

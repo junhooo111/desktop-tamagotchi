@@ -472,14 +472,18 @@ export function Market() {
                   <span className="value">{won(p.price ?? 0)}</span>
                   <button className="btn small" disabled={busy} onClick={() => void doIt(() => act.cancelListing(p.listing_id!), '판매를 내렸어요')}>내리기</button>
                 </>
-              ) : unlisted <= 1 ? (
-                <button className="btn small" disabled>마지막 한 마리</button>
               ) : (
-                <PriceBox busy={busy} onSell={(price) => void doIt(() => act.createListing(p.pet_id, price), '경매장에 올렸어요')} />
+                <PriceBox
+                  busy={busy}
+                  onSell={(price) => {
+                    if (unlisted <= 1 && !window.confirm('마지막 한 마리예요. 팔면 키우는 동물이 없어져요(도감에는 남아요). 경매장에 올릴까요?')) return;
+                    void doIt(() => act.createListing(p.pet_id, price), '경매장에 올렸어요');
+                  }}
+                />
               )}
             </div>
           ))}
-          <p className="muted">마지막 한 마리는 팔 수 없어요. 파는 가격은 1~1,000,000 게임머니, 수수료는 없어요.</p>
+          <p className="muted">파는 가격은 1~1,000,000 게임머니, 수수료는 없어요. 마지막 한 마리를 팔면 키우는 동물이 없어지고, 도감에는 남아요.</p>
         </div>
       )}
 

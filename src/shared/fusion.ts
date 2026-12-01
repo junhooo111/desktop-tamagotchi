@@ -57,14 +57,13 @@ export function checkPetFusion(selected: readonly PetEntry[]): FusionCheck {
   const next = nextRarity(tier);
   const chance = FUSION_CHANCE[tier];
   if (!next || chance === undefined) return { ok: false, reason: `${RARITY_NAME[tier]} 등급은 더 올릴 수 없어요` };
-  if (selected.some((p) => p.active)) return { ok: false, reason: '키우는 동물은 재료로 쓸 수 없어요' };
   if (selected.some((p) => p.locked)) return { ok: false, reason: '잠근 동물은 재료로 쓸 수 없어요' };
   return { ok: true, tier, next, chance };
 }
 
-/** 먹이로 쓸 수 있는가 */
-export function canFeed(p: Pick<PetEntry, 'active' | 'locked'>): boolean {
-  return !p.active && !p.locked;
+/** 먹이로 쓸 수 있는가: 잠근 동물만 안 된다. 키우는 동물(마지막 한 마리 포함)도 쓸 수 있다(서버 0046). */
+export function canFeed(p: Pick<PetEntry, 'locked'>): boolean {
+  return !p.locked;
 }
 
 /** 재료로 쓸 수 있는가(조합) */

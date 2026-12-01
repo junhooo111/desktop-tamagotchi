@@ -93,10 +93,10 @@ describe('조합 확인(화면 안내용)', () => {
   });
 
   it('키우는 동물이나 잠근 동물이 섞이면 안 된다', () => {
-    expect(checkPetFusion([pet('a', { active: true }), pet('b'), pet('c')])).toMatchObject({ ok: false, reason: expect.stringContaining('키우는') });
+    expect(checkPetFusion([pet('a', { active: true }), pet('b'), pet('c')])).toMatchObject({ ok: true }); // 키우는 동물도 재료가 된다(0046)
     expect(checkPetFusion([pet('a'), pet('b', { locked: true }), pet('c')])).toMatchObject({ ok: false, reason: expect.stringContaining('잠근') });
     expect(canFeed(pet('a'))).toBe(true);
-    expect(canFeed(pet('a', { active: true }))).toBe(false);
+    expect(canFeed(pet('a', { active: true }))).toBe(true); // 키우는 동물도 먹이가 된다(0046)
     expect(canFeed(pet('a', { locked: true }))).toBe(false);
   });
 });

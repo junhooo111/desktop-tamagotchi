@@ -30,6 +30,6 @@ function backupOldShape(file: string, raw: Record<string, unknown>): void {
 export function saveCollection(file: string, collection: Collection): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ ...collection, owned: legacyOwned(collection) }, null, 2), 'utf8');
+  fs.writeFileSync(tmp, JSON.stringify({ ...collection, owned: legacyOwned(collection), ...(Object.keys(collection.pets).length === 0 ? { noPets: true } : {}) }, null, 2), 'utf8');
   fs.renameSync(tmp, file);
 }

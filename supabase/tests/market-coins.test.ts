@@ -86,13 +86,15 @@ describe('경매장 조회와 마지막 펫 보호', () => {
     expect(rows).toEqual([{ species_id: 'cat', level: 3, equipped: true, price: null }, { species_id: 'fox', level: 1, equipped: false, price: 77 }]);
   });
 
-  it('마지막 한 마리(판매 중인 펫은 세지 않음)는 팔 수 없다', async () => {
+  it('마지막 한 마리도 팔 수 있고, 키우는 펫으로 정해 둔 것은 풀린다(0046: 펫이 0마리인 계정이 생길 수 있다)', async () => {
     const u = await signUp(db, 'lastpet');
     const only = await givePet(db, u, 'duck', 0);
-    expect(await errorOf(() => sell(u, only, 10))).toMatch(/last_pet/);
+    await admin(db, 'update public.profiles set equipped_pet_id = $2 where user_id = $1', [u, only]);
+    await sell(u, only, 10);
+    expect((await db.query<{ equipped_pet_id: string | null }>('select equipped_pet_id from public.profiles where user_id = $1', [u])).rows[0]!.equipped_pet_id).toBeNull();
     const second = await givePet(db, u, 'owl', 0);
-    await sell(u, second, 10); // 하나는 남으니 가능
-    expect(await errorOf(() => sell(u, only, 10))).toMatch(/last_pet/); // 이제 둘 다 팔면 남는 게 없다
+    await sell(u, second, 10); // 둘 다 올려도 된다
+    expect(await errorOf(() => sell(u, second, 10))).toMatch(/already_listed/);
   });
 
   it('로그인하지 않으면 경매장을 볼 수 없다', async () => {

@@ -64,7 +64,7 @@ function items(): Item[] {
       rarity: p.rarity,
       name: p.name || (p.hidden ? '???' : p.speciesName),
       sub: `Lv.${p.level}`,
-      blocked: p.hidden ? t('더 올릴 수 없어요', 'Cannot go higher') : p.active ? t('키우는 중', 'Raising') : p.locked ? t('잠김', 'Locked') : '',
+      blocked: p.hidden ? t('더 올릴 수 없어요', 'Cannot go higher') : p.locked ? t('잠김', 'Locked') : '',
       draw: (c) => drawPet(c, p.id, drawStageOf(p.stage)),
       ref: { petId: p.petId },
     }));

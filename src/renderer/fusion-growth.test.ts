@@ -91,12 +91,11 @@ describe('조합 창', () => {
   const card = (key: string): HTMLElement => document.querySelector<HTMLElement>(`#grid .card[data-key="${key}"]`)!;
   const slots = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#slots .slot')];
 
-  it('조합대에는 빈 칸 3개가 있고, 키우는 펫·잠근 펫·히든은 고를 수 없다고 이유와 함께 보인다', async () => {
+  it('조합대에는 빈 칸 3개가 있고, 잠근 펫·히든은 고를 수 없다고 이유와 함께 보이며 키우는 펫은 고를 수 있다(0046)', async () => {
     await open(owls());
     expect(slots()).toHaveLength(3);
     expect(slots().every((s) => !s.classList.contains('filled'))).toBe(true);
-    expect(card('me').getAttribute('aria-disabled')).toBe('true');
-    expect(card('me').textContent).toContain('키우는 중');
+    expect(card('me').getAttribute('aria-disabled')).toBe('false'); // 키우는 펫(마지막 한 마리 포함)도 재료가 된다
     expect(card('c3').textContent).toContain('잠김');
     expect(card('h1').getAttribute('aria-disabled')).toBe('true');
     expect(card('o1').getAttribute('aria-disabled')).toBe('false');
@@ -258,7 +257,7 @@ describe('성장 창', () => {
   }
   const card = (key: string): HTMLElement => document.querySelector<HTMLElement>(`#grid .card[data-key="${key}"]`)!;
 
-  it('처음에는 키우는 펫이 대상이고, 대상·키우는 펫·잠근 펫은 먹일 수 없다. 카드마다 받을 경험치가 보인다', async () => {
+  it('처음에는 키우는 펫이 대상이고, 대상·잠근 펫은 먹일 수 없다(키우는 펫은 먹일 수 있다). 카드마다 받을 경험치가 보인다', async () => {
     await open(herd());
     expect(el('main-name').textContent).toBe('나비');
     expect(el('main-lv').textContent).toContain('Lv.5');

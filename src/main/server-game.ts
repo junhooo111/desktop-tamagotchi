@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RpcResult } from './account-sync.js';
-import { PULLED_START_XP, newOwned, petList, type Collection, type OwnedPet } from '../shared/collection.js';
+import { PULLED_START_XP, newOwned, petList, recordSeen, type Collection, type OwnedPet } from '../shared/collection.js';
 import { levelOf } from '../shared/pet.js';
 import { isAccessory, isEffect, isNeck, isProp, isSpeciesId, isVariant, rarityOf } from '../shared/species.js';
 import { PITY_RESETS_ON, isRarity, type Rarity } from '../shared/rarity.js';
@@ -188,6 +188,8 @@ export interface ServerState {
   pets: ServerPet[];
   /** 가진 동물 종 → 가장 경험치가 높은 개체의 경험치 */
   species: Record<string, number>;
+  /** 도감: 한 번이라도 가져 본 종 → 그 종으로 키워 본 가장 높은 경험치(팔거나 조합에 써도 남는다). 옛 서버에는 없다. */
+  seen?: Record<string, number>;
   accessories: string[];
   variants: string[];
   /** 뽑기로 얻은 목 장식과 효과(서버가 알려 준다) */
@@ -360,12 +362,14 @@ export class ServerGame {
 
   /** 서버의 내 상태를 읽는다. */
   async refresh(): Promise<{ ok: boolean; message?: string }> {
-    const [profile, allPets, cos, imp] = await Promise.all([
+    const [profile, allPets, cos, imp, seenRows] = await Promise.all([
       this.rpc.select<{ user_id: string; tickets: number; coins: number; pity: number; equipped_pet_id: string | null }>('profiles', 'user_id, tickets, coins, pity, equipped_pet_id'),
       // 주의: 서버의 읽기 규칙(pets_read)은 "내 펫 + 경매장에 올라온 남의 펫"을 모두 보여 준다. 그래서 owner_id 로 내 것만 걸러야 한다.
       this.selectPets(),
       this.rpc.select<{ kind: string; item_id: string }>('cosmetics', 'kind, item_id'),
       this.rpc.select<{ user_id: string }>('account_imports', 'user_id'),
+      // 도감은 못 읽어도 다른 것은 계속 쓴다(옛 서버에는 이 함수가 없다)
+      this.rpc.call<Array<{ species_id: string; best_xp: number }>>('my_species_seen'),
     ]);
     const err = profile.error ?? allPets.error ?? cos.error;
     const p = profile.data?.[0];
@@ -374,6 +378,10 @@ export class ServerGame {
     const species: Record<string, number> = {};
     for (const pet of pets.data ?? []) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
     const equipped = (pets.data ?? []).find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
+    const seen: Record<string, number> = {};
+    if (!seenRows.error && Array.isArray(seenRows.data)) {
+      for (const row of seenRows.data) if (row && typeof row.species_id === 'string' && typeof row.best_xp === 'number') seen[row.species_id] = Math.max(0, row.best_xp);
+    }
     const mine: ServerPet[] = (pets.data ?? []).map((x) => ({ id: x.id, speciesId: x.species_id, xp: x.xp, locked: x.locked === true, name: typeof x.name === 'string' ? x.name : '', createdAt: x.created_at ? Date.parse(x.created_at) || 0 : 0 }));
     this.state = {
       tickets: p.tickets,
@@ -384,6 +392,7 @@ export class ServerGame {
       equippedPetId: (pets.data ?? []).some((x) => x.id === p.equipped_pet_id) ? p.equipped_pet_id : null,
       pets: mine,
       species,
+      seen,
       accessories: (cos.data ?? []).filter((c) => c.kind === 'accessory').map((c) => c.item_id),
       variants: (cos.data ?? []).filter((c) => c.kind === 'variant').map((c) => c.item_id),
       necks: (cos.data ?? []).filter((c) => c.kind === 'neck').map((c) => c.item_id),
@@ -727,7 +736,8 @@ export class ServerGame {
  *   2) 서버에만 있는 동물(id 가 안 맞는 것): 같은 종의 "아직 서버 id 를 못 받은" 로컬 동물이 있으면 그 동물이 서버 id 를 이어받는다
  *      (옛 저장에서 풀어 낸 `legacy:…` 동물, 로컬에서 뽑아 가져오기 전의 동물). 경험치가 가장 높은 로컬 동물이 서버의 대표(키우는 동물, 없으면 가장 먼저 얻은 것)와 짝이 된다.
  *      짝이 없으면 서버 값으로 새 동물을 만든다.
- *   3) 이미 서버로 가져온 계정(imported)은 서버가 가진 동물이 기준이다: 짝을 못 찾은 로컬 동물(경매장에서 판 동물 등)은 지운다. 서버에 동물이 하나도 없으면 지우지 않는다.
+ *   3) 이미 서버로 가져온 계정(imported)은 서버가 가진 동물이 기준이다: 짝을 못 찾은 로컬 동물(경매장에서 판 동물, 조합·먹이기로 쓴 동물 등)은 지운다.
+ *    서버에 동물이 하나도 없어도 가져온 계정이면 지운다(마지막 한 마리까지 판 경우, 0046). 가져오기 전의 계정은 로컬 동물을 그대로 둔다.
  * 돌봄 상태·이름·지금 키우는 동물은 앱 것을 그대로 둔다(키우던 동물이 사라지면 서버가 키우는 동물, 없으면 첫 동물로 바꾼다).
  */
 function reconcilePets(c: Collection, s: ServerState, now: number): { pets: Collection['pets']; active: string } {
@@ -765,18 +775,20 @@ function reconcilePets(c: Collection, s: ServerState, now: number): { pets: Coll
   }
 
   // 3) 서버로 가져온 계정은 서버가 가진 동물이 기준이다
-  if (s.imported && s.pets.length > 0) {
+  if (s.imported) {
     for (const id of Object.keys(pets)) if (!serverIds.has(id)) delete pets[id];
   }
   if (!pets[active]) {
     const next = (s.equippedPetId && pets[s.equippedPetId] ? s.equippedPetId : undefined) ?? petList({ pets } as Collection)[0]?.id;
-    if (next) active = next;
+    active = next ?? ''; // 가진 동물이 하나도 없으면 빈 문자열
   }
   return { pets, active };
 }
 
 export function mirrorCollection(c: Collection, s: ServerState, now: number): Collection {
-  const { pets, active } = reconcilePets(c, s, now);
+  // 도감은 동물이 지워지기 전에 먼저 모은다(지금 가진 동물 + 서버 도감 + 서버가 가진 동물)
+  const withSeen = recordSeen(c, { ...(s.seen ?? {}), ...s.species });
+  const { pets, active } = reconcilePets(withSeen, s, now);
   // 거래·선물로 넘겨준 꾸미기(팔 수 있는 25종)는 서버에 없으면 지운다. 업적으로 연 것은 앱이 따로 알아서 남긴다.
   const kept = <T extends string>(kind: 'accessory' | 'variant' | 'neck' | 'effect' | 'prop', local: readonly T[], server: readonly string[]): T[] =>
     s.imported ? local.filter((id) => !cosmeticTradable(kind, id) || server.includes(id)) : [...local];
@@ -785,7 +797,7 @@ export function mirrorCollection(c: Collection, s: ServerState, now: number): Co
   const necks = [...new Set([...kept('neck', c.necks, s.necks ?? []), ...(s.necks ?? []).filter(isNeck)])];
   const effects = [...new Set([...kept('effect', c.effects, s.effects ?? []), ...(s.effects ?? []).filter(isEffect)])];
   const props = [...new Set([...kept('prop', c.props, s.props ?? []), ...(s.props ?? []).filter(isProp)])];
-  return { ...c, pets, active, tickets: s.tickets, sinceHidden: s.pity, accessories, variants, necks, effects, props };
+  return { ...withSeen, pets, active, tickets: s.tickets, sinceHidden: s.pity, accessories, variants, necks, effects, props };
 }
 
 /** 서버 뽑기 결과를 앱의 컬렉션에 반영한다(앱의 pullSpecies 와 같은 화면 규칙: 처음이면 새로, 중복이면 횟수와 경험치). */
@@ -797,5 +809,6 @@ export function applyServerPull(c: Collection, r: PullResult, now: number): { co
   // 같은 동물이 또 나와도 별개의 개체다(서버가 알려 준 id 를 그대로 쓴다. 옛 서버라 id 가 없으면 앱이 만든다).
   const had = Object.values(base.pets).filter((o) => o.pet.speciesId === r.speciesId).length;
   const o = r.petId ? newOwned(r.speciesId, now, PULLED_START_XP, r.petId) : newOwned(r.speciesId, now);
-  return { collection: { ...base, pets: { ...base.pets, [o.id]: o } }, isNew: had === 0, count: had + 1, hidden, rarity, petId: o.id };
+  const active = base.pets[base.active] ? base.active : o.id; // 가진 동물이 없었다면 새로 뽑은 동물을 키운다
+  return { collection: recordSeen({ ...base, active, pets: { ...base.pets, [o.id]: o } }), isNew: had === 0, count: had + 1, hidden, rarity, petId: o.id };
 }

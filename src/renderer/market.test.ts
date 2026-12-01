@@ -45,10 +45,22 @@ describe('경매장 화면', () => {
     expect(document.querySelector('#note')!.textContent).toBe('샀어요');
   });
 
-  it('마지막 한 마리는 팔기 버튼이 꺼진다', async () => {
-    await mount({ ok: true, coins: 0, listings: [], pets: [pet()] });
+  it('마지막 한 마리도 팔 수 있다: 한 번 더 묻고, 취소하면 팔지 않고 확인하면 판다(0046)', async () => {
+    const sell = vi.fn().mockResolvedValue({ ok: true, message: '올렸어요', view: { ok: true, coins: 0, listings: [], pets: [pet()] } });
+    await mount({ ok: true, coins: 0, listings: [], pets: [pet()] }, { sell });
     (document.querySelector('[data-mode="sell"]') as HTMLButtonElement).click();
-    expect((document.querySelector('#list button') as HTMLButtonElement).disabled).toBe(true);
+    const sellBtn = document.querySelector('#list button') as HTMLButtonElement;
+    expect(sellBtn.disabled).toBe(false);
+    (document.querySelector('#list input') as HTMLInputElement).value = '90';
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    sellBtn.click();
+    await tick();
+    expect(sell).not.toHaveBeenCalled();
+    sellBtn.click();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(sell).toHaveBeenCalledWith('p1', 90);
+    confirm.mockRestore();
   });
 
   it('펫이 둘이면 가격을 적어 판다', async () => {

@@ -13,12 +13,13 @@ import electronUpdater from 'electron-updater';
 import { SnapshotFeed, mergeScans } from '../inspect/feed.js';
 import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
+import { planShownPet } from '../shared/shown-pet.js';
 import { pickCardPet } from '../shared/card-pick.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, backupLocal, type Choice, type ConflictInfo } from './account-sync.js';
 import { awayLook, mergeReturn, returnFromView, returnText, type SittingReturn } from '../shared/sitting-return.js';
 import { clearPending, loadPending, savePending } from './sitting-return-store.js';
-import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind } from './server-game.js';
+import { ServerGame, applyServerPull, friendlyError, mirrorCollection, type CompanionInfo, type FriendRow, type GameEvent, type Grant, type MissionKind, type ServerState } from './server-game.js';
 import { createCompanion } from './companion.js';
 import { createErrorReporter, sendErrorItems } from './error-report.js';
 import { createMissions } from './missions.js';
@@ -90,6 +91,7 @@ import {
   levelRewards,
   migrateCollection,
   ownedIds,
+  seenIds,
   pullCosmetic,
   pullSpecies,
   renamePet,
@@ -299,7 +301,7 @@ const missionBoard = createMissions({
   L,
   applyServerState: () => {
     if (!serverGame?.state) return;
-    collection = mirrorCollection(collection, serverGame.state, Date.now());
+    mirrorServer(serverGame.state);
     saveCollectionSafe();
     refreshCollection();
   },
@@ -420,6 +422,7 @@ function computeTipShift(): number {
 }
 
 function sendView(force = false): void {
+  keepEggWhenNoPet();
   if (!win || win.isDestroyed()) return;
   const view = currentView();
   const key = JSON.stringify(view);
@@ -446,7 +449,51 @@ function say(text: string): void {
   if (text && win && !win.isDestroyed()) win.webContents.send('pet:say', currentLang() === 'en' ? toEnglish(text) : text);
 }
 
+/** 화면에 나와 있는 펫이 컬렉션의 어느 개체인가. 빈 문자열이면 가진 동물이 없어서 알 자리표시자를 보여 주는 중이다. */
+let shownPetId = '';
+
+/** 가진 동물이 하나도 없을 때(마지막 한 마리까지 팔거나 조합·먹이기에 쓴 뒤) 화면에 보여 주는 알. 컬렉션에는 없고 경험치 0 이라 돌보기는 모두 거절된다. */
+function eggPlaceholder(now: number): PetState {
+  return createPet('cat', now);
+}
+
+/** 가진 동물이 없는 동안 자리표시자 알이 경험치를 받아 부화(다른 동물이 생겨남)하지 않게 되돌린다. */
+function keepEggWhenNoPet(): void {
+  if (collectionPath && !activeOwned(collection) && pet.xp !== 0) pet = eggPlaceholder(Date.now());
+}
+
+/**
+ * 컬렉션의 키우는 동물과 화면의 펫을 맞춘다. 키우던 동물이 팔리거나 조합·먹이기에 쓰여 사라졌을 때, 서버가 키우는 동물을 바꿨을 때,
+ * 가진 동물이 없다가 새로 생겼을 때 부른다. 같은 개체면 화면의 살아 있는 상태를 그대로 둔다.
+ */
+function adoptActivePet(): void {
+  const plan = planShownPet(collection, shownPetId, pet);
+  if (plan.kind === 'keep') return;
+  if (plan.kind === 'rename') {
+    shownPetId = plan.shownId;
+    return;
+  }
+  if (plan.kind === 'egg') {
+    pet = eggPlaceholder(Date.now());
+    shownPetId = '';
+    applySettings({ petName: '', displayStage: 'auto' });
+    say(L('키우는 동물이 없어요. 뽑기나 경매장에서 새 동물을 만나 보세요', 'You have no animal now. Meet a new one in the gacha or the auction house'));
+    return;
+  }
+  shownPetId = plan.shownId;
+  pet = { ...plan.owned.pet, lastTickAt: Date.now() };
+  applySettings({ petName: plan.owned.name, displayStage: 'auto' });
+}
+
+/** 서버 상태를 컬렉션에 반영하고, 키우는 동물이 달라졌으면 화면의 펫도 맞춘다. 반영 직전에 화면 펫의 최신 상태를 컬렉션에 먼저 적는다. */
+function mirrorServer(state: ServerState): void {
+  collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
+  collection = mirrorCollection(collection, state, Date.now());
+  adoptActivePet();
+}
+
 function persist(): void {
+  keepEggWhenNoPet();
   try {
     savePet(savePath, pet);
   } catch (error) {
@@ -799,7 +846,7 @@ function ruleIdOfKey(key: string): RuleId | null {
 
 /** 업적 계산에 쓰는 바깥 정보: 읽은 지식 수와 컬렉션 현황 */
 function growthCtx(): { tipsSeen: number; collected: number; pulls: number; hiddenOwned: number; friends: number; friendLevel: number; cosmetics: number; legendCosmetics: number; props: number; companionHours: number; cosmeticProgress: CosmeticProgress } {
-  const owned = collection ? ownedIds(collection) : [];
+  const owned = collection ? seenIds(collection) : [];
   const cos = collection ? cosmeticCollection(growth, wardrobeExtra()) : [];
   const cosProgress: CosmeticProgress = {
     owned: cos.filter((c) => c.owned).length,
@@ -1282,7 +1329,7 @@ async function refreshSittings(): Promise<boolean> {
     if (s.role === 'owner' && s.status === 'ended' && s.owner_applied === false) await applySittingReturn(s);
     if (!rewardReady(s, Date.now())) continue;
     if (await game.sittingRewardClaim(s.id)) {
-      if (game.state) collection = mirrorCollection(collection, game.state, Date.now());
+      if (game.state) mirrorServer(game.state);
       saveCollectionSafe();
       updateTray();
       say(L(`🎟️ ${s.owner_login ?? '친구'} 님의 펫을 6시간 넘게 돌봐 줘서 뽑기권 +1장!`, `🎟️ You looked after ${s.owner_login ?? "a friend"}'s pet for 6+ hours: +1 ticket!`));
@@ -1318,7 +1365,7 @@ async function friendsAct(run: (g: ServerGame) => Promise<{ ok: boolean; message
   const r = await run(game);
   const view = await friendsData();
   if (r.ok && game.state) {
-    collection = mirrorCollection(collection, game.state, Date.now());
+    mirrorServer(game.state);
     dropLostCosmetics();
     saveCollectionSafe();
     refreshWardrobe();
@@ -1411,7 +1458,7 @@ function dropLostCosmetics(): void {
 /** 사고팔고 난 뒤: 서버 상태를 다시 읽어 앱의 컬렉션에 반영한다(판 펫은 사라지고 산 펫이 생긴다). */
 async function marketAfter(ok: boolean, message: string) {
   if (ok && serverGame?.state) {
-    collection = mirrorCollection(collection, serverGame.state, Date.now());
+    mirrorServer(serverGame.state);
     dropLostCosmetics();
     saveCollectionSafe();
     persist();
@@ -1838,6 +1885,7 @@ function switchPet(id: string): { ok: boolean; message: string } {
   if (!r) return { ok: false, message: L('아직 없는 동물이에요', 'You do not have this animal yet') };
   collection = r.collection;
   pet = r.pet;
+  shownPetId = id;
   behavior = { ...behavior, strollUntil: 0 };
   applySettings({ petName: r.name, displayStage: 'auto' }); // 다른 동물은 지금 단계 그대로 보여 준다
   scheduleCardPush(); // 카드에 그릴 개체가 지금 키우는 개체인지 달라질 수 있다
@@ -1922,8 +1970,7 @@ async function doPullSpecies() {
     if (!applied) return { ok: false as const, message: L('알 수 없는 동물이 나왔어요. 앱을 업데이트해 주세요', 'An unknown animal came out. Please update the app'), view: collectionData() };
     collection = applied.collection;
     recordPull('species', r.result.speciesId, applied.rarity, applied.isNew);
-    const raised = activeOwned(collection);
-    if (raised) pet = raised.pet;
+    adoptActivePet();
     persist();
     updateTray();
     sendView();
@@ -1945,8 +1992,7 @@ function doPullSpeciesLocal() {
   collection = r.collection;
   if (!r.result.ok) return { ok: false as const, message: r.result.reason, view: collectionData() };
   recordPull('species', r.result.id, r.result.rarity, r.result.isNew);
-  const raised = activeOwned(collection);
-  if (raised) pet = raised.pet;
+  adoptActivePet();
   persist();
   updateTray();
   sendView();
@@ -2159,9 +2205,7 @@ async function fusionData() {
 async function syncAfterPetChange(): Promise<void> {
   if (!serverGame) return;
   await serverGame.refresh();
-  if (serverGame.state) collection = mirrorCollection(collection, serverGame.state, Date.now());
-  const raised = activeOwned(collection);
-  if (raised) pet = raised.pet;
+  if (serverGame.state) mirrorServer(serverGame.state);
   persist();
   updateTray();
   sendView();
@@ -2194,7 +2238,7 @@ async function doFuseCosmetics(items: unknown) {
   const r = await serverGame.fuseCosmetics((items as Array<{ kind: string; itemId: string }>).map((x) => ({ kind: x.kind, item_id: x.itemId })));
   if (!r.ok) return { ...empty, message: r.message };
   await serverGame.refresh();
-  if (serverGame.state) collection = mirrorCollection(collection, serverGame.state, Date.now());
+  if (serverGame.state) mirrorServer(serverGame.state);
   dropLostCosmetics();
   saveCollectionSafe();
   refreshWardrobe();
@@ -2213,8 +2257,8 @@ async function doFeedPet(target: unknown, foods: unknown) {
   const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
   if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
   if (typeof target !== 'string' || !collection.pets[target]) return fail(L('먹일 대상을 골라 주세요', 'Pick an animal to feed'));
-  if (!Array.isArray(foods) || foods.length < 1 || foods.length > 20 || foods.some((id) => typeof id !== 'string' || !collection.pets[id as string] || id === target || id === collection.active)) {
-    return fail(L('먹일 동물을 1~20마리 골라 주세요 (키우는 동물과 대상은 안 돼요)', 'Pick 1-20 animals to feed (not the one you are raising, nor the target)'));
+  if (!Array.isArray(foods) || foods.length < 1 || foods.length > 20 || foods.some((id) => typeof id !== 'string' || !collection.pets[id as string] || id === target)) {
+    return fail(L('먹일 동물을 1~20마리 골라 주세요 (대상 자신은 안 돼요)', 'Pick 1-20 animals to feed (not the target itself)'));
   }
   // 서버는 자기가 아는 경험치로 계산하니, 먹이기 전에 지금까지의 경험치를 먼저 올려 둔다(대상과 먹일 동물 모두)
   collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
@@ -2262,7 +2306,7 @@ async function activateServer(): Promise<void> {
     say(r.message ?? L('서버와 연결하지 못했어요. 뽑기는 연결된 뒤에 할 수 있어요', 'Could not connect to the server. You can pull once connected'));
     return;
   }
-  collection = mirrorCollection(collection, serverGame.state, Date.now());
+  mirrorServer(serverGame.state);
   // 업데이트 선물: 서버가 버전마다 한 번만 인정한다(앱이 시작할 때 로컬로 받은 것은 서버 기준으로 덮어쓰였을 수 있어 여기서 다시 확인한다).
   if (app.isPackaged) {
     const gift = await serverGame.grant({ kind: 'update', amount: 2, key: app.getVersion() });
@@ -2336,7 +2380,7 @@ const notifier = createNotifier({
   onTicketGift: (froms) => offerFriendGift(froms),
   applyServerState: ({ cosmetics }) => {
     if (!serverGame?.state) return;
-    collection = mirrorCollection(collection, serverGame.state, Date.now());
+    mirrorServer(serverGame.state);
     if (cosmetics) dropLostCosmetics();
     saveCollectionSafe();
     persist();
@@ -3327,7 +3371,9 @@ if (!app.requestSingleInstanceLock()) {
         updateGift = gift.tickets;
       }
     }
-    pet = applyElapsed(activeOwned(collection)?.pet ?? starter, now);
+    const startPet = activeOwned(collection);
+    pet = startPet ? applyElapsed(startPet.pet, now) : eggPlaceholder(now); // 가진 동물이 없으면 알 자리표시자
+    shownPetId = startPet?.id ?? '';
     persist();
     if (updateGift > 0) setTimeout(() => announceTickets(L(`새 버전으로 업데이트해 줘서 고마워요! 뽑기권 +${updateGift}장`, `Thanks for updating! +${updateGift} ticket(s)`)), 5_000);
     if (!loadedCollection) {

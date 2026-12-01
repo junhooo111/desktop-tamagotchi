@@ -239,7 +239,8 @@ export const UI_EN: Record<string, string> = {
   '지금 팔고 있는 펫이 없어요': 'No pets for sale right now',
   '사면 바로 내 펫이 돼요. 파는 사람은 수수료 없이 가격만큼 받아요.': 'Buying makes it yours right away. Sellers receive the full price with no fee.',
   '펫이 없어요': 'You have no pets',
-  '마지막 한 마리는 팔 수 없어요. 팔 때 가격은 1~1,000,000 게임머니예요.': 'You cannot sell your last pet. Prices range from 1 to 1,000,000 game money.',
+  '팔 때 가격은 1~1,000,000 게임머니예요. 마지막 한 마리를 팔면 키우는 동물이 없어지고, 도감에는 남아요.': 'Prices range from 1 to 1,000,000 game money. If you sell your last pet you will have no pet to raise, but it stays in your collection log.',
+  '마지막 한 마리예요. 팔면 키우는 동물이 없어져요(도감에는 남아요). 경매장에 올릴까요?': 'This is your last pet. If you sell it you will have no pet to raise (it stays in your collection log). List it in the auction house?',
   '경매장을 불러오지 못했어요': 'Could not load the auction house',
   // 친구
   친구: 'Friends',

@@ -81,6 +81,7 @@ describe('ServerGame.refresh / activate', () => {
         { id: 'p3', speciesId: 'cat', xp: 30, locked: false, name: '', createdAt: 0 },
       ],
       species: { cat: 250, dragon: 40 },
+      seen: {},
       accessories: ['crown'],
       variants: ['pastel'],
       necks: [],
@@ -303,9 +304,31 @@ describe('컬렉션에 반영', () => {
     expect(c.active).toBe('p2');
   });
 
-  it('서버에 동물이 하나도 없으면 아무것도 지우지 않는다', () => {
-    const c = mirrorCollection(local(), { ...state, imported: true, pets: [], species: {} }, now);
+  it('아직 서버로 가져오지 않은 계정은 서버에 동물이 없어도 로컬 동물을 지우지 않는다', () => {
+    const c = mirrorCollection(local(), { ...state, imported: false, pets: [], species: {} }, now);
     expect(Object.keys(c.pets)).toEqual(['r-1']);
+  });
+
+  it('가져온 계정은 서버에 동물이 하나도 없으면(마지막 한 마리까지 판 경우) 로컬 동물을 모두 지우고 키우는 동물은 비운다, 도감에는 남는다', () => {
+    const c = mirrorCollection(local(), { ...state, imported: true, equippedPetId: null, equippedSpecies: null, pets: [], species: {} }, now);
+    expect(c.pets).toEqual({});
+    expect(c.active).toBe('');
+    expect(c.seen).toEqual({ rabbit: expect.any(Number) });
+  });
+
+  it('도감: 동물이 사라져도 기록은 남고, 서버가 알려 준 기록(다른 PC 에서 판 동물)과 합쳐지며 경험치는 높은 쪽이다', () => {
+    const c1 = mirrorCollection(local(), { ...state, imported: true, pets: [sp('p1', 'cat', 250)], species: { cat: 250 }, seen: { dragon: 900, cat: 100 } }, now);
+    expect(Object.keys(c1.pets)).toEqual(['p1']); // 토끼는 서버에 없어서 지워진다
+    expect(c1.seen).toMatchObject({ rabbit: expect.any(Number), cat: 250, dragon: 900 });
+    const c2 = mirrorCollection(c1, { ...state, imported: true, pets: [sp('p1', 'cat', 250)], species: { cat: 250 }, seen: {} }, now);
+    expect(c2.seen).toMatchObject({ rabbit: expect.any(Number), cat: 250, dragon: 900 }); // 서버 기록이 비어도 줄지 않는다
+  });
+
+  it('가진 동물이 하나도 없다가 새로 뽑으면 그 동물이 키우는 동물이 된다', () => {
+    const empty = { ...mirrorCollection(local(), { ...state, imported: true, equippedPetId: null, equippedSpecies: null, pets: [], species: {} }, now), tickets: 3 };
+    const r = applyServerPull(empty, { speciesId: 'cat', rarity: 'common', tickets: 0, petId: 'srv-1' }, now);
+    expect(r?.collection.active).toBe('srv-1');
+    expect(r?.isNew).toBe(true);
   });
 
   it('같은 id 의 동물은 서버 경험치가 더 높을 때만 올리고, 잠금은 서버 값을 따른다', () => {

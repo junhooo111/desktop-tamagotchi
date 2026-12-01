@@ -72,8 +72,13 @@ export interface OwnedPet {
 export interface Collection {
   /** 가진 동물 전부(개체 id → 한 마리). 같은 종이 여러 마리여도 마리마다 따로다. */
   pets: Record<string, OwnedPet>;
-  /** 지금 꺼내서 키우는 동물(개체 id) */
+  /** 지금 꺼내서 키우는 동물(개체 id). 가진 동물이 하나도 없으면(마지막 한 마리까지 판 경우) 빈 문자열이다. */
   active: string;
+  /**
+   * 도감: 한 번이라도 가져 본 종과 그 종으로 키워 본 가장 높은 경험치. 동물을 팔거나 조합·먹이기에 써도 사라지지 않는다.
+   * 없던 옛 저장에는 없고, 앱이 서버·지금 가진 동물에서 채운다(recordSeen).
+   */
+  seen?: Partial<Record<SpeciesId, number>>;
   tickets: number;
   /** 지금까지 한 동물 뽑기 횟수 */
   pulls: number;
@@ -164,6 +169,30 @@ export const speciesCount = (c: Collection, id: SpeciesId): number => Object.val
 /** 가진 종(중복 없이, 도감 순서) */
 export const ownedIds = (c: Collection): SpeciesId[] => {
   const have = new Set(Object.values(c.pets).map((o) => o.pet.speciesId));
+  return SPECIES.map((s) => s.id).filter((id) => have.has(id));
+};
+/**
+ * 도감 기록에 지금 가진 동물(과 서버가 알려 준 기록)을 더한다. 기록은 늘어나기만 하고, 경험치는 높은 쪽을 남긴다.
+ * 동물이 컬렉션에서 사라지기 전에(판매·조합·먹이기 직후의 서버 반영 직전) 불러야 그 동물이 기록에 남는다.
+ */
+export function recordSeen(c: Collection, extra?: Readonly<Record<string, number>>): Collection {
+  const seen: Partial<Record<SpeciesId, number>> = { ...(c.seen ?? {}) };
+  let changed = false;
+  const put = (id: string, xp: number): void => {
+    if (!isSpeciesId(id)) return;
+    const v = Math.max(0, Math.floor(xp));
+    if (seen[id] === undefined || v > seen[id]!) {
+      seen[id] = Math.max(v, seen[id] ?? 0);
+      changed = true;
+    }
+  };
+  for (const o of Object.values(c.pets)) put(o.pet.speciesId, o.pet.xp);
+  for (const [id, xp] of Object.entries(extra ?? {})) put(id, xp);
+  return changed ? { ...c, seen } : c;
+}
+/** 한 번이라도 가져 본 종(도감 순서): 기록과 지금 가진 동물의 합 */
+export const seenIds = (c: Collection): SpeciesId[] => {
+  const have = new Set<string>([...Object.keys(c.seen ?? {}), ...Object.values(c.pets).map((o) => o.pet.speciesId)]);
   return SPECIES.map((s) => s.id).filter((id) => have.has(id));
 };
 export const owns = (c: Collection, id: SpeciesId): boolean => Object.values(c.pets).some((o) => o.pet.speciesId === id);
@@ -383,6 +412,8 @@ export interface CollectionEntry {
   hidden: boolean;
   rarity: Rarity;
   owned: boolean;
+  /** 한 번이라도 가져 본 종인가(지금 없어도 도감에는 남는다) */
+  seen: boolean;
   /** 지어 준 이름 */
   name: string;
   level: number;
@@ -427,6 +458,7 @@ export interface CollectionView {
   entries: CollectionEntry[];
   /** 가진 동물 한 마리 한 마리(획득 순). 같은 종도 따로 나온다. */
   pets: PetEntry[];
+  /** 도감에 채운 종 수(한 번이라도 가져 본 종) */
   ownedCount: number;
   total: number;
   /** 꾸미기 뽑기로 아직 얻을 수 있는 개수 */
@@ -450,6 +482,7 @@ export function buildCollectionView(c: Collection, cosmeticLeft: number): Collec
       hidden: s.rarity === 'hidden',
       rarity: s.rarity,
       owned: best !== undefined,
+      seen: best !== undefined || c.seen?.[s.id] !== undefined,
       name: best?.name ?? '',
       level: best ? levelOf(best.pet.xp) : 0,
       stage: best ? stageOf(best.pet) : 'egg',
@@ -484,7 +517,7 @@ export function buildCollectionView(c: Collection, cosmeticLeft: number): Collec
     activePetId: c.active,
     entries,
     pets,
-    ownedCount: entries.filter((e) => e.owned).length,
+    ownedCount: entries.filter((e) => e.seen).length,
     total: entries.length,
     cosmeticLeft,
     chances: RARITIES.filter((r) => speciesOf(r).length > 0).map((rarity) => ({ rarity, count: speciesOf(rarity).length, each: percentEach(rarity), total: GRADE_PERCENT[rarity] })),
@@ -572,14 +605,21 @@ export function sanitizeCollection(raw: unknown, validAccessories: readonly Acce
     }
   }
   const all = Object.keys(pets);
-  if (all.length === 0) return null;
-  const first = petList({ pets } as Collection)[0]!.id;
+  // 펫이 하나도 없는 저장은 "마지막 한 마리까지 판" 경우만 읽는다(저장할 때 noPets 를 적는다). 그 밖에는 깨진 파일로 보고 null.
+  const noPets = all.length === 0 && r['noPets'] === true && typeof r['pets'] === 'object' && r['pets'] !== null;
+  if (all.length === 0 && !noPets) return null;
+  const first = all.length === 0 ? '' : petList({ pets } as Collection)[0]!.id;
+  const seen: Partial<Record<SpeciesId, number>> = {};
+  if (typeof r['seen'] === 'object' && r['seen'] !== null) {
+    for (const [id, xp] of Object.entries(r['seen'] as Record<string, unknown>)) if (isSpeciesId(id) && isNum(xp)) seen[id] = Math.min(2_000_000, Math.max(0, Math.floor(xp)));
+  }
   const history = sanitizeHistory(r['history']);
   const active = typeof r['active'] === 'string' && pets[r['active']] ? r['active'] : (legacyActive ?? first);
   const list = <T extends string>(v: unknown, valid: readonly T[]): T[] => (Array.isArray(v) ? valid.filter((x) => v.includes(x)) : []);
   return {
     pets,
     active,
+    ...(Object.keys(seen).length > 0 ? { seen } : {}),
     tickets: count(r['tickets']),
     pulls: count(r['pulls']),
     sinceHidden: count(r['sinceHidden']),

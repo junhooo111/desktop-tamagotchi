@@ -238,11 +238,14 @@ function renderPetsSell(v: MarketView, list: HTMLElement): string {
     }
     const input = priceInput();
     const last = unlisted <= 1;
-    input.disabled = last;
-    const sell = button(last ? '마지막 한 마리' : '팔기', () => void act(window.marketApi.sell(p.pet_id, Math.floor(Number(input.value)))), last);
+    // 마지막 한 마리도 팔 수 있다(0046). 팔면 키우는 동물이 없어지니 한 번 더 묻는다.
+    const sell = button('팔기', () => {
+      if (last && !window.confirm('마지막 한 마리예요. 팔면 키우는 동물이 없어져요(도감에는 남아요). 경매장에 올릴까요?')) return;
+      void act(window.marketApi.sell(p.pet_id, Math.floor(Number(input.value))));
+    });
     list.append(row(thumb, `${p.species_name} Lv.${p.level}`, tags, sub, [input, sell]));
   }
-  return v.pets.length === 0 ? '펫이 없어요' : '마지막 한 마리는 팔 수 없어요. 팔 때 가격은 1~1,000,000 게임머니예요.';
+  return v.pets.length === 0 ? '펫이 없어요' : '팔 때 가격은 1~1,000,000 게임머니예요. 마지막 한 마리를 팔면 키우는 동물이 없어지고, 도감에는 남아요.';
 }
 
 function renderCosmeticsBuy(v: MarketView, list: HTMLElement, filter: Rarity | 'all'): string {

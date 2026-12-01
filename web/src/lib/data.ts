@@ -43,12 +43,13 @@ export interface MyCollection {
 /** 내 컬렉션: 로그인한 사용자 자신의 행만 읽힌다(서버의 행 보안). */
 export async function fetchMyCollection(): Promise<MyCollection | null> {
   if (isDemo()) return demoCollection;
-  const [profile, pets, cos, save] = await Promise.all([
+  const [profile, pets, cos, save, seen] = await Promise.all([
     supabase.from('profiles').select('user_id, github_login, tickets, coins, equipped_pet_id'),
     // 서버의 읽기 규칙은 경매장에 올라온 남의 펫도 보여 주므로, owner_id 로 내 펫만 거른다.
     supabase.from('pets').select('id, owner_id, species_id, xp'),
     supabase.from('cosmetics').select('kind, item_id'),
     supabase.rpc('save_get'), // 뽑기 기록은 앱의 저장분에 들어 있다(없거나 못 읽어도 컬렉션은 보여 준다)
+    supabase.rpc('my_species_seen'), // 도감: 한 번이라도 가져 본 종(팔거나 조합에 써도 남는다). 못 읽어도 지금 가진 동물은 보여 준다
   ]);
   const saved = save.error ? null : (save.data as { data?: { files?: Record<string, unknown> } } | null);
   const history = sanitizeCollection(saved?.data?.files?.['collection.json'], ACCESSORIES, VARIANTS)?.history ?? [];
@@ -57,6 +58,9 @@ export async function fetchMyCollection(): Promise<MyCollection | null> {
   const mine = (pets.data ?? []).filter((x) => typeof p.user_id === 'string' && x.owner_id === p.user_id);
   const species: Record<string, number> = {};
   for (const pet of mine) species[pet.species_id] = Math.max(species[pet.species_id] ?? 0, pet.xp);
+  if (!seen.error && Array.isArray(seen.data)) {
+    for (const row of seen.data as Array<{ species_id: string; best_xp: number }>) species[row.species_id] = Math.max(species[row.species_id] ?? 0, row.best_xp);
+  }
   const equipped = mine.find((x) => x.id === p.equipped_pet_id)?.species_id ?? null;
   return { login: p.github_login ?? null, tickets: p.tickets, coins: p.coins, equippedSpeciesId: equipped, species, history, cosmetics: cos.data ?? [] };
 }
@@ -150,6 +154,7 @@ export async function fetchMyPet(): Promise<MyPetView | null> {
   const files = row.data?.files ?? {};
   const collection = sanitizeCollection(files['collection.json'], ACCESSORIES, VARIANTS);
   if (!collection) return null;
+  if (Object.keys(collection.pets).length === 0) return null; // 가진 동물이 없다(앱의 pet.json 은 알 자리표시자라 보여 주지 않는다)
   const live = readPet(files['pet.json']);
   const activeEntry = collection.pets[collection.active];
   const active = live ?? activeEntry?.pet ?? null;
