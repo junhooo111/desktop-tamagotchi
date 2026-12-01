@@ -1,0 +1,87 @@
+# Windows 설치 파일을 GitHub Actions 에서 빌드하고, (켜 두었다면) SignPath 로 코드 서명해서 릴리스에 올린다.
+#
+# 왜 Actions 인가: SignPath Foundation 의 무료 오픈소스 서명은 "내 PC 가 아니라 GitHub Actions 가 만든 파일"만 서명한다.
+# 태그(v*)를 push 하면 돈다. 손으로도 돌릴 수 있다(workflow_dispatch).
+#
+# 서명은 SignPath 승인 뒤에 켠다. 저장소 설정(Settings → Secrets and variables → Actions)에 아래를 넣고
+# Variables 의 SIGNPATH_ENABLED 를 true 로 바꾸면 sign 작업이 돈다.
+#   Secret   SIGNPATH_API_TOKEN            (SignPath 에서 만든 API 토큰. 비밀값이라 저장소 Secrets 에만 둔다)
+#   Variable SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG, SIGNPATH_ARTIFACT_CONFIGURATION_SLUG
+#   Variable SIGNPATH_ENABLED = true
+# 켜기 전에는 서명 없이 빌드만 하고, 설치 파일은 이 실행의 아티팩트로만 남긴다(릴리스에는 올리지 않는다).
+name: release-windows
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run dist
+      # 서명할 파일: 설치 파일과 자동 업데이트 정보(latest.yml). .blockmap 은 서명하면 어긋나서 올리지 않는다.
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-unsigned
+          path: |
+            release/Dotchi-Pet-Setup-*.exe
+            release/latest.yml
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Submit signing request (SignPath)
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      # 서명하면 파일이 바뀌므로 latest.yml 의 sha512·size 를 서명한 파일 값으로 다시 적는다(안 하면 앱이 업데이트를 거부한다).
+      - name: Refresh latest.yml
+        shell: bash
+        run: |
+          exe=$(ls signed/Dotchi-Pet-Setup-*.exe | head -n 1)
+          node scripts/refresh-update-meta.mjs "$exe" signed/latest.yml
+      # 태그에 해당하는 릴리스가 없으면 만들고, 서명한 설치 파일과 latest.yml 을 올린다(같은 이름이 있으면 덮어쓴다).
+      # 맥 파일과 릴리스 설명은 이전처럼 따로 올린다.
+      - name: Upload to release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" signed/Dotchi-Pet-Setup-*.exe signed/latest.yml --clobber
