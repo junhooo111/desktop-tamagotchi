@@ -111,18 +111,18 @@ describe('장식 10종 추가', () => {
     for (const a of GACHA_ONLY) expect(seen.has(a), a).toBe(true);
   });
 
-  it('새 장식 10종 모두 모든 동물(새끼·성체)에서 그려지고 그림 밖으로 잘리지 않는다', () => {
-    for (const acc of [...NEW_ACCESSORIES, ...HEAD_ACCESSORIES, ...ACCESSORIES_202612]) {
-      for (const s of SPECIES) {
-        for (const stage of ['baby', 'adult'] as const) {
-          const set = spriteSet(s.id, stage, { variant: 'default', accessory: acc });
-          const plain = spriteSet(s.id, stage);
-          expect(set.frames.idleA.join(''), `${acc} ${s.id} ${stage}`).not.toEqual(plain.frames.idleA.join(''));
-          expect(set.palette['X'], acc).toBeDefined();
-        }
+  // 장식 하나가 모든 동물 × 새끼·성체에서 그려지는지 본다. 한 테스트에 몰아 넣으면 장식이 늘 때마다 느려져서(느린 CI 에서 90초 제한에 걸렸다)
+  // 장식마다 따로 돌리고, 어느 장식이 문제인지도 바로 보이게 한다.
+  it.each([...NEW_ACCESSORIES, ...HEAD_ACCESSORIES, ...ACCESSORIES_202612])('장식 %s 는 모든 동물(새끼·성체)에서 그려지고 그림 밖으로 잘리지 않는다', (acc) => {
+    for (const s of SPECIES) {
+      for (const stage of ['baby', 'adult'] as const) {
+        const set = spriteSet(s.id, stage, { variant: 'default', accessory: acc });
+        const plain = spriteSet(s.id, stage);
+        expect(set.frames.idleA.join(''), `${acc} ${s.id} ${stage}`).not.toEqual(plain.frames.idleA.join(''));
+        expect(set.palette['X'], acc).toBeDefined();
       }
     }
-  }, 90_000);
+  }, 60_000);
 });
 
 describe('새 업적 6개', () => {
