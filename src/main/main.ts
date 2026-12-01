@@ -490,6 +490,29 @@ function mirrorServer(state: ServerState): void {
   collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
   collection = mirrorCollection(collection, state, Date.now());
   adoptActivePet();
+  void syncEquipped();
+}
+
+const SERVER_PET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let equipping = false;
+
+/**
+ * 이 PC 에서 키우는 동물을 서버의 "키우는 동물"로도 알린다. 친구의 "친구 펫 데리고 다니기"와 프로필 카드는 서버가 아는 키우는 동물을 보여 주는데,
+ * 앱에서 동물을 바꿔도 알리지 않으면 친구 화면과 카드에는 예전 동물이 그대로 남는다. 동물을 바꿀 때와 서버 상태를 반영할 때마다 확인한다.
+ */
+async function syncEquipped(): Promise<void> {
+  const game = serverGame;
+  const id = collection.active;
+  if (equipping || !serverOn() || !game?.state || !SERVER_PET_ID.test(id)) return;
+  if (game.state.equippedPetId === id || !game.state.pets.some((p) => p.id === id)) return;
+  equipping = true;
+  try {
+    if (await game.equipPet(id)) scheduleCardPush(); // 카드도 새 키우는 동물로 다시 올린다
+  } catch (error) {
+    console.error('키우는 동물을 서버에 알리지 못함', error);
+  } finally {
+    equipping = false;
+  }
 }
 
 function persist(): void {
@@ -1886,6 +1909,7 @@ function switchPet(id: string): { ok: boolean; message: string } {
   collection = r.collection;
   pet = r.pet;
   shownPetId = id;
+  void syncEquipped();
   behavior = { ...behavior, strollUntil: 0 };
   applySettings({ petName: r.name, displayStage: 'auto' }); // 다른 동물은 지금 단계 그대로 보여 준다
   scheduleCardPush(); // 카드에 그릴 개체가 지금 키우는 개체인지 달라질 수 있다
@@ -3333,6 +3357,7 @@ if (!app.requestSingleInstanceLock()) {
       setInterval(() => void checkSales(), 5 * 60_000);
       setInterval(() => void checkCosmeticTrades(), 5 * 60_000);
       setInterval(() => void companionLoop(), 10 * 60_000);
+      setInterval(() => void refreshCompanion(), 2 * 60_000); // 친구가 동물을 바꿨으면 금방 보이게
       setInterval(() => void syncPetProgress(), 5 * 60_000);
       setInterval(() => pollSittings(), 30_000);
       setInterval(() => void checkFriendHighlights(), 5 * 60_000);

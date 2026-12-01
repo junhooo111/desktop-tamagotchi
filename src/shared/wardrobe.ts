@@ -120,7 +120,12 @@ function accessoryHint(a: Accessory): string {
 
 const isDone = (g: Growth, requires: string | undefined): boolean => requires === undefined || g.achievements[requires] !== undefined;
 
-export const variantUnlocked = (g: Growth, v: Variant, extra: Extra = NO_EXTRA): boolean => isDone(g, VARIANT_UNLOCK[v]) || extra.variants.includes(v);
+/** 기본 색은 처음부터 쓴다. 업적이 있는 색은 업적을 달성했거나 뽑았을 때, 업적이 없는 색(뽑기 전용: 세피아·벚꽃빛·바다빛·황금빛)은 뽑았을 때만 열린다. */
+export const variantUnlocked = (g: Growth, v: Variant, extra: Extra = NO_EXTRA): boolean => {
+  if (v === 'default') return true;
+  const requires = VARIANT_UNLOCK[v];
+  return (requires !== undefined && isDone(g, requires)) || extra.variants.includes(v);
+};
 export const accessoryUnlocked = (g: Growth, a: Accessory, extra: Extra = NO_EXTRA): boolean => {
   if (a === 'none') return true;
   // 업적이 없는 장식(뽑기 전용)은 뽑아야만 열린다.
@@ -198,7 +203,7 @@ export function buildWardrobe(
       const owned = extra.species.includes(s.id);
       return entry(s.id, s.rarity === 'hidden' && !owned ? '???' : s.name, owned, '뽑기로 얻을 수 있어요');
     }),
-    variants: (Object.keys(VARIANT_NAMES) as Variant[]).map((v) => entry(v, VARIANT_NAMES[v], variantUnlocked(g, v, extra), hintOf(VARIANT_UNLOCK[v]))),
+    variants: (Object.keys(VARIANT_NAMES) as Variant[]).map((v) => entry(v, VARIANT_NAMES[v], variantUnlocked(g, v, extra), VARIANT_UNLOCK[v] === undefined ? '꾸미기 뽑기로만 얻을 수 있어요' : hintOf(VARIANT_UNLOCK[v]))),
     accessories: (Object.keys(ACCESSORY_NAMES) as Accessory[]).map((a) => entry(a, ACCESSORY_NAMES[a], accessoryUnlocked(g, a, extra), accessoryHint(a))),
     necks: (Object.keys(NECK_NAMES) as Neck[]).map((n) => entry(n, NECK_NAMES[n], neckUnlocked(n, extra), '꾸미기 뽑기로만 얻을 수 있어요')),
     effects: (Object.keys(EFFECT_NAMES) as Effect[]).map((e) => entry(e, EFFECT_NAMES[e], effectUnlocked(e, extra), '꾸미기 뽑기로만 얻을 수 있어요')),

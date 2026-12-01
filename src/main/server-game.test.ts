@@ -90,6 +90,24 @@ describe('ServerGame.refresh / activate', () => {
     });
   });
 
+  it('equipPet 은 서버에 키우는 동물을 알리고, 성공하면 상태의 장착 동물을 바꾼다(친구가 보는 대표 펫이 따라가게)', async () => {
+    const { rpc, calls } = fakeRpc({ equip_pet: () => ok(null) }, profileTables);
+    const g = new ServerGame(rpc, tmpDir());
+    await g.refresh();
+    expect(g.state?.equippedPetId).toBe('p2');
+    expect(await g.equipPet('p1')).toBe(true);
+    expect(calls.find((c) => c.fn === 'equip_pet')?.args).toEqual({ p_pet_id: 'p1' });
+    expect(g.state).toMatchObject({ equippedPetId: 'p1', equippedSpecies: 'cat' });
+  });
+
+  it('equipPet 을 서버가 거절하면(판매 중인 동물 등) false 이고 상태는 그대로다', async () => {
+    const { rpc } = fakeRpc({ equip_pet: () => fail('pet_is_listed') }, profileTables);
+    const g = new ServerGame(rpc, tmpDir());
+    await g.refresh();
+    expect(await g.equipPet('p1')).toBe(false);
+    expect(g.state?.equippedPetId).toBe('p2');
+  });
+
   it('activate 는 기존 진행 가져오기를 부른 뒤 서버 상태를 읽는다', async () => {
     const { rpc, calls } = fakeRpc({ import_local_collection: () => ok({ imported: true }) }, profileTables);
     const g = new ServerGame(rpc, tmpDir());

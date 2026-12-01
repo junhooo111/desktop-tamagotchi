@@ -21,6 +21,28 @@ import {
 const withAchievements = (...ids: string[]): Growth => ({ ...emptyGrowth(), achievements: Object.fromEntries(ids.map((id) => [id, 1])) });
 const current = { speciesId: 'cat' as const, variant: 'default' as const, accessory: 'none' as const };
 
+describe('색의 해금(뽑기 전용 색은 뽑아야만 열린다)', () => {
+  const PULL_ONLY = ['sepia', 'sakura', 'ocean', 'gold'] as const;
+  it('기본 색은 늘 쓰고, 업적이 없는 뽑기 전용 색은 처음에는 잠겨 있다', () => {
+    expect(variantUnlocked(emptyGrowth(), 'default')).toBe(true);
+    for (const v of PULL_ONLY) {
+      expect(VARIANT_UNLOCK[v], v).toBeUndefined();
+      expect(variantUnlocked(emptyGrowth(), v), v).toBe(false);
+      expect(allowedPatch(emptyGrowth(), { variant: v }), v).toEqual({});
+    }
+  });
+
+  it('뽑은 색만 열리고, 옷장에는 뽑기로만 얻는다고 안내한다', () => {
+    const extra = { accessories: [], variants: ['sepia' as const], species: [] };
+    expect(variantUnlocked(emptyGrowth(), 'sepia', extra)).toBe(true);
+    expect(variantUnlocked(emptyGrowth(), 'gold', extra)).toBe(false);
+    expect(allowedPatch(emptyGrowth(), { variant: 'sepia' }, extra)).toEqual({ variant: 'sepia' });
+    const w = buildWardrobe(emptyGrowth(), { speciesId: 'cat', variant: 'default', accessory: 'none' }, extra);
+    expect(w.variants.find((x) => x.id === 'sepia')).toMatchObject({ unlocked: true });
+    expect(w.variants.find((x) => x.id === 'gold')).toMatchObject({ unlocked: false, hint: expect.stringContaining('뽑기로만') });
+  });
+});
+
 describe('해금 규칙의 짜임새', () => {
   it('모든 해금 조건은 실제로 있는 업적이다(오타로 영영 안 열리는 일이 없게)', () => {
     const ids = new Set(ACHIEVEMENTS.map((a) => a.id));

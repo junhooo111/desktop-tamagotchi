@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.25.1-equip-and-colors",
+      "date": "2026-12-01",
+      "title": "친구 펫과 색 잠금을 바로잡았어요",
+      "body": "키우는 동물을 바꾸면 친구의 '펫 데리고 다니기'와 프로필 카드에도 바로 따라가요. 안 가진 새 색이 열려 있던 문제도 고쳤어요.",
+      "en": {
+        "title": "Friend pets and color locks fixed",
+        "body": "When you switch the pet you raise, friends' companion pets and your profile card now follow. Fixed new colors showing as unlocked before you owned them."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.25.1"
+    },
+    {
       "id": "v0.25.0-more-cosmetics",
       "date": "2026-12-01",
       "title": "새 꾸미기 27가지가 왔어요",
@@ -318,17 +329,6 @@
         "body": "Cosmetic gacha has 6 grades, with 10 new head items, neck items and effects. Legendary and Hidden get an aura in the roulette and the result."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.14.0"
-    },
-    {
-      "id": "v0.13.1-roulette-aura",
-      "date": "2026-11-28",
-      "title": "뽑기 룰렛이 더 근사해졌어요",
-      "body": "히든은 어두운 실루엣과 ???에 무지개 빛이 돌며 지나가고, 전설은 주황빛 후광이 퍼져요. 높은 등급이 지나가면 바로 눈에 띄어요.",
-      "en": {
-        "title": "The gacha roulette got fancier",
-        "body": "Hidden animals pass by as dark ??? silhouettes with a spinning rainbow aura, and legendary ones get an orange halo. High grades now stand out at once."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.13.1"
     }
   ]
 }

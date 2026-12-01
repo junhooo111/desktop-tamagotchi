@@ -402,6 +402,20 @@ export class ServerGame {
     return { ok: true };
   }
 
+  /**
+   * 키우는 동물을 서버에 알린다(equip_pet). 친구가 "친구 펫 데리고 다니기"로 보는 대표 펫과 프로필 카드의 기본 펫이 이 값이다.
+   * 앱에서 동물을 바꿔도 서버에 알리지 않으면 친구에게는 예전 펫이 계속 보인다. 판매 중인 동물 등은 서버가 거절한다(false).
+   */
+  async equipPet(petId: string): Promise<boolean> {
+    const r = await this.rpc.call<null>('equip_pet', { p_pet_id: petId });
+    if (r.error) return false;
+    if (this.state) {
+      const sp = this.state.pets.find((p) => p.id === petId)?.speciesId ?? this.state.equippedSpecies;
+      this.state = { ...this.state, equippedPetId: petId, equippedSpecies: sp };
+    }
+    return true;
+  }
+
   async pullSpecies(): Promise<{ ok: true; result: PullResult } | { ok: false; message: string }> {
     const r = await this.rpc.call<{ pet_id: string; species_id: string; rarity: string; tickets: number }>('gacha_pull', { p_client_version: this.clientVersion });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
