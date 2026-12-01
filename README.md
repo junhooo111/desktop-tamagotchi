@@ -18,7 +18,7 @@
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="알, 새끼, 성체, 전설로 자라는 모습" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="뽑기 룰렛이 돌다가 멈추는 모습" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="꾸미기를 하나씩 입는 모습" /></p>
 
-> 🐣 **v0.27.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.28.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>

@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.28.0-passives",
+      "date": "2026-12-01",
+      "title": "키우는 펫 레벨이 패시브가 돼요",
+      "body": "키우는 펫의 레벨이 10·20·30·40·50이 되면 먹이기 효율, 조합 성공 확률, 선물 상자 뽑기권 확률이 조금씩 올라요. 10레벨부터는 레벨당 경험치도 일정해졌어요.",
+      "en": {
+        "title": "Your raised pet's level now gives passives",
+        "body": "At levels 10, 20, 30, 40 and 50 your raised pet boosts feeding efficiency, fusion success and gift box ticket chance a little. From level 10 each level needs the same XP."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.28.0"
+    },
+    {
       "id": "v0.27.0-look-per-pet",
       "date": "2026-12-01",
       "title": "꾸미기가 동물마다 따로 저장돼요",
@@ -318,17 +329,6 @@
         "body": "Props roll around and sway in the wind. Your friend's pet says hi and naps with you. Time walked together shows on the friend card, with 3 new achievements."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.17.0"
-    },
-    {
-      "id": "v0.16.0-more-props-card",
-      "date": "2026-11-28",
-      "title": "소품 12종, 카드에도 소품이 나와요",
-      "body": "털실뭉치·연·눈사람·비구름 소품이 늘었어요. 프로필 카드에 소품이 나오고, 친구 펫이 꾸민 모습 그대로 따라오며 같이 좋아해요. 경매장에 정렬이 생겼어요.",
-      "en": {
-        "title": "12 props, props on your profile card",
-        "body": "4 new props: yarn, kite, snowman, rain cloud. Props show on your profile card, the friend pet follows with its own look and shares your joy. The auction house can sort now."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.16.0"
     }
   ]
 }

@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.27.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.28.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -138,6 +138,10 @@ Clicks on the transparent part around the pet **pass straight through to the win
 | 🐣 Baby | 20 XP up to level 5 |
 | 🐾 Adult | Level 5 or higher (160 XP) |
 | ✨ Legend | **Legendary and Hidden animals only** evolve once more at level 10, with a golden shimmer |
+
+### XP needed per level
+
+Up to level 10 the XP needed grows with each level (level 5 starts at 160 XP, level 10 at 810). **From level 10 on, every level needs the same 190 XP**, so high levels stay worth chasing (level 20 starts at 2,710 XP, level 50 at 8,410).
 
 An animal from gacha comes out as a **baby**, not an egg. Rank colors change every 10 levels (Newbie, Skilled, Veteran, Master, Grandmaster, Mythic).
 
@@ -350,6 +354,22 @@ Pick animals (1 to 20 at a time), choose a `Feed to` target, then `🍖 Feed`. T
 - Locked animals and listed animals cannot be fed. The animal you are raising can be fed to another (then the raised animal changes). Feeding needs a target, so you cannot feed with only one animal.
 
 Details and reasons: [docs/fusion-feed.md](docs/fusion-feed.md) (Korean).
+
+## Passives
+
+The **level of the pet you are raising** gives your account small effects. Switch the pet you raise and the effects follow that pet's level.
+
+| Step | Raised pet's level | Effects (cumulative) |
+|---|---|---|
+| Skilled | 10+ | Feeding efficiency +2%p (60% → 62%) |
+| Veteran | 20+ | Fusion success +2%p |
+| Master | 30+ | Gift box ticket chance +3%p (15% → 18%) |
+| Grandmaster | 40+ | Feeding efficiency +2%p more (64%), fusion success +2%p more (+4%p total) |
+| Legend | 50+ | Gift box ticket chance +3%p more (+6%p total) |
+
+- The server calculates feeding and fusion with your raised pet's level (the app syncs its XP right before feeding or fusing). The Fusion window shows the boosted chance, e.g. `Success chance 42% (passive +2%p)`.
+- The top of the **Growth window** shows your current step, the effects you get, and the next step.
+- The effects are deliberately small. Existing rules such as the guaranteed 5th try are unchanged.
 
 ## Customize
 
