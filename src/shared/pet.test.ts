@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HATCH_XP,
+  LEVEL_STEP_XP,
   applyElapsed,
   createPet,
   feed,
@@ -12,6 +13,7 @@ import {
   stageOf,
   statusText,
   touch,
+  xpForLevel,
   type PetState,
 } from './pet.js';
 
@@ -184,5 +186,45 @@ describe('statusText', () => {
   it('이름이 있으면 이름(종)으로 보여 주고, 알은 이름을 숨긴다', () => {
     expect(statusText(hatched(), '콩이')).toContain('콩이(고양이) · 새끼');
     expect(statusText(base(), '콩이')).toContain('알 · 알');
+  });
+});
+
+describe('레벨 곡선: 10레벨 이후에는 레벨마다 같은 경험치(190)', () => {
+  it('레벨 10 까지는 예전과 같다(레벨 L 은 10×(L-1)² 부터)', () => {
+    for (let l = 1; l <= 10; l++) {
+      expect(xpForLevel(l)).toBe(10 * (l - 1) ** 2);
+      expect(levelOf(xpForLevel(l))).toBe(l);
+      expect(levelOf(xpForLevel(l) - 1)).toBe(Math.max(1, l - 1));
+    }
+    expect(xpForLevel(10)).toBe(810);
+  });
+
+  it('10레벨 이후는 한 레벨에 LEVEL_STEP_XP(190)씩이다', () => {
+    expect(LEVEL_STEP_XP).toBe(190);
+    expect(xpForLevel(11)).toBe(1000);
+    expect(xpForLevel(12)).toBe(1190);
+    expect(xpForLevel(50)).toBe(810 + 190 * 40);
+    for (let l = 10; l < 200; l++) expect(xpForLevel(l + 1) - xpForLevel(l)).toBe(l === 9 ? 0 : 190);
+  });
+
+  it('경험치 → 레벨은 레벨마다 시작 경험치에서 오르고, 직전 경험치에서는 안 오른다', () => {
+    for (const l of [10, 11, 12, 20, 50, 100, 132]) {
+      expect(levelOf(xpForLevel(l))).toBe(l);
+      expect(levelOf(xpForLevel(l) - 1)).toBe(l - 1);
+    }
+    expect(levelOf(2000)).toBe(16); // 예전에는 15
+    expect(levelOf(8410)).toBe(50); // 예전에는 29
+    expect(levelOf(24010)).toBe(132); // 예전에는 50
+    expect(levelOf(-5)).toBe(1);
+    expect(levelOf(0)).toBe(1);
+  });
+
+  it('레벨이 경험치와 함께 줄어드는 일이 없다(단조)', () => {
+    let prev = 0;
+    for (let xp = 0; xp < 30_000; xp += 7) {
+      const l = levelOf(xp);
+      expect(l).toBeGreaterThanOrEqual(prev);
+      prev = l;
+    }
   });
 });

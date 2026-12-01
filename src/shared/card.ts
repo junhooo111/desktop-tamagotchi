@@ -13,7 +13,7 @@
  * 글자는 영문 대문자·숫자만 쓴다(<img> 로 불러온 SVG 는 웹폰트를 못 쓰고, 한글 글꼴은 보는 사람 PC 에 달려 있다).
  */
 import { buildCodex, emptyGrowth, type CodexView } from './growth.js';
-import { levelOf, levelTier, stageOf, type PetState, type Stage } from './pet.js';
+import { levelOf, levelTier, stageOf, xpForLevel, type PetState, type Stage } from './pet.js';
 import { spriteSet, type PetStyle, type SpeciesId } from './species.js';
 import { PROP_COLORS, PROP_MOTION, propFrames, type Prop } from './art/props.js';
 
@@ -30,15 +30,15 @@ export interface CardInput {
   prop?: Prop;
 }
 
-/** 지금 레벨 안에서의 경험치 진행: into/need. 레벨 n 은 경험치 10*(n-1)^2 부터다. */
+/** 지금 레벨 안에서의 경험치 진행: into/need. 레벨 곡선은 pet.ts 의 levelOf·xpForLevel 을 따른다. */
 export function xpProgress(xp: number): {
   level: number;
   into: number;
   need: number;
 } {
   const level = levelOf(xp);
-  const base = 10 * (level - 1) ** 2;
-  const next = 10 * level ** 2;
+  const base = xpForLevel(level);
+  const next = xpForLevel(level + 1);
   return { level, into: Math.max(0, xp - base), need: next - base };
 }
 

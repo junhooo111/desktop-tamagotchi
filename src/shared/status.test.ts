@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_TIERS, createPet, gainXp, levelTier, tierIndexOf, type PetState } from './pet.js';
+import { LEVEL_TIERS, createPet, gainXp, levelTier, tierIndexOf, xpForLevel, type PetState } from './pet.js';
 import { barLevelOf, buildStatus } from './status.js';
 
 const NOW = 1_000_000;
-const xpFor = (level: number): number => 10 * (level - 1) ** 2;
+const xpFor = (level: number): number => xpForLevel(level);
 const pet = (over: Partial<PetState> = {}): PetState => ({ ...createPet('chick', NOW), xp: 302, hunger: 67.8, happiness: 98.2, clean: 99.9, ...over });
 
 describe('레벨 등급(10 레벨마다 색이 바뀐다)', () => {

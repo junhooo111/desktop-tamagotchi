@@ -5,6 +5,7 @@
  */
 import { RARITIES, RARITY_NAME, type Rarity } from './rarity.js';
 import type { PetEntry } from './collection.js';
+import { levelOf, xpForLevel } from './pet.js';
 
 /** 조합: 같은 등급 이만큼을 합친다 */
 export const FUSION_COUNT = 3;
@@ -109,8 +110,8 @@ export interface FeedOutcome {
 /** 레벨 구간의 진행: 지금 레벨, 이 레벨 안에서 쌓은 경험치(into)와 다음 레벨까지 필요한 양(need) */
 export function xpBar(xp: number): { level: number; into: number; need: number } {
   const x = Math.max(0, xp);
-  const level = 1 + Math.floor(Math.sqrt(x / 10));
-  const start = 10 * (level - 1) ** 2;
-  const next = 10 * level ** 2;
+  const level = levelOf(x);
+  const start = xpForLevel(level);
+  const next = xpForLevel(level + 1);
   return { level, into: Math.floor(x - start), need: next - start };
 }

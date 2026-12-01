@@ -149,7 +149,7 @@ describe('서버 함수 실행 권한', () => {
 });
 
 describe('레벨 공식: SQL 과 앱(levelOf)이 같다', () => {
-  it.each([0, 1, 9, 10, 19, 20, 39, 40, 159, 160, 999, 1000, 12345])('xp %i', async (xp) => {
+  it.each([0, 1, 9, 10, 19, 20, 39, 40, 159, 160, 799, 800, 809, 810, 811, 999, 1000, 1189, 1190, 1380, 2000, 8410, 12345, 24010, 2000000])('xp %i', async (xp) => {
     const id = (await db.query<{ id: string }>(
       "insert into public.pets (owner_id, species_id, xp) values ($1, 'chick', $2) returning id",
       [alice, xp],

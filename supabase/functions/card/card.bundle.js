@@ -1131,7 +1131,8 @@ var COSMETIC_ITEMS = [
   P("trophy", "special"),
   P("crystalball", "legend"),
   V("sepia", "uncommon"),
-  V("sakura", "rare"),
+  { kind: "variant", id: "sakura", rarity: "rare", gacha: false },
+  // 벚꽃빛은 누구나 처음부터 쓰는 기본 제공 색이다(뽑기·거래 없음)
   V("ocean", "special"),
   V("gold", "legend"),
   // 업적 전용(뽑기에는 나오지 않는다)
@@ -4528,8 +4529,18 @@ function isSpeciesId(value) {
 var HATCH_XP = 20;
 var ADULT_LEVEL = 5;
 var LEGEND_LEVEL = 10;
+var FLAT_FROM_LEVEL = 10;
+var LEVEL_STEP_XP = 10 * (FLAT_FROM_LEVEL ** 2 - (FLAT_FROM_LEVEL - 1) ** 2);
+var FLAT_START_XP = 10 * (FLAT_FROM_LEVEL - 1) ** 2;
+function xpForLevel(level) {
+  const l = Math.max(1, Math.floor(level));
+  return l <= FLAT_FROM_LEVEL ? 10 * (l - 1) ** 2 : FLAT_START_XP + LEVEL_STEP_XP * (l - FLAT_FROM_LEVEL);
+}
 function levelOf(xp) {
-  return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 10));
+  const x = Math.max(0, xp);
+  if (x < FLAT_START_XP)
+    return 1 + Math.floor(Math.sqrt(x / 10));
+  return FLAT_FROM_LEVEL + Math.floor((x - FLAT_START_XP) / LEVEL_STEP_XP);
 }
 function stageOf(pet) {
   if (pet.xp < HATCH_XP)
@@ -4556,8 +4567,8 @@ function createPet(speciesId, now) {
 // dist/shared/card.js
 function xpProgress(xp) {
   const level = levelOf(xp);
-  const base = 10 * (level - 1) ** 2;
-  const next = 10 * level ** 2;
+  const base = xpForLevel(level);
+  const next = xpForLevel(level + 1);
   return { level, into: Math.max(0, xp - base), need: next - base };
 }
 var W = 420;

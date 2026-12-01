@@ -47,8 +47,27 @@ const TOUCH_COOLDOWN_MS = 30_000;
 
 const clamp = (v: number): number => Math.min(100, Math.max(0, v));
 
+/**
+ * 레벨 곡선: 레벨 10 까지는 레벨이 오를수록 필요한 경험치가 늘고(레벨 L 은 경험치 10×(L-1)² 부터),
+ * **10레벨 이후는 레벨마다 똑같은 양(LEVEL_STEP_XP)만 모으면 오른다**(2026-12-01 사용자 결정: 높은 레벨도 계속 도전할 만하게).
+ * 서버의 `level_of()`(supabase/migrations/0050_flat_levels.sql)와 같은 식이다. 바꿀 때는 두 곳을 함께 고친다.
+ */
+export const FLAT_FROM_LEVEL = 10;
+/** 10레벨 이후 한 레벨에 필요한 경험치(= 9레벨에서 10레벨로 오를 때 필요한 190: 10×(10²-9²)) */
+export const LEVEL_STEP_XP = 10 * (FLAT_FROM_LEVEL ** 2 - (FLAT_FROM_LEVEL - 1) ** 2);
+/** 10레벨이 시작되는 경험치(810) */
+const FLAT_START_XP = 10 * (FLAT_FROM_LEVEL - 1) ** 2;
+
+/** 그 레벨이 시작되는 경험치 */
+export function xpForLevel(level: number): number {
+  const l = Math.max(1, Math.floor(level));
+  return l <= FLAT_FROM_LEVEL ? 10 * (l - 1) ** 2 : FLAT_START_XP + LEVEL_STEP_XP * (l - FLAT_FROM_LEVEL);
+}
+
 export function levelOf(xp: number): number {
-  return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 10));
+  const x = Math.max(0, xp);
+  if (x < FLAT_START_XP) return 1 + Math.floor(Math.sqrt(x / 10));
+  return FLAT_FROM_LEVEL + Math.floor((x - FLAT_START_XP) / LEVEL_STEP_XP);
 }
 
 export function stageOf(pet: PetState): Stage {
