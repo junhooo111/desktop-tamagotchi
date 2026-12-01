@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.26.0-buy-tickets",
+      "date": "2026-12-01",
+      "title": "게임머니로 뽑기권을 살 수 있어요",
+      "body": "경매장의 '뽑기권' 탭에서 게임머니 100으로 뽑기권 1장을 살 수 있어요. 하루에 살 수 있는 수는 제한이 없어요. 벚꽃빛 색은 누구나 쓸 수 있게 열렸어요.",
+      "en": {
+        "title": "Buy tickets with game money",
+        "body": "In the Tickets tab of the auction house, 100 game money buys 1 ticket, with no daily limit. The Sakura color is now free for everyone."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.26.0"
+    },
+    {
       "id": "v0.25.1-equip-and-colors",
       "date": "2026-12-01",
       "title": "친구 펫과 색 잠금을 바로잡았어요",
@@ -318,17 +329,6 @@
         "body": "Take a friend's pet along and you both gain XP and friendship. 8 animated props are new, and the auction house now previews and trades cosmetics too."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.15.0"
-    },
-    {
-      "id": "v0.14.0-cosmetic-grades",
-      "date": "2026-11-28",
-      "title": "꾸미기에도 등급이 생겼어요",
-      "body": "꾸미기 뽑기에 6등급이 생기고 새 머리 장식 10종, 목 장식, 효과가 들어왔어요. 전설·히든은 룰렛과 결과에 아우라가 나와요.",
-      "en": {
-        "title": "Cosmetics have rarity grades now",
-        "body": "Cosmetic gacha has 6 grades, with 10 new head items, neck items and effects. Legendary and Hidden get an aura in the roulette and the result."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.14.0"
     }
   ]
 }

@@ -344,7 +344,7 @@ export function PlayFriends() {
 // 경매장
 // ---------------------------------------------------------------------------------------------
 
-type Cat = 'pets' | 'cosmetics';
+type Cat = 'pets' | 'cosmetics' | 'tickets';
 type Mode = 'buy' | 'sell';
 type Sort = 'cheap' | 'pricey' | 'grade';
 
@@ -372,6 +372,25 @@ function PriceBox({ onSell, busy, label = '팔기' }: { onSell: (price: number) 
       <input type="number" min={1} max={1000000} value={v} onChange={(e) => setV(e.target.value)} placeholder="가격" aria-label="가격" />
       <button className="btn small primary" type="submit" disabled={busy}>{label}</button>
     </form>
+  );
+}
+
+/** 뽑기권 사기: 장수를 적으면 값이 바로 보이고, 게임머니가 모자라면 못 산다(하루 제한은 없다). */
+function TicketShop({ coins, busy, onBuy }: { coins: number; busy: boolean; onBuy: (n: number) => void }) {
+  const [v, setV] = useState('1');
+  const n = Math.floor(Number(v));
+  const valid = Number.isInteger(n) && n >= 1 && n <= 1000;
+  const cost = valid ? n * act.TICKET_PRICE : 0;
+  return (
+    <div className="list">
+      <div className="row static">
+        <div className="row-main"><strong>뽑기권 (1장 = {won(act.TICKET_PRICE)})</strong><span className="muted">하루에 살 수 있는 수에는 제한이 없어요. 동물 뽑기는 3장, 꾸미기 뽑기는 2장이 들어요.</span></div>
+        <input type="number" min={1} max={1000} value={v} onChange={(e) => setV(e.target.value)} aria-label="장수" />
+        {[1, 5, 10].map((k) => <button key={k} className="btn small" type="button" onClick={() => setV(String(Math.min(1000, (valid ? n : 0) + k)))}>+{k}</button>)}
+        <span className="value">{valid ? won(cost) : '1~1,000장'}</span>
+        <button className="btn small primary" type="button" disabled={busy || !valid || cost > coins} onClick={() => onBuy(n)}>사기</button>
+      </div>
+    </div>
   );
 }
 
@@ -419,13 +438,14 @@ export function Market() {
   return (
     <>
       <h1>경매장</h1>
-      <p className="muted">내 게임머니: {won(data.coins)}</p>
+      <p className="muted">내 게임머니: {won(data.coins)} · 뽑기권 {data.tickets}장</p>
       <div className="chips" role="tablist" aria-label="종류">
-        {([['pets', '동물'], ['cosmetics', '꾸미기']] as const).map(([id, name]) => (
+        {([['pets', '동물'], ['cosmetics', '꾸미기'], ['tickets', '뽑기권']] as const).map(([id, name]) => (
           <button key={id} role="tab" aria-selected={cat === id} className={`chip${cat === id ? ' on' : ''}`} onClick={() => setCat(id)}>{name}</button>
         ))}
       </div>
-      <div className="chips" role="tablist" aria-label="사기 또는 팔기">
+      {cat === 'tickets' && <TicketShop coins={data.coins} busy={busy} onBuy={(n) => void doIt(() => act.buyTickets(n), `뽑기권 ${n}장을 샀어요`)} />}
+      <div className="chips" role="tablist" aria-label="사기 또는 팔기" hidden={cat === 'tickets'}>
         {([['buy', '사기'], ['sell', '팔기']] as const).map(([id, name]) => (
           <button key={id} role="tab" aria-selected={mode === id} className={`chip${mode === id ? ' on' : ''}`} onClick={() => setMode(id)}>{name}</button>
         ))}

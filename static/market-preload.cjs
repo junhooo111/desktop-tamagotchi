@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('marketApi', {
   lang: () => ipcRenderer.invoke('lang:get'),
   get: () => ipcRenderer.invoke('market:get'),
   buy: (listingId) => ipcRenderer.invoke('market:buy', listingId),
+  buyTickets: (count) => ipcRenderer.invoke('market:buy-tickets', count),
   sell: (petId, price) => ipcRenderer.invoke('market:sell', petId, price),
   cancel: (listingId) => ipcRenderer.invoke('market:cancel', listingId),
   buyCosmetic: (listingId) => ipcRenderer.invoke('market:buy-cosmetic', listingId),

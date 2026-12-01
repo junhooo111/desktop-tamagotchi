@@ -89,6 +89,17 @@ footer {
   border-radius: 8px;
   flex: none;
 }
+.ticket-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #f6efdc;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
 .grade-tag {
   display: inline-block;
   margin-left: 4px;

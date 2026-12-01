@@ -55,6 +55,8 @@ export interface MarketView {
   ok: boolean;
   message?: string;
   coins: number;
+  /** 내 뽑기권(서버가 알려 준다) */
+  tickets?: number;
   listings: Listing[];
   pets: MyPet[];
   cosmeticListings?: CosmeticListing[];
@@ -73,6 +75,7 @@ interface MarketApi {
   buy(listingId: string): Promise<ActionResult>;
   sell(petId: string, price: number): Promise<ActionResult>;
   cancel(listingId: string): Promise<ActionResult>;
+  buyTickets?(count: number): Promise<ActionResult>;
   buyCosmetic?(listingId: string): Promise<ActionResult>;
   sellCosmetic?(kind: string, item: string, price: number): Promise<ActionResult>;
   cancelCosmetic?(listingId: string): Promise<ActionResult>;
@@ -86,7 +89,10 @@ declare global {
 }
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-let cat: 'pets' | 'cosmetics' = 'pets';
+let cat: 'pets' | 'cosmetics' | 'tickets' = 'pets';
+
+/** 뽑기권 1장의 값(게임머니). 서버(0049 buy_tickets)가 정한 값과 같다. */
+export const TICKET_PRICE = 100;
 let mode: 'buy' | 'sell' = 'buy';
 let view: MarketView | null = null;
 
@@ -248,6 +254,43 @@ function renderPetsSell(v: MarketView, list: HTMLElement): string {
   return v.pets.length === 0 ? '펫이 없어요' : '팔 때 가격은 1~1,000,000 게임머니예요. 마지막 한 마리를 팔면 키우는 동물이 없어지고, 도감에는 남아요.';
 }
 
+/** 뽑기권 사기: 장수를 적으면 값이 바로 보이고, 게임머니가 모자라면 살 수 없다(하루 제한은 없다). */
+function renderTickets(v: MarketView, list: HTMLElement): string {
+  const thumb = document.createElement('div');
+  thumb.className = 'ticket-thumb';
+  thumb.textContent = '🎟';
+  thumb.setAttribute('aria-hidden', 'true');
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.min = '1';
+  input.max = '1000';
+  input.value = '1';
+  input.setAttribute('aria-label', '장수');
+  const total = document.createElement('span');
+  total.className = 'price';
+  const buy = button('사기', () => {
+    const n = Math.floor(Number(input.value));
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return;
+    void act(window.marketApi.buyTickets?.(n) ?? Promise.resolve({ ok: false, message: '이 앱 버전에서는 뽑기권을 살 수 없어요', view: v }));
+  });
+  const update = (): void => {
+    const n = Math.floor(Number(input.value));
+    const ok = Number.isInteger(n) && n >= 1 && n <= 1000;
+    total.textContent = ok ? money(n * TICKET_PRICE) : '1~1,000장';
+    buy.disabled = !ok || n * TICKET_PRICE > v.coins;
+  };
+  input.addEventListener('input', update);
+  update();
+  const quick = [1, 5, 10].map((n) =>
+    button(`+${n}`, () => {
+      input.value = String(Math.min(1000, (Math.floor(Number(input.value)) || 0) + n));
+      update();
+    }),
+  );
+  list.append(row(thumb, `뽑기권 (1장 = ${money(TICKET_PRICE)})`, [], `지금 ${v.tickets ?? 0}장 · 하루에 살 수 있는 수에는 제한이 없어요`, [input, ...quick, total, buy]));
+  return `동물 뽑기는 3장, 꾸미기 뽑기는 2장이 들어요. 한 번에 1~1,000장까지 살 수 있어요.`;
+}
+
 function renderCosmeticsBuy(v: MarketView, list: HTMLElement, filter: Rarity | 'all'): string {
   const ownedIds = new Set((v.myCosmetics ?? []).map((c) => `${c.kind}:${c.item_id}`));
   const shown = sortListings((v.cosmeticListings ?? []).filter((l) => (filter === 'all' || rarityOf(l.rarity) === filter) && (!onlyNew() || !ownedIds.has(`${l.kind}:${l.item_id}`))), sortHow());
@@ -290,15 +333,17 @@ export function render(v: MarketView): void {
     localize();
     return;
   }
-  $('wallet').textContent = `내 게임머니: ${money(v.coins)}`;
+  $('wallet').textContent = `내 게임머니: ${money(v.coins)}${v.tickets !== undefined ? ` · 뽑기권 ${v.tickets}장` : ''}`;
   for (const t of $('cats').querySelectorAll('button')) t.setAttribute('aria-selected', String(t.dataset['cat'] === cat));
   for (const t of $('modes').querySelectorAll('button')) t.setAttribute('aria-selected', String(t.dataset['mode'] === mode));
   const filterBox = $('filter-box');
-  filterBox.hidden = mode !== 'buy';
+  filterBox.hidden = mode !== 'buy' || cat === 'tickets';
+  $('modes').hidden = cat === 'tickets';
   const select = $<HTMLSelectElement>('grade-filter');
   const filter = select.value && isRarity(select.value) ? select.value : 'all';
 
-  if (cat === 'pets') note.textContent = mode === 'buy' ? renderPetsBuy(v, list, filter) : renderPetsSell(v, list);
+  if (cat === 'tickets') note.textContent = renderTickets(v, list);
+  else if (cat === 'pets') note.textContent = mode === 'buy' ? renderPetsBuy(v, list, filter) : renderPetsSell(v, list);
   else note.textContent = mode === 'buy' ? renderCosmeticsBuy(v, list, filter) : renderCosmeticsSell(v, list);
   localize();
 }
@@ -320,7 +365,7 @@ function init(): void {
   $('only-new').addEventListener('change', () => view && render(view));
   for (const b of $('cats').querySelectorAll('button')) {
     b.addEventListener('click', () => {
-      cat = b.dataset['cat'] === 'cosmetics' ? 'cosmetics' : 'pets';
+      cat = b.dataset['cat'] === 'cosmetics' ? 'cosmetics' : b.dataset['cat'] === 'tickets' ? 'tickets' : 'pets';
       $('note').textContent = '';
       if (view) render(view);
     });

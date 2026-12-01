@@ -229,6 +229,7 @@ export function friendlyError(message: string): string {
   if (/github_unavailable/.test(message)) return 'GitHub 에서 기여 수를 읽지 못했어요. 잠시 뒤에 다시 시도해요';
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
+  if (/invalid_count/.test(message)) return '1~1,000 사이의 정수로 써 주세요';
   if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
   if (/need_three/.test(message)) return '서로 다른 3개를 골라 주세요';
   if (/mixed_rarity/.test(message)) return '같은 등급끼리만 조합할 수 있어요';

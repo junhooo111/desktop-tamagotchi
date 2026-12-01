@@ -4,6 +4,7 @@ export function friendlyError(message: string): string {
   if (/insufficient_tickets/.test(message)) return '뽑기권이 모자라요';
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
+  if (/invalid_count/.test(message)) return '1~1,000 사이의 정수로 써 주세요';
   if (/last_pet/.test(message)) return '마지막 한 마리는 팔 수 없어요';
   if (/already_listed/.test(message)) return '이미 경매장에 올라가 있어요';
   if (/listing_unavailable/.test(message)) return '이미 팔렸거나 내려간 물건이에요';

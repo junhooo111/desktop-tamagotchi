@@ -490,6 +490,7 @@ function mirrorServer(state: ServerState): void {
   collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
   collection = mirrorCollection(collection, state, Date.now());
   adoptActivePet();
+  dropLostCosmetics(); // 가지지 않은(또는 잠긴) 꾸미기를 입고 있으면 벗긴다
   void syncEquipped();
 }
 
@@ -1463,7 +1464,7 @@ async function marketData() {
   if (bad) return { ok: false, message: friendlyError(bad.message), ...empty };
   // 꾸미기 미리보기는 지금 키우는 펫에게 입혀 보여 준다
   const me = { speciesId: pet.speciesId, stage: ((s) => (s === 'egg' ? 'baby' : s))(effectiveStage(stageOf(pet), settings.displayStage)) };
-  return { ok: st.ok, coins: serverGame.state?.coins ?? 0, listings: list.data ?? [], pets: mine.data ?? [], cosmeticListings: cosList.data ?? [], myCosmetics: cosMine.data ?? [], me };
+  return { ok: st.ok, coins: serverGame.state?.coins ?? 0, tickets: serverGame.state?.tickets ?? 0, listings: list.data ?? [], pets: mine.data ?? [], cosmeticListings: cosList.data ?? [], myCosmetics: cosMine.data ?? [], me };
 }
 
 /** 거래·선물로 넘겨준 꾸미기를 아직 입고 있으면 벗긴다(더는 가진 것이 아니다). */
@@ -3231,6 +3232,12 @@ function setupIpc(): void {
       : badFriendReq(),
   );
   ipcMain.handle('market:get', () => marketData());
+  // 뽑기권 사기: 1장 = 100 게임머니(서버가 정한다), 하루 제한 없음, 한 번에 1~1,000장
+  ipcMain.handle('market:buy-tickets', (_event, n: unknown) =>
+    typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1000
+      ? marketAct('buy_tickets', { p_count: n }, L(`뽑기권 ${n}장을 샀어요! (게임머니 -${(n * 100).toLocaleString('ko-KR')})`, `Bought ${n} ticket(s)! (Game money -${(n * 100).toLocaleString('en-US')})`))
+      : marketData().then((view) => ({ ok: false, message: L('1~1,000 사이의 정수로 써 주세요', 'Enter a whole number from 1 to 1,000'), view })),
+  );
   ipcMain.handle('market:buy', (_event, id: unknown) => (isUuid(id) ? marketAct('buy_listing', { p_listing_id: id }, L('샀어요! 내 컬렉션에 들어왔어요', 'Bought! It is in your collection now')) : marketData().then((view) => ({ ok: false, message: L('잘못된 요청이에요', 'Invalid request'), view }))));
   ipcMain.handle('market:cancel', (_event, id: unknown) => (isUuid(id) ? marketAct('cancel_listing', { p_listing_id: id }, L('판매를 내렸어요', 'Listing removed')) : marketData().then((view) => ({ ok: false, message: L('잘못된 요청이에요', 'Invalid request'), view }))));
   ipcMain.handle('market:sell', (_event, id: unknown, price: unknown) =>
@@ -3399,6 +3406,7 @@ if (!app.requestSingleInstanceLock()) {
     const startPet = activeOwned(collection);
     pet = startPet ? applyElapsed(startPet.pet, now) : eggPlaceholder(now); // 가진 동물이 없으면 알 자리표시자
     shownPetId = startPet?.id ?? '';
+    dropLostCosmetics(); // 지난 버전에서 잘못 열려 있던 꾸미기(안 가진 색 등)를 입고 있으면 벗긴다
     persist();
     if (updateGift > 0) setTimeout(() => announceTickets(L(`새 버전으로 업데이트해 줘서 고마워요! 뽑기권 +${updateGift}장`, `Thanks for updating! +${updateGift} ticket(s)`)), 5_000);
     if (!loadedCollection) {

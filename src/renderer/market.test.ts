@@ -63,6 +63,56 @@ describe('경매장 화면', () => {
     confirm.mockRestore();
   });
 
+  describe('뽑기권 사기', () => {
+    const open = async (coins: number, extra: Record<string, unknown> = {}) => {
+      const api = await mount({ ok: true, coins, tickets: 4, listings: [], pets: [] }, extra);
+      (document.querySelector('[data-cat="tickets"]') as HTMLButtonElement).click();
+      return api;
+    };
+    const input = (): HTMLInputElement => document.querySelector('#list input') as HTMLInputElement;
+    const buyBtn = (): HTMLButtonElement => [...document.querySelectorAll<HTMLButtonElement>('#list button')].find((b) => b.textContent === '사기')!;
+
+    it('탭을 열면 1장 100 게임머니와 지금 가진 뽑기권이 보이고, 사기/팔기 탭은 숨는다', async () => {
+      await open(500);
+      expect(document.querySelector('#list')!.textContent).toContain('1장 = 100 게임머니');
+      expect(document.querySelector('#list')!.textContent).toContain('4장');
+      expect(document.querySelector('#wallet')!.textContent).toContain('뽑기권 4장');
+      expect((document.querySelector('#modes') as HTMLElement).hidden).toBe(true);
+    });
+
+    it('장수를 적으면 값이 바로 바뀌고, 게임머니가 모자라면 사기 버튼이 꺼진다', async () => {
+      await open(250);
+      expect(document.querySelector('#list .price')!.textContent).toContain('100');
+      expect(buyBtn().disabled).toBe(false);
+      input().value = '3';
+      input().dispatchEvent(new Event('input'));
+      expect(document.querySelector('#list .price')!.textContent).toContain('300');
+      expect(buyBtn().disabled).toBe(true);
+    });
+
+    it('사기를 누르면 적은 장수로 부른다(하루 제한 없이 여러 번 가능)', async () => {
+      const buyTickets = vi.fn().mockResolvedValue({ ok: true, message: '샀어요', view: { ok: true, coins: 300, tickets: 9, listings: [], pets: [] } });
+      await open(800, { buyTickets });
+      input().value = '5';
+      input().dispatchEvent(new Event('input'));
+      buyBtn().click();
+      await tick();
+      expect(buyTickets).toHaveBeenCalledWith(5);
+      expect(document.querySelector('#wallet')!.textContent).toContain('뽑기권 9장');
+    });
+
+    it('범위 밖 장수(0·1001)는 살 수 없다', async () => {
+      const buyTickets = vi.fn();
+      await open(1_000_000, { buyTickets });
+      for (const bad of ['0', '1001']) {
+        input().value = bad;
+        input().dispatchEvent(new Event('input'));
+        expect(buyBtn().disabled, bad).toBe(true);
+      }
+      expect(buyTickets).not.toHaveBeenCalled();
+    });
+  });
+
   it('펫이 둘이면 가격을 적어 판다', async () => {
     const both = [pet(), pet({ pet_id: 'p2' })];
     const sell = vi.fn().mockResolvedValue({ ok: true, message: '올렸어요', view: { ok: true, coins: 0, listings: [], pets: both } });

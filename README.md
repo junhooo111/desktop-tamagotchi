@@ -7,7 +7,7 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
-> 🐣 **v0.25.1** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.26.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
@@ -69,7 +69,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 |---|---|
 | 이런 앱이에요 | 화면을 돌아다니고, 마우스에 매달리고, 벽을 타는 펫을 키웁니다. 알에서 시작해 새끼 → 성체로 자랍니다 |
 | 모으는 재미 | 뽑기로 동물 39종을 모읍니다. 일반·고급·희귀·특별·전설·히든 6등급이 있고, 룰렛이 돌다가 멈추며 뽑혀요(히든 5종은 이름도 비밀) |
-| 꾸미는 재미 | 모자·안경·날개 등 장식 37종, 목 장식 11종, 효과 9종, 소품 17종, 색 7종(뽑기에 나오는 꾸미기만 75종). 꾸미기에도 6등급이 있어요. 업적으로 받거나 뽑기로 얻고, 옷장 화면에서 입혀 보며 고릅니다 |
+| 꾸미는 재미 | 모자·안경·날개 등 장식 37종, 목 장식 11종, 효과 9종, 소품 17종, 색 7종(뽑기에 나오는 꾸미기만 74종). 꾸미기에도 6등급이 있어요. 업적으로 받거나 뽑기로 얻고, 옷장 화면에서 입혀 보며 고릅니다 |
 | 함께하는 재미 | GitHub 아이디로 친구를 맺고 인사·선물로 **친밀도 Lv**을 쌓아요. 레벨이 오르면 둘 다 뽑기권을 받아요. 경매장에서 펫을 사고팔고, 오래 자리를 비울 땐 친구에게 **펫을 맡길** 수 있어요 |
 | 지원 환경 | **Windows 10/11 (64비트)**, macOS(시험판) |
 | 필요한 것 | 설치만 하면 됩니다(관리자 권한·Node.js 불필요) |
@@ -282,12 +282,13 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 
 로그인하면 다른 사람과 펫을 사고팔 수 있어요. 펫 우클릭 → **`온라인` 탭 → `🏪 경매장…`**
 
-- **게임머니**는 뽑기권과 별개의 재화예요. 경매장에서만 쓰고, 현금으로 바꿀 수는 없어요. 창 위쪽에서 지금 얼마 있는지 보여요.
+- **게임머니**는 뽑기권과 별개의 재화예요. 경매장에서 쓰고, **뽑기권을 사는 데도** 쓸 수 있어요. 현금으로 바꿀 수는 없어요.
+- **뽑기권 사기**: 경매장의 `뽑기권` 탭에서 **1장 = 100 게임머니**로 살 수 있어요. 하루에 살 수 있는 수에 **제한은 없고**, 한 번에 1~1,000장까지예요(동물 뽑기 3장, 꾸미기 뽑기 2장). 값은 서버가 정해서 앱을 고쳐도 바꿀 수 없어요. 웹 경매장에서도 살 수 있어요. 창 위쪽에서 지금 얼마 있는지 보여요.
 - **얻는 법**: 돌봄 10번마다 5(하루 100까지) · 업적 하나당 30(하루 300까지) · **GitHub 기여 1건당 2(하루 40까지)** · **배움**(카드 확인 10 · 퀴즈 보너스 5 · 문제 고침 20 · FE 지식 읽기 2, 하루 150까지). 양과 상한은 서버가 정해서 앱을 고쳐도 늘릴 수 없어요.
 - **동물 / 꾸미기**: 위쪽 탭으로 바꿔요. 줄마다 **미리보기 그림**이 있어요(동물은 그 레벨의 모습, 꾸미기는 지금 키우는 펫에게 입힌 모습). 등급 필터도 있어요.
 - **사기**: 사면 바로 내 `내 펫`(꾸미기는 옷장)에 들어와요. 이미 가진 꾸미기는 살 수 없어요.
 - **팔기**: `팔기` 탭에서 가격(1~1,000,000)을 적어 올려요. 팔리면 **수수료 없이** 가격만큼 받아요. 판매 중인 펫은 `내리기`로 거둘 수 있어요.
-- 마지막 한 마리도 팔 수 있어요(팔면 키우는 동물이 없어지지만 도감에는 남고, 뽑기나 경매장에서 다시 만나면 돼요). 꾸미기는 **뽑기로만 얻는 것(64종)** 만 팔 수 있고, 업적으로도 열 수 있는 11종은 팔 수 없어요.
+- 마지막 한 마리도 팔 수 있어요(팔면 키우는 동물이 없어지지만 도감에는 남고, 뽑기나 경매장에서 다시 만나면 돼요). 꾸미기는 **뽑기로만 얻는 것(63종)** 만 팔 수 있고, 업적으로도 열 수 있는 11종은 팔 수 없어요.
 - **꾸미기 선물**: 친구 창의 `🎀 꾸미기 선물`로 친구에게 줄 수 있어요(하루 3번, 친밀도 +5). 친구끼리 꾸미기를 사고팔면 +10.
 - **판매 알림**: 내 펫이 팔리면 펫이 말풍선으로 "누가 얼마에 샀는지" 알려 줘요(5분마다 확인).
 - 등급은 판매 목록에도 표시돼요(일반·고급·희귀·특별·전설·히든).
@@ -441,11 +442,11 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 | <img src="docs/images/accessories/monocle.svg" width="56" alt=""> | 외알 안경 | **업적 전용** — 업적 '뽑기 단골'(뽑기에는 없음) |
 | <img src="docs/images/accessories/star.svg" width="56" alt=""> | 반짝 별 | **업적 전용** — 업적 '전설의 만남'(뽑기에는 없음) |
 
-색 중 `파스텔`(업적 '첫 수정'), `진하게`('열심히 배우는 중'), `흑백`('일주일 연속')은 업적으로도 열리고, 나머지 색(세피아·벚꽃빛·바다빛·황금빛)은 꾸미기 뽑기로만 얻어요.
+색 중 `파스텔`(업적 '첫 수정'), `진하게`('열심히 배우는 중'), `흑백`('일주일 연속')은 업적으로도 열리고, `벚꽃빛`은 **누구나 처음부터** 쓸 수 있는 기본 제공 색이고, 나머지 색(세피아·바다빛·황금빛)은 꾸미기 뽑기로만 얻어요.
 
 ### 꾸미기 뽑기와 등급
 
-꾸미기 뽑기(**뽑기권 2장**)에도 동물처럼 **등급**이 있어요. 뽑기에 나오는 꾸미기는 모두 **75종**이에요(업적 전용 6종 제외): 장식 31종 + 색 7종 + 목 장식 11종 + 효과 9종 + 소품 17종. 아래에 등급별로 **전부** 모았어요.
+꾸미기 뽑기(**뽑기권 2장**)에도 동물처럼 **등급**이 있어요. 뽑기에 나오는 꾸미기는 모두 **74종**이에요(업적 전용 6종 제외): 장식 31종 + 색 6종 + 목 장식 11종 + 효과 9종 + 소품 17종. 아래에 등급별로 **전부** 모았어요.
 
 - **안 가진 것만 나와요.** 같은 것이 두 번 나오지 않아서 뽑을수록 모으는 재미가 커지고, 다 모으면 더 뽑을 수 없어요.
 - 먼저 **안 가진 것이 남은 등급 중에서** 등급을 고르고(일반 50 · 고급 24 · 희귀 15 · 특별 7 · 전설 3 · 히든 1의 비율), 그 등급에서 하나를 골라요. 한 등급을 다 모으면 남은 등급끼리 나눠요.
@@ -469,13 +470,13 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 | <img src="docs/images/variants/pastel.svg" width="56" alt="파스텔 색"><br>파스텔 색 | <img src="docs/images/variants/sepia.svg" width="56" alt="세피아 색"><br>세피아 색 | <img src="docs/images/necks/bowtie.svg" width="56" alt="나비넥타이"><br>나비넥타이 | <img src="docs/images/necks/necktie.svg" width="56" alt="넥타이"><br>넥타이 | <img src="docs/images/effects/sparkles.svg" width="56" alt="반짝이"><br>반짝이 | <img src="docs/images/effects/hearts.svg" width="56" alt="하트"><br>하트 | <img src="docs/images/effects/bubbles.svg" width="56" alt="비눗방울"><br>비눗방울 | <img src="docs/images/props/ball.svg" width="56" alt="공"><br>공 |
 | <img src="docs/images/props/bone.svg" width="56" alt="뼈다귀"><br>뼈다귀 | <img src="docs/images/props/yarn.svg" width="56" alt="털실뭉치"><br>털실뭉치 | <img src="docs/images/props/lollipop.svg" width="56" alt="막대사탕"><br>막대사탕 |  |  |  |  |  |
 
-**<img src="docs/images/grades/rare.svg" height="22" alt="희귀">** (18종)
+**<img src="docs/images/grades/rare.svg" height="22" alt="희귀">** (17종)
 
 |  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/witch.svg" width="56" alt="마법사 모자"><br>마법사 모자 | <img src="docs/images/accessories/halo.svg" width="56" alt="천사 고리"><br>천사 고리 | <img src="docs/images/accessories/pirate.svg" width="56" alt="해적 모자"><br>해적 모자 | <img src="docs/images/accessories/knight.svg" width="56" alt="기사 투구"><br>기사 투구 | <img src="docs/images/accessories/tophat.svg" width="56" alt="신사 모자"><br>신사 모자 | <img src="docs/images/accessories/viking.svg" width="56" alt="바이킹 투구"><br>바이킹 투구 | <img src="docs/images/variants/deep.svg" width="56" alt="진하게 색"><br>진하게 색 | <img src="docs/images/variants/sakura.svg" width="56" alt="벚꽃빛 색"><br>벚꽃빛 색 |
-| <img src="docs/images/necks/pearl.svg" width="56" alt="진주 목걸이"><br>진주 목걸이 | <img src="docs/images/necks/medal.svg" width="56" alt="메달"><br>메달 | <img src="docs/images/effects/notes.svg" width="56" alt="음표"><br>음표 | <img src="docs/images/effects/snow.svg" width="56" alt="눈송이"><br>눈송이 | <img src="docs/images/effects/petals.svg" width="56" alt="꽃잎"><br>꽃잎 | <img src="docs/images/props/fish.svg" width="56" alt="생선"><br>생선 | <img src="docs/images/props/balloon.svg" width="56" alt="풍선"><br>풍선 | <img src="docs/images/props/kite.svg" width="56" alt="연"><br>연 |
-| <img src="docs/images/props/umbrella.svg" width="56" alt="우산"><br>우산 | <img src="docs/images/props/mushroom.svg" width="56" alt="버섯"><br>버섯 |  |  |  |  |  |  |
+| <img src="docs/images/accessories/witch.svg" width="56" alt="마법사 모자"><br>마법사 모자 | <img src="docs/images/accessories/halo.svg" width="56" alt="천사 고리"><br>천사 고리 | <img src="docs/images/accessories/pirate.svg" width="56" alt="해적 모자"><br>해적 모자 | <img src="docs/images/accessories/knight.svg" width="56" alt="기사 투구"><br>기사 투구 | <img src="docs/images/accessories/tophat.svg" width="56" alt="신사 모자"><br>신사 모자 | <img src="docs/images/accessories/viking.svg" width="56" alt="바이킹 투구"><br>바이킹 투구 | <img src="docs/images/variants/deep.svg" width="56" alt="진하게 색"><br>진하게 색 | <img src="docs/images/necks/pearl.svg" width="56" alt="진주 목걸이"><br>진주 목걸이 |
+| <img src="docs/images/necks/medal.svg" width="56" alt="메달"><br>메달 | <img src="docs/images/effects/notes.svg" width="56" alt="음표"><br>음표 | <img src="docs/images/effects/snow.svg" width="56" alt="눈송이"><br>눈송이 | <img src="docs/images/effects/petals.svg" width="56" alt="꽃잎"><br>꽃잎 | <img src="docs/images/props/fish.svg" width="56" alt="생선"><br>생선 | <img src="docs/images/props/balloon.svg" width="56" alt="풍선"><br>풍선 | <img src="docs/images/props/kite.svg" width="56" alt="연"><br>연 | <img src="docs/images/props/umbrella.svg" width="56" alt="우산"><br>우산 |
+| <img src="docs/images/props/mushroom.svg" width="56" alt="버섯"><br>버섯 |  |  |  |  |  |  |  |
 
 **<img src="docs/images/grades/special.svg" height="22" alt="특별">** (14종)
 

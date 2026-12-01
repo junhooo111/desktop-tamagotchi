@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, emptyGrowth, type Growth } from './growth.js';
+import { cosmeticItem, cosmeticTradable } from './cosmetics.js';
 import { SPECIES } from './species.js';
 import {
   ACCESSORY_NAMES,
@@ -22,7 +23,7 @@ const withAchievements = (...ids: string[]): Growth => ({ ...emptyGrowth(), achi
 const current = { speciesId: 'cat' as const, variant: 'default' as const, accessory: 'none' as const };
 
 describe('색의 해금(뽑기 전용 색은 뽑아야만 열린다)', () => {
-  const PULL_ONLY = ['sepia', 'sakura', 'ocean', 'gold'] as const;
+  const PULL_ONLY = ['sepia', 'ocean', 'gold'] as const;
   it('기본 색은 늘 쓰고, 업적이 없는 뽑기 전용 색은 처음에는 잠겨 있다', () => {
     expect(variantUnlocked(emptyGrowth(), 'default')).toBe(true);
     for (const v of PULL_ONLY) {
@@ -30,6 +31,15 @@ describe('색의 해금(뽑기 전용 색은 뽑아야만 열린다)', () => {
       expect(variantUnlocked(emptyGrowth(), v), v).toBe(false);
       expect(allowedPatch(emptyGrowth(), { variant: v }), v).toEqual({});
     }
+  });
+
+  it('벚꽃빛은 기본 제공 색이라 누구나 처음부터 쓰고, 뽑기·거래에는 나오지 않는다', () => {
+    expect(variantUnlocked(emptyGrowth(), 'sakura')).toBe(true);
+    expect(allowedPatch(emptyGrowth(), { variant: 'sakura' })).toEqual({ variant: 'sakura' });
+    const w = buildWardrobe(emptyGrowth(), { speciesId: 'cat', variant: 'default', accessory: 'none' });
+    expect(w.variants.find((x) => x.id === 'sakura')).toMatchObject({ unlocked: true, hint: '' });
+    expect(cosmeticItem('variant', 'sakura')?.gacha).toBe(false);
+    expect(cosmeticTradable('variant', 'sakura')).toBe(false);
   });
 
   it('뽑은 색만 열리고, 옷장에는 뽑기로만 얻는다고 안내한다', () => {

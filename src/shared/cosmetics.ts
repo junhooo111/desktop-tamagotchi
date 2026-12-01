@@ -107,7 +107,7 @@ export const COSMETIC_ITEMS: readonly CosmeticItem[] = [
   P('trophy', 'special'),
   P('crystalball', 'legend'),
   V('sepia', 'uncommon'),
-  V('sakura', 'rare'),
+  { kind: 'variant', id: 'sakura', rarity: 'rare', gacha: false }, // 벚꽃빛은 누구나 처음부터 쓰는 기본 제공 색이다(뽑기·거래 없음)
   V('ocean', 'special'),
   V('gold', 'legend'),
   // 업적 전용(뽑기에는 나오지 않는다)
