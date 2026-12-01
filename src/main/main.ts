@@ -14,6 +14,7 @@ import { SnapshotFeed, mergeScans } from '../inspect/feed.js';
 import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
 import { planShownPet } from '../shared/shown-pet.js';
+import { NO_LOOK, lookFromSettings } from '../shared/pet-look.js';
 import { pickCardPet } from '../shared/card-pick.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, backupLocal, type Choice, type ConflictInfo } from './account-sync.js';
@@ -63,7 +64,7 @@ import {
   type ActionResult,
   type PetState,
 } from '../shared/pet.js';
-import { ACCESSORIES, COMMON_SPECIES, DEFAULT_STYLE, SPECIES, VARIANTS, frameToRgba, getSpecies, isAccessory, isHiddenSpecies, isSpeciesId, isVariant, spriteSet, type Accessory, type Effect, type Neck, type SpeciesId, type Variant } from '../shared/species.js';
+import { ACCESSORIES, COMMON_SPECIES, SPECIES, VARIANTS, frameToRgba, getSpecies, isAccessory, isHiddenSpecies, isSpeciesId, isVariant, spriteSet, type Accessory, type Effect, type Neck, type SpeciesId, type Variant } from '../shared/species.js';
 import {
   ACCESSORY_NAMES,
   GACHA_ACCESSORIES,
@@ -96,6 +97,7 @@ import {
   pullSpecies,
   renamePet,
   setLocked,
+  setPetLook,
   switchActive,
   syncActive,
   type Collection,
@@ -452,6 +454,11 @@ function say(text: string): void {
 /** 화면에 나와 있는 펫이 컬렉션의 어느 개체인가. 빈 문자열이면 가진 동물이 없어서 알 자리표시자를 보여 주는 중이다. */
 let shownPetId = '';
 
+/** 화면에 나와 있는 펫이 지금 입은 꾸미기를 그 개체에 기억시킨다(동물을 바꿔도 마리마다 자기 꾸미기를 유지한다). */
+function saveActiveLook(): void {
+  if (collectionPath && shownPetId && collection.pets[shownPetId]) collection = setPetLook(collection, shownPetId, lookFromSettings(settings));
+}
+
 /** 가진 동물이 하나도 없을 때(마지막 한 마리까지 팔거나 조합·먹이기에 쓴 뒤) 화면에 보여 주는 알. 컬렉션에는 없고 경험치 0 이라 돌보기는 모두 거절된다. */
 function eggPlaceholder(now: number): PetState {
   return createPet('cat', now);
@@ -469,6 +476,7 @@ function keepEggWhenNoPet(): void {
 function adoptActivePet(): void {
   const plan = planShownPet(collection, shownPetId, pet);
   if (plan.kind === 'keep') return;
+  saveActiveLook(); // 떠나는 동물이 아직 있으면 그 동물의 꾸미기를 먼저 저장한다
   if (plan.kind === 'rename') {
     shownPetId = plan.shownId;
     return;
@@ -476,13 +484,13 @@ function adoptActivePet(): void {
   if (plan.kind === 'egg') {
     pet = eggPlaceholder(Date.now());
     shownPetId = '';
-    applySettings({ petName: '', displayStage: 'auto' });
+    applySettings({ petName: '', displayStage: 'auto', ...NO_LOOK });
     say(L('키우는 동물이 없어요. 뽑기나 경매장에서 새 동물을 만나 보세요', 'You have no animal now. Meet a new one in the gacha or the auction house'));
     return;
   }
   shownPetId = plan.shownId;
   pet = { ...plan.owned.pet, lastTickAt: Date.now() };
-  applySettings({ petName: plan.owned.name, displayStage: 'auto' });
+  applySettings({ petName: plan.owned.name, displayStage: 'auto', ...(plan.owned.look ?? NO_LOOK) });
 }
 
 /** 서버 상태를 컬렉션에 반영하고, 키우는 동물이 달라졌으면 화면의 펫도 맞춘다. 반영 직전에 화면 펫의 최신 상태를 컬렉션에 먼저 적는다. */
@@ -526,6 +534,7 @@ function persist(): void {
   if (!collectionPath) return;
   // 컬렉션에 지금 동물의 상태를 반영하고, 레벨이 올랐으면 레벨 보상(뽑기권)을 준다.
   collection = syncActive(collection, pet, settings.petName);
+  saveActiveLook();
   const reward = levelRewards(collection, collection.active);
   collection = reward.collection;
   if (reward.tickets > 0 && !serverAward('level', reward.tickets, reward.tickets, `${collection.active}:${reward.level}`, (g) => L(`레벨 ${reward.level} 보상! 뽑기권 +${g}장`, `Level ${reward.level} reward! +${g} ticket(s)`))) {
@@ -846,6 +855,11 @@ function applySettings(patch: unknown): Settings {
   }
   if (settings.language !== before.language && win && !win.isDestroyed()) win.webContents.send('pet:lang', currentLang());
   if (settings.variant !== before.variant || settings.accessory !== before.accessory || settings.neck !== before.neck || settings.effect !== before.effect || settings.prop !== before.prop || settings.petName !== before.petName || settings.displayStage !== before.displayStage || settings.cardSpecies !== before.cardSpecies) scheduleCardPush();
+  if (settings.variant !== before.variant || settings.accessory !== before.accessory || settings.neck !== before.neck || settings.effect !== before.effect || settings.prop !== before.prop) {
+    const had = collection;
+    saveActiveLook();
+    if (collection !== had) saveCollectionSafe();
+  }
   if (settings.showCompanion !== before.showCompanion) void refreshCompanion();
   if (settings.scanSeconds !== before.scanSeconds) scheduleScan();
   queue = visibleFindings(queue, settings);
@@ -1098,8 +1112,8 @@ async function exportCard(): Promise<void> {
     pet: pick.isActive || !pick.owned ? current : pick.owned.pet,
     stage: pick.isActive ? effectiveStage(stageOf(current), settings.displayStage) : undefined,
     name: pick.isActive ? settings.petName : (pick.owned?.name ?? ''),
-    style: pick.isActive ? { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect } : DEFAULT_STYLE,
-    prop: pick.isActive ? settings.prop : 'none',
+    style: ((l) => ({ variant: l.variant, accessory: l.accessory, neck: l.neck, effect: l.effect }))(pick.isActive ? lookFromSettings(settings) : (pick.owned?.look ?? NO_LOOK)),
+    prop: pick.isActive ? settings.prop : (pick.owned?.look?.prop ?? 'none'),
     codex: buildCodex(growth, growthCtx(), Date.now()),
   });
   const result = await dialog.showSaveDialog({
@@ -1905,6 +1919,7 @@ function switchPet(id: string): { ok: boolean; message: string } {
   if (awaySitting()) return { ok: false, message: L('펫이 여행 중이라 동물을 바꿀 수 없어요', 'Your pet is away, so you cannot switch animals') };
   if (id === collection.active) return { ok: false, message: L('이미 키우고 있어요', 'Already raising this one') };
   const now = Date.now();
+  saveActiveLook(); // 지금 동물의 꾸미기를 그 동물에게 기억시킨다
   const r = switchActive(collection, id, applyElapsedInPlace(), settings.petName, now);
   if (!r) return { ok: false, message: L('아직 없는 동물이에요', 'You do not have this animal yet') };
   collection = r.collection;
@@ -1912,7 +1927,8 @@ function switchPet(id: string): { ok: boolean; message: string } {
   shownPetId = id;
   void syncEquipped();
   behavior = { ...behavior, strollUntil: 0 };
-  applySettings({ petName: r.name, displayStage: 'auto' }); // 다른 동물은 지금 단계 그대로 보여 준다
+  applySettings({ petName: r.name, displayStage: 'auto', ...(r.collection.pets[id]?.look ?? NO_LOOK) }); // 다른 동물은 지금 단계 그대로, 그 동물이 입던 꾸미기로 보여 준다
+  dropLostCosmetics(); // 그 사이 팔거나 선물해서 없어진 꾸미기는 벗긴다
   scheduleCardPush(); // 카드에 그릴 개체가 지금 키우는 개체인지 달라질 수 있다
   persist();
   refreshWardrobe();
@@ -2372,11 +2388,11 @@ async function pushCardExtras(): Promise<void> {
   if (!serverOn() || !game || !collectionPath) return;
   const codex = buildCodex(growth, growthCtx(), Date.now());
   // 카드에 그릴 개체는 서버가 레벨을 정하는 개체와 같다. 그 개체가 지금 키우는 개체일 때만 설정의 모습·이름을 쓰고,
-  // 아니면 그 개체 자신의 이름과 기본 모습을 올린다(다른 동물의 닉네임·장식이 붙지 않게).
+  // 아니면 그 개체 자신의 이름과 그 개체가 마지막으로 입던 꾸미기를 올린다(다른 동물의 닉네임·장식이 붙지 않게).
   const pick = pickCardPet(collection, settings.cardSpecies);
   const look = pick.isActive
-    ? { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect, prop: settings.prop, name: settings.petName }
-    : { variant: DEFAULT_STYLE.variant, accessory: DEFAULT_STYLE.accessory, neck: 'none', effect: 'none', prop: 'none', name: pick.owned?.name ?? '' };
+    ? { ...lookFromSettings(settings), name: settings.petName }
+    : { ...(pick.owned?.look ?? NO_LOOK), name: pick.owned?.name ?? '' };
   const extras: Record<string, unknown> = {
     ...look,
     streak: codex.streak.current,
@@ -3406,6 +3422,7 @@ if (!app.requestSingleInstanceLock()) {
     const startPet = activeOwned(collection);
     pet = startPet ? applyElapsed(startPet.pet, now) : eggPlaceholder(now); // 가진 동물이 없으면 알 자리표시자
     shownPetId = startPet?.id ?? '';
+    if (startPet?.look) applySettings({ ...startPet.look }); // 저장된 그 동물의 꾸미기가 있으면 그것이 기준이다(없으면 지금 설정이 이 동물의 꾸미기가 된다)
     dropLostCosmetics(); // 지난 버전에서 잘못 열려 있던 꾸미기(안 가진 색 등)를 입고 있으면 벗긴다
     persist();
     if (updateGift > 0) setTimeout(() => announceTickets(L(`새 버전으로 업데이트해 줘서 고마워요! 뽑기권 +${updateGift}장`, `Thanks for updating! +${updateGift} ticket(s)`)), 5_000);

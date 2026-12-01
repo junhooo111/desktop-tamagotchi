@@ -383,12 +383,14 @@ function TicketShop({ coins, busy, onBuy }: { coins: number; busy: boolean; onBu
   const cost = valid ? n * act.TICKET_PRICE : 0;
   return (
     <div className="list">
-      <div className="row static">
-        <div className="row-main"><strong>뽑기권 (1장 = {won(act.TICKET_PRICE)})</strong><span className="muted">하루에 살 수 있는 수에는 제한이 없어요. 동물 뽑기는 3장, 꾸미기 뽑기는 2장이 들어요.</span></div>
-        <input type="number" min={1} max={1000} value={v} onChange={(e) => setV(e.target.value)} aria-label="장수" />
-        {[1, 5, 10].map((k) => <button key={k} className="btn small" type="button" onClick={() => setV(String(Math.min(1000, (valid ? n : 0) + k)))}>+{k}</button>)}
-        <span className="value">{valid ? won(cost) : '1~1,000장'}</span>
-        <button className="btn small primary" type="button" disabled={busy || !valid || cost > coins} onClick={() => onBuy(n)}>사기</button>
+      <div className="row static" style={{ flexWrap: 'wrap' }}>
+        <div className="row-main" style={{ flex: '1 1 100%' }}><strong>뽑기권 (1장 = {won(act.TICKET_PRICE)})</strong><span className="muted">하루에 살 수 있는 수에는 제한이 없어요. 동물 뽑기는 3장, 꾸미기 뽑기는 2장이 들어요.</span></div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flex: '1 1 100%' }}>
+          <input type="number" min={1} max={1000} value={v} onChange={(e) => setV(e.target.value)} aria-label="장수" style={{ width: 90 }} />
+          {[1, 5, 10].map((k) => <button key={k} className="btn small" type="button" onClick={() => setV(String(Math.min(1000, (valid ? n : 0) + k)))}>+{k}</button>)}
+          <span className="value" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{valid ? won(cost) : '1~1,000장'}</span>
+          <button className="btn small primary" type="button" disabled={busy || !valid || cost > coins} onClick={() => onBuy(n)}>사기</button>
+        </div>
       </div>
     </div>
   );

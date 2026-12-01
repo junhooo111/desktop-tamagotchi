@@ -287,7 +287,26 @@ function renderTickets(v: MarketView, list: HTMLElement): string {
       update();
     }),
   );
-  list.append(row(thumb, `뽑기권 (1장 = ${money(TICKET_PRICE)})`, [], `지금 ${v.tickets ?? 0}장 · 하루에 살 수 있는 수에는 제한이 없어요`, [input, ...quick, total, buy]));
+  // 좁은 창에서도 깨지지 않게 두 줄로 쌓는다: 위는 그림과 설명, 아래는 장수·버튼·값(넘치면 줄바꿈)
+  const li = document.createElement('li');
+  li.className = 'ticket-row';
+  const head = document.createElement('div');
+  head.className = 'ticket-head';
+  const info = document.createElement('div');
+  info.className = 'info';
+  const title = document.createElement('div');
+  title.className = 'main';
+  title.textContent = `뽑기권 (1장 = ${money(TICKET_PRICE)})`;
+  const sub = document.createElement('div');
+  sub.className = 'sub';
+  sub.textContent = `지금 ${v.tickets ?? 0}장 · 하루에 살 수 있는 수에는 제한이 없어요`;
+  info.append(title, sub);
+  head.append(thumb, info);
+  const controls = document.createElement('div');
+  controls.className = 'ticket-controls';
+  controls.append(input, ...quick, total, buy);
+  li.append(head, controls);
+  list.append(li);
   return `동물 뽑기는 3장, 꾸미기 뽑기는 2장이 들어요. 한 번에 1~1,000장까지 살 수 있어요.`;
 }
 
@@ -338,7 +357,7 @@ export function render(v: MarketView): void {
   for (const t of $('modes').querySelectorAll('button')) t.setAttribute('aria-selected', String(t.dataset['mode'] === mode));
   const filterBox = $('filter-box');
   filterBox.hidden = mode !== 'buy' || cat === 'tickets';
-  $('modes').hidden = cat === 'tickets';
+  $('modes').hidden = cat === 'tickets'; // 뽑기권에는 사기/팔기가 없다(숨김은 CSS 의 [hidden] 규칙이 맡는다)
   const select = $<HTMLSelectElement>('grade-filter');
   const filter = select.value && isRarity(select.value) ? select.value : 'all';
 

@@ -16,6 +16,7 @@ import { LEGEND_SPECIES, SPECIES, isSpeciesId, speciesOf } from './species.js';
 import { HATCH_XP, createPet, levelOf, stageOf, type PetState, type Stage } from './pet.js';
 import { sanitizePetName } from './settings.js';
 import { VERSION_PATTERN, isNewerVersion } from './version.js';
+import { sameLook, sanitizeLook, type PetLook } from './pet-look.js';
 import { sanitizeHistory, type HistoryRow, type PullRecord } from './pull-history.js';
 
 // ---- 규칙 값 ----
@@ -67,6 +68,8 @@ export interface OwnedPet {
   obtainedAt: number;
   /** 레벨 보상을 이미 준 가장 높은 레벨(같은 보상을 두 번 주지 않는다) */
   rewardedLevel: number;
+  /** 이 동물이 마지막으로 입던 꾸미기(색·장식·목 장식·효과·소품). 없으면 아직 한 번도 꾸미지 않은 동물이다. */
+  look?: PetLook;
 }
 
 export interface Collection {
@@ -227,6 +230,13 @@ export function switchActive(c: Collection, id: string, current: PetState, curre
   if (id === saved.active) return { collection: saved, pet: target.pet, name: target.name };
   const pet = { ...target.pet, lastTickAt: now };
   return { collection: { ...saved, active: id, pets: { ...saved.pets, [id]: { ...target, pet } } }, pet, name: target.name };
+}
+
+/** 한 마리가 입은 꾸미기를 기억시킨다. 없는 개체이거나 같은 모습이면 그대로 둔다. */
+export function setPetLook(c: Collection, id: string, look: PetLook): Collection {
+  const o = c.pets[id];
+  if (!o || sameLook(o.look, look)) return c;
+  return { ...c, pets: { ...c.pets, [id]: { ...o, look } } };
 }
 
 /** 한 마리를 잠그거나 푼다. 없는 개체면 그대로 둔다. */
@@ -582,7 +592,8 @@ export function sanitizeCollection(raw: unknown, validAccessories: readonly Acce
       if (!isSpeciesId(sid)) continue;
       const pet = sanitizePet(rawPet, sid);
       if (!pet) continue;
-      pets[id] = { id, pet, name: sanitizePetName(e['name']), locked: e['locked'] === true, obtainedAt: isNum(e['obtainedAt']) ? e['obtainedAt'] : 0, rewardedLevel: count(e['rewardedLevel'], levelOf(pet.xp)) };
+      const look = sanitizeLook(e['look']);
+      pets[id] = { id, pet, name: sanitizePetName(e['name']), locked: e['locked'] === true, obtainedAt: isNum(e['obtainedAt']) ? e['obtainedAt'] : 0, rewardedLevel: count(e['rewardedLevel'], levelOf(pet.xp)), ...(look ? { look } : {}) };
     }
   } else if (typeof r['owned'] === 'object' && r['owned'] !== null) {
     const ownedRaw = r['owned'] as Record<string, unknown>;

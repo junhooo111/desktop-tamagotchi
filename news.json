@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.27.0-look-per-pet",
+      "date": "2026-12-01",
+      "title": "꾸미기가 동물마다 따로 저장돼요",
+      "body": "동물을 바꾸면 그 동물이 입던 꾸미기로 바뀌어요. 마리마다 색·장식·효과·소품을 따로 기억해요. 뽑기권 사기 화면도 깔끔하게 고쳤어요.",
+      "en": {
+        "title": "Cosmetics are saved per pet",
+        "body": "Switch animals and each one keeps its own colors, accessories, effects and props. The ticket shop layout is also fixed."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.27.0"
+    },
+    {
       "id": "v0.26.0-buy-tickets",
       "date": "2026-12-01",
       "title": "게임머니로 뽑기권을 살 수 있어요",
@@ -318,17 +329,6 @@
         "body": "4 new props: yarn, kite, snowman, rain cloud. Props show on your profile card, the friend pet follows with its own look and shares your joy. The auction house can sort now."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.16.0"
-    },
-    {
-      "id": "v0.15.0-companion-props-market",
-      "date": "2026-11-28",
-      "title": "친구 펫 동행, 소품, 꾸미기 거래",
-      "body": "친구의 펫을 내 펫 옆에 데리고 다니면 둘 다 경험치와 친밀도를 받아요. 움직이는 소품 8종이 생기고, 경매장에서 꾸미기도 미리 보고 사고팔 수 있어요.",
-      "en": {
-        "title": "Friend pet companion, props, cosmetic trading",
-        "body": "Take a friend's pet along and you both gain XP and friendship. 8 animated props are new, and the auction house now previews and trades cosmetics too."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.15.0"
     }
   ]
 }
