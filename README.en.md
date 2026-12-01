@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.20.1** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.27.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -56,8 +56,8 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 | | |
 |---|---|
 | What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult |
-| Collecting | Collect 31 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
-| Dressing up | 28 accessories, 6 neck items, 5 effects and 3 colors in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
+| Collecting | Collect 39 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
+| Dressing up | 37 accessories, 11 neck items, 9 effects, 17 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
 | Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |
 | Platforms | **Windows 10/11 (64-bit)**, macOS (preview) |
 | Requirements | Just install it (no admin rights, no Node.js) |
@@ -71,7 +71,15 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 
 1. Download `Dotchi-Pet-Setup-<version>.exe` from the **[Releases page](https://github.com/junhooo111/dotchi-pet/releases/latest)**. (`.blockmap` and `latest.yml` are for auto-update; you do not need them.)
 2. Double-click it. It installs without a setup window and the pet appears when it finishes. No admin rights are needed, and shortcuts are added to the Start menu and desktop.
-3. **If "Windows protected your PC" appears**: this personal project has no code-signing certificate. Click **`More info`** → **`Run anyway`**.
+3. **If "Windows protected your PC" appears**: this personal project does not have a code-signing certificate yet (see [Code signing policy](#code-signing-policy)). Click **`More info`** → **`Run anyway`**.
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). (The application is being prepared, so versions before approval are unsigned and show the warning above. The Windows installer is built only on GitHub Actions.)
+
+- **Committers and reviewers / Approvers**: [@junhooo111](https://github.com/junhooo111) (repository maintainer)
+- **Privacy policy**: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md#privacy-policy). Unless you log in, this program does not transfer information to other networked systems that you did not request. See [Privacy and safety](#privacy-and-safety).
+- Full policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)
 
 ### macOS (preview)
 
@@ -83,7 +91,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 xattr -cr "/Applications/Desktop Tamagotchi.app"
 ```
 
-It is unsigned, so this step is needed. New versions are downloaded by the app and applied when you quit. It has not been tested enough on Macs, so please tell us if anything looks wrong.
+It is unsigned, so this step is needed. New versions are downloaded by the app and applied when you quit. **The macOS build has not been verified on a real Mac**, so it may not work. Please tell us if anything looks wrong.
 
 ### Uninstall and data
 
@@ -135,7 +143,7 @@ An animal from gacha comes out as a **baby**, not an egg. Rank colors change eve
 
 ## Collecting animals: gacha and My pets
 
-Right-click → **`🎟 Gacha…`** (pulling only) and **`My pets…`** (see and switch your animals) are separate windows. Animals come **only from gacha**. Pulled animals gather in `My pets` and you **take out one** to raise; the others have their time stopped. Animals you have not met yet are in `Codex & records…`.
+Right-click → **`🎟 Gacha…`** (pulling only) and **`My pets…`** (see and switch your animals) are separate windows. Animals come **only from gacha**. Pulled animals gather in `My pets` and you **take out one** to raise; the others have their time stopped. Animals you have met are recorded in `Codex & records…` and **stay there even after you sell them or use them for fusion or feeding.**
 
 ### The roulette
 
@@ -146,19 +154,55 @@ When you pull an animal or a cosmetic, a strip of cells **spins sideways.** It s
 - The result reads like **"Fox appeared! (Common)"** with the grade name in color. Hidden shimmers in rainbow.
 - With Windows "Animation effects" turned off, the roulette finishes almost at once.
 
-### 31 animals in 6 grades
+### 39 animals in 6 grades
+
+Every animal has a **grade**, and each grade has its own odds; animals inside the same grade share it equally. Hidden animals keep their looks and names secret until you pull them (shown as `???`).
+
+<img src="docs/images/grades/common-en.svg" height="22" alt="Common">
+
+|  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/rabbit.svg" width="56" alt="Rabbit"><br>Rabbit | <img src="docs/images/animals/cat.svg" width="56" alt="Cat"><br>Cat | <img src="docs/images/animals/dog.svg" width="56" alt="Puppy"><br>Puppy | <img src="docs/images/animals/turtle.svg" width="56" alt="Turtle"><br>Turtle | <img src="docs/images/animals/chick.svg" width="56" alt="Chick"><br>Chick | <img src="docs/images/animals/duck.svg" width="56" alt="Duck"><br>Duck | <img src="docs/images/animals/fox.svg" width="56" alt="Fox"><br>Fox |
+
+<img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon">
+
+|  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/hamster.svg" width="56" alt="Hamster"><br>Hamster | <img src="docs/images/animals/bear.svg" width="56" alt="Bear"><br>Bear | <img src="docs/images/animals/pig.svg" width="56" alt="Pig"><br>Pig | <img src="docs/images/animals/squirrel.svg" width="56" alt="Squirrel"><br>Squirrel | <img src="docs/images/animals/hedgehog.svg" width="56" alt="Hedgehog"><br>Hedgehog | <img src="docs/images/animals/deer.svg" width="56" alt="Deer"><br>Deer | <img src="docs/images/animals/cow.svg" width="56" alt="Cow"><br>Cow |
+
+<img src="docs/images/grades/rare-en.svg" height="22" alt="Rare">
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/owl.svg" width="56" alt="Owl"><br>Owl | <img src="docs/images/animals/sheep.svg" width="56" alt="Sheep"><br>Sheep | <img src="docs/images/animals/otter.svg" width="56" alt="Otter"><br>Otter | <img src="docs/images/animals/alpaca.svg" width="56" alt="Alpaca"><br>Alpaca | <img src="docs/images/animals/parrot.svg" width="56" alt="Parrot"><br>Parrot | <img src="docs/images/animals/raccoon.svg" width="56" alt="Raccoon"><br>Raccoon | <img src="docs/images/animals/wolf.svg" width="56" alt="Wolf"><br>Wolf | <img src="docs/images/animals/horse.svg" width="56" alt="Horse"><br>Horse |
+
+<img src="docs/images/grades/special-en.svg" height="22" alt="Special">
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/panda.svg" width="56" alt="Panda"><br>Panda | <img src="docs/images/animals/penguin.svg" width="56" alt="Penguin"><br>Penguin | <img src="docs/images/animals/redpanda.svg" width="56" alt="Red panda"><br>Red panda | <img src="docs/images/animals/arcticfox.svg" width="56" alt="Arctic fox"><br>Arctic fox | <img src="docs/images/animals/peacock.svg" width="56" alt="Peacock"><br>Peacock | <img src="docs/images/animals/lion.svg" width="56" alt="Lion"><br>Lion | <img src="docs/images/animals/koala.svg" width="56" alt="Koala"><br>Koala | <img src="docs/images/animals/kangaroo.svg" width="56" alt="Kangaroo"><br>Kangaroo |
+
+<img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary">
+
+|  |  |  |  |
+|---|---|---|---|
+| <img src="docs/images/animals/dragon.svg" width="56" alt="Dragon"><br>Dragon | <img src="docs/images/animals/unicorn.svg" width="56" alt="Unicorn"><br>Unicorn | <img src="docs/images/animals/kumiho.svg" width="56" alt="Nine-tailed fox"><br>Nine-tailed fox | <img src="docs/images/animals/griffin.svg" width="56" alt="Griffin"><br>Griffin |
+
+<img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden">: 5 animals whose names and looks are secret <img src="docs/images/animals/hidden-1.svg" width="40" alt=""> <img src="docs/images/animals/hidden-2.svg" width="40" alt=""> <img src="docs/images/animals/hidden-3.svg" width="40" alt=""> <img src="docs/images/animals/hidden-4.svg" width="40" alt=""> <img src="docs/images/animals/hidden-5.svg" width="40" alt="">
+
+### Odds
 
 | Grade (color) | Animals | Odds each | Grade total |
 |---|---|---|---|
-| <img src="docs/images/grades/common-en.svg" height="22" alt="Common"> | Rabbit · Cat · Dog · Turtle · Chick · Duck · Fox | about 7.1% | 50% |
-| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | Hamster · Bear · Pig | 8% | 24% |
-| <img src="docs/images/grades/rare-en.svg" height="22" alt="Rare"> | Owl · Sheep · Otter · Alpaca · Parrot · Raccoon | about 2.5% | 15% |
-| <img src="docs/images/grades/special-en.svg" height="22" alt="Special"> | Panda · Penguin · Red panda · Arctic fox · Peacock · Lion | about 1.17% | 7% |
-| <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary"> | Dragon · Unicorn · Kumiho (nine-tailed fox) · Griffin | 0.75% | 3% |
-| <img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden"> | 5 secret animals shown as `???` | 0.2% | 1% |
+| <img src="docs/images/grades/common-en.svg" height="22" alt="Common"> | 7 | about 7.14% | 50% |
+| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | 7 | about 3.43% | 24% |
+| <img src="docs/images/grades/rare-en.svg" height="22" alt="Rare"> | 8 | about 1.88% | 15% |
+| <img src="docs/images/grades/special-en.svg" height="22" alt="Special"> | 8 | about 0.88% | 7% |
+| <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary"> | 4 | 0.75% | 3% |
+| <img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden"> | 5 | 0.2% | 1% |
 
 - **Pity**: if no Legendary appears, the 50th pull always gives one (Hidden has no pity and only comes at its low odds). The counter resets when a Legendary or Hidden appears. The gacha window shows how many pulls are left.
-- Adding animals never changes a grade's total, only the per-animal odds inside that grade.
+- Adding animals never changes a grade's total, only the per-animal odds inside that grade (for example Uncommon has 7 animals now, so each one is rarer than before).
 - **A duplicate** becomes a separate animal. Even within the same species, each one has its own XP, level and nickname.
 - An animal pull costs **3 tickets**; a cosmetic pull costs **2**. When logged in, the odds and results are decided by the **server**.
 
@@ -187,14 +231,16 @@ A few times a day the pet stops what it is doing, **runs to the center of the mo
 
 When logged in you can buy and sell pets with other players. Right-click → **`Online` tab → `🏪 Auction house…`**
 
-- **Game money** is separate from tickets. It is used only in the auction house and cannot be cashed out.
+- **Game money** is separate from tickets. You use it in the auction house and can also **buy tickets** with it. It cannot be cashed out.
+- **Buying tickets**: in the `Tickets` tab of the auction house, **1 ticket = 100 game money**, with **no daily limit** (1 to 1,000 at a time; an animal pull costs 3 tickets and a cosmetic pull 2). The server sets the price. The web auction house works too.
 - **How to earn it** (amounts and daily caps are set by the server):
   - Care: 5 per 10 care actions (up to 100 a day)
   - Achievements: 30 each (up to 300 a day)
   - **GitHub contributions**: 2 each (up to 40 a day)
   - **Learning**: card confirmation 10, quiz bonus 5, fixing a problem 20, reading an FE tip 2 (up to 150 a day)
 - **Buying**: pets for sale are listed cheapest first; buying makes it yours immediately.
-- **Selling**: list a pet from the `Sell my pets` tab at a price from 1 to 1,000,000. When it sells you receive the **full price with no fee**. You can remove a listing with `Remove`. You cannot sell your last pet.
+- **Selling**: list a pet from the `Sell my pets` tab at a price from 1 to 1,000,000. When it sells you receive the **full price with no fee**. You can remove a listing with `Remove`. You can sell even your last pet (you will have no pet to raise, but it stays in your codex, and you can meet it again through gacha or the auction house).
+- **Cosmetics**: only the **63 cosmetics you can only get from gacha** can be sold. The 11 that achievements can also unlock cannot. You can also **gift a cosmetic** to a friend with `🎀 Gift a cosmetic` in the Friends window (3 a day, +5 friendship; +10 if friends trade).
 - **Sale alerts**: when one of your pets sells, the pet tells you who bought it and for how much (checked every 5 minutes). Grades are shown in listings too.
 - GitHub contributions are checked right after login and every hour (`☁ your name` → `Check GitHub contributions now`). It uses the GitHub contribution calendar, so pull requests and issues count too.
 
@@ -289,7 +335,7 @@ Right-click → `My pet` tab → **`Fusion…`**. On the `🐾 Fuse pets` tab pi
 - **The 3 materials are gone, but if it fails a random animal (cosmetic) of the same grade comes out instead.** So a failure costs you 2 in the end. You are asked to confirm first.
 - **Guaranteed**: after **4 failures in a row on a grade, the next (5th) try always succeeds**. The screen shows how many you have failed.
 - The result is **random** within the next grade. An animal starts as a newborn; a cosmetic is one you **do not own yet** (if you already own the whole grade, it is refused before using materials).
-- The animal you are raising, locked animals and animals listed in the auction house cannot be materials. Cosmetics must come from gacha, must not be worn, and achievement ones are excluded. Cosmetics have no Hidden grade, so they go up to Legendary.
+- Locked animals and animals listed in the auction house cannot be materials. **The animal you are raising can be used (even your last one)**; the animal you get takes its place as the one you raise. An animal that is away with a friend cannot be used. Cosmetics must come from gacha, must not be worn, and achievement ones are excluded. Cosmetics have no Hidden grade, so they go up to Legendary.
 
 ### Feeding: turn animals into XP
 
@@ -301,7 +347,7 @@ Pick animals (1 to 20 at a time), choose a `Feed to` target, then `🍖 Feed`. T
 
 - Example: feeding a Common with 200 XP gives 130 (= 200 × 0.6 + 10).
 - The bar previews the XP and level change. If the target levels up it also earns that animal's level-up tickets.
-- The animal you are raising, locked animals and listed animals cannot be fed. While your pet is away you cannot feed the one you are raising.
+- Locked animals and listed animals cannot be fed. The animal you are raising can be fed to another (then the raised animal changes). Feeding needs a target, so you cannot feed with only one animal.
 
 Details and reasons: [docs/fusion-feed.md](docs/fusion-feed.md) (Korean).
 
@@ -309,15 +355,16 @@ Details and reasons: [docs/fusion-feed.md](docs/fusion-feed.md) (Korean).
 
 Right-click → **`My pet` tab → `Customize…`**. The **preview and name field stay pinned at the top** while the list below scrolls, so you always see what your pet is wearing. Everything appears as closet tiles, each showing **your pet wearing it**, with a **grade-colored line** under each tile. Hats sit on top of the head **in the adult form too**. You can name your pet there, and **names you give are never translated**.
 
-- **Color**: pastel / deep / mono (body color only).
-- **Accessories** (28): hats, glasses, wings and more. Achievements unlock some, and the rest come only from cosmetic gacha.
-- **Neck items** (6): bell collar, scarf, bow tie, pearl necklace, star necklace, gold chain.
-- **Effects** (5): sparkles, hearts, music notes, snowflakes, and a **flame aura** that wraps around your pet's outline. They **move** in two steps every 0.45 seconds (snow drifts down, hearts float up).
-- **Props** (12): ball, bone, fish, balloon, flower pot, butterfly, lantern, dragon egg, ball of yarn, kite, snowman, rain cloud. Pull-only and tradable. Ground props (ball, bone, fish, pot, dragon egg) bounce in front of your pet; the balloon, butterfly and lantern float at head height. They hide while your pet climbs a wall or hangs from the mouse.
+- **Saved per animal**: every animal remembers its own color, accessory, neck item, effect and prop. When you switch animals, it wears what it wore last (an animal you never dressed starts bare). The profile card uses the look of the animal you chose for it. (After updating, what you were wearing becomes the look of the animal you are raising.)
+- **Color** (7): Pastel / Deep / Mono / Sepia / Sakura / Ocean / Golden. Body color only. **Sakura** is free for everyone from the start.
+- **Accessories** (37): hats, glasses, wings and more. Achievements unlock some, and the rest come only from cosmetic gacha.
+- **Neck items** (11): Bell collar, Scarf, Bow tie, Pearl necklace, Star necklace, Gold chain, Daisy chain, Necktie, Medal, Rainbow scarf, Diamond necklace.
+- **Effects** (9): Sparkles, Hearts, Music notes, Snowflakes, Flame aura, Bubbles, Petals, Electric sparks, Starlight aura. They **move** in two steps every 0.45 seconds (snow and petals drift down, hearts and bubbles float up). The flame aura and the starlight aura wrap around your pet's outline.
+- **Props** (17): Ball, Bone, Fish, Balloon, Flower pot, Butterfly, Lantern, Dragon egg, Ball of yarn, Kite, Snowman, Rain cloud, Lollipop, Umbrella, Mushroom, Trophy, Crystal ball. Pull-only and tradable. Ground props bounce in front of your pet; the others float at head height. They hide while your pet climbs a wall or hangs from the mouse.
 
 ### Cosmetic gacha and grades
 
-A cosmetic pull costs **2 tickets**, and cosmetics have the same **6 grades** as animals (Common, Uncommon, Rare, Special, Legendary, Hidden). 36 cosmetics can come out of gacha (6 achievement-only accessories are excluded).
+A cosmetic pull costs **2 tickets**, and cosmetics have the same **6 grades** as animals (Common, Uncommon, Rare, Special, Legendary, Hidden). 74 cosmetics can come out of gacha (6 achievement-only accessories are excluded): 31 accessories, 6 colors, 11 neck items, 9 effects and 17 props. Every one of them is listed below by grade.
 
 - **Only items you do not own come out.** Nothing repeats, and once you own all of them you cannot pull more.
 - A grade is chosen first **among the grades that still have items you do not own** (Common 50 · Uncommon 24 · Rare 15 · Special 7 · Legendary 3 · Hidden 1), then one item of that grade. Once you finish a grade, the rest share the odds.
@@ -325,15 +372,102 @@ A cosmetic pull costs **2 tickets**, and cosmetics have the same **6 grades** as
 - The roulette spins here too: passing cells glow in their grade color, and the result reads like **"Got Witch hat! (Rare)"**. Legendary and Hidden results show an **animated aura**.
 - **Special and above** get extra **1-pixel detail** (bright and dark faces, gem sparkles, sparks).
 
-| Grade | Items |
-|---|---|
-| <img src="docs/images/grades/common-en.svg" height="22" alt="Common"> | Ribbon · Sprout · Flower · Cap · Beret · Beanie · Bandana · Bell collar · Scarf |
-| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | Party hat · Sunglasses · Chef hat · Santa hat · Cowboy hat · Headphones · Pastel color · Bow tie · Sparkles · Hearts |
-| <img src="docs/images/grades/rare-en.svg" height="22" alt="Rare"> | Wizard hat · Halo · Pirate hat · Knight helmet · Deep color · Pearl necklace · Music notes · Snowflakes |
-| <img src="docs/images/grades/special-en.svg" height="22" alt="Special"> | Crown · Devil horns · Unicorn horn · Mono color · Star necklace |
-| <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary"> | Wings · Flame crown · Gold chain · Flame aura |
+**<img src="docs/images/grades/common-en.svg" height="22" alt="Common">** (12)
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/accessories/ribbon.svg" width="56" alt="Ribbon"><br>Ribbon | <img src="docs/images/accessories/sprout.svg" width="56" alt="Sprout"><br>Sprout | <img src="docs/images/accessories/flower.svg" width="56" alt="Flower"><br>Flower | <img src="docs/images/accessories/cap.svg" width="56" alt="Cap"><br>Cap | <img src="docs/images/accessories/beret.svg" width="56" alt="Beret"><br>Beret | <img src="docs/images/accessories/beanie.svg" width="56" alt="Beanie"><br>Beanie | <img src="docs/images/accessories/bandana.svg" width="56" alt="Bandana"><br>Bandana | <img src="docs/images/accessories/strawhat.svg" width="56" alt="Straw hat"><br>Straw hat |
+| <img src="docs/images/accessories/nightcap.svg" width="56" alt="Nightcap"><br>Nightcap | <img src="docs/images/necks/bell.svg" width="56" alt="Bell collar"><br>Bell collar | <img src="docs/images/necks/scarf.svg" width="56" alt="Scarf"><br>Scarf | <img src="docs/images/necks/daisychain.svg" width="56" alt="Daisy chain"><br>Daisy chain |  |  |  |  |
+
+**<img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon">** (19)
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/accessories/partyhat.svg" width="56" alt="Party hat"><br>Party hat | <img src="docs/images/accessories/glasses.svg" width="56" alt="Sunglasses"><br>Sunglasses | <img src="docs/images/accessories/chef.svg" width="56" alt="Chef hat"><br>Chef hat | <img src="docs/images/accessories/santa.svg" width="56" alt="Santa hat"><br>Santa hat | <img src="docs/images/accessories/cowboy.svg" width="56" alt="Cowboy hat"><br>Cowboy hat | <img src="docs/images/accessories/headphones.svg" width="56" alt="Headphones"><br>Headphones | <img src="docs/images/accessories/sailor.svg" width="56" alt="Sailor hat"><br>Sailor hat | <img src="docs/images/accessories/graduation.svg" width="56" alt="Graduation cap"><br>Graduation cap |
+| <img src="docs/images/variants/pastel.svg" width="56" alt="Pastel color"><br>Pastel color | <img src="docs/images/variants/sepia.svg" width="56" alt="Sepia color"><br>Sepia color | <img src="docs/images/necks/bowtie.svg" width="56" alt="Bow tie"><br>Bow tie | <img src="docs/images/necks/necktie.svg" width="56" alt="Necktie"><br>Necktie | <img src="docs/images/effects/sparkles.svg" width="56" alt="Sparkles"><br>Sparkles | <img src="docs/images/effects/hearts.svg" width="56" alt="Hearts"><br>Hearts | <img src="docs/images/effects/bubbles.svg" width="56" alt="Bubbles"><br>Bubbles | <img src="docs/images/props/ball.svg" width="56" alt="Ball"><br>Ball |
+| <img src="docs/images/props/bone.svg" width="56" alt="Bone"><br>Bone | <img src="docs/images/props/yarn.svg" width="56" alt="Ball of yarn"><br>Ball of yarn | <img src="docs/images/props/lollipop.svg" width="56" alt="Lollipop"><br>Lollipop |  |  |  |  |  |
+
+**<img src="docs/images/grades/rare-en.svg" height="22" alt="Rare">** (17)
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/accessories/witch.svg" width="56" alt="Witch hat"><br>Witch hat | <img src="docs/images/accessories/halo.svg" width="56" alt="Halo"><br>Halo | <img src="docs/images/accessories/pirate.svg" width="56" alt="Pirate hat"><br>Pirate hat | <img src="docs/images/accessories/knight.svg" width="56" alt="Knight helmet"><br>Knight helmet | <img src="docs/images/accessories/tophat.svg" width="56" alt="Top hat"><br>Top hat | <img src="docs/images/accessories/viking.svg" width="56" alt="Viking helmet"><br>Viking helmet | <img src="docs/images/variants/deep.svg" width="56" alt="Deep color"><br>Deep color | <img src="docs/images/necks/pearl.svg" width="56" alt="Pearl necklace"><br>Pearl necklace |
+| <img src="docs/images/necks/medal.svg" width="56" alt="Medal"><br>Medal | <img src="docs/images/effects/notes.svg" width="56" alt="Music notes"><br>Music notes | <img src="docs/images/effects/snow.svg" width="56" alt="Snowflakes"><br>Snowflakes | <img src="docs/images/effects/petals.svg" width="56" alt="Petals"><br>Petals | <img src="docs/images/props/fish.svg" width="56" alt="Fish"><br>Fish | <img src="docs/images/props/balloon.svg" width="56" alt="Balloon"><br>Balloon | <img src="docs/images/props/kite.svg" width="56" alt="Kite"><br>Kite | <img src="docs/images/props/umbrella.svg" width="56" alt="Umbrella"><br>Umbrella |
+| <img src="docs/images/props/mushroom.svg" width="56" alt="Mushroom"><br>Mushroom |  |  |  |  |  |  |  |
+
+**<img src="docs/images/grades/special-en.svg" height="22" alt="Special">** (14)
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/accessories/crown.svg" width="56" alt="Crown"><br>Crown | <img src="docs/images/accessories/devil.svg" width="56" alt="Devil horns"><br>Devil horns | <img src="docs/images/accessories/unicornhorn.svg" width="56" alt="Unicorn horn"><br>Unicorn horn | <img src="docs/images/accessories/tiara.svg" width="56" alt="Tiara"><br>Tiara | <img src="docs/images/accessories/laurel.svg" width="56" alt="Laurel wreath"><br>Laurel wreath | <img src="docs/images/variants/mono.svg" width="56" alt="Mono color"><br>Mono color | <img src="docs/images/variants/ocean.svg" width="56" alt="Ocean color"><br>Ocean color | <img src="docs/images/necks/starpendant.svg" width="56" alt="Star necklace"><br>Star necklace |
+| <img src="docs/images/necks/rainbowscarf.svg" width="56" alt="Rainbow scarf"><br>Rainbow scarf | <img src="docs/images/effects/electric.svg" width="56" alt="Electric sparks"><br>Electric sparks | <img src="docs/images/props/pot.svg" width="56" alt="Flower pot"><br>Flower pot | <img src="docs/images/props/butterfly.svg" width="56" alt="Butterfly"><br>Butterfly | <img src="docs/images/props/snowman.svg" width="56" alt="Snowman"><br>Snowman | <img src="docs/images/props/trophy.svg" width="56" alt="Trophy"><br>Trophy |  |  |
+
+**<img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary">** (12)
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/accessories/wings.svg" width="56" alt="Wings"><br>Wings | <img src="docs/images/accessories/flamecrown.svg" width="56" alt="Flame crown"><br>Flame crown | <img src="docs/images/accessories/sunburst.svg" width="56" alt="Sunburst crown"><br>Sunburst crown | <img src="docs/images/variants/gold.svg" width="56" alt="Golden color"><br>Golden color | <img src="docs/images/necks/goldchain.svg" width="56" alt="Gold chain"><br>Gold chain | <img src="docs/images/necks/diamond.svg" width="56" alt="Diamond necklace"><br>Diamond necklace | <img src="docs/images/effects/flameaura.svg" width="56" alt="Flame aura"><br>Flame aura | <img src="docs/images/effects/starlight.svg" width="56" alt="Starlight aura"><br>Starlight aura |
+| <img src="docs/images/props/lantern.svg" width="56" alt="Lantern"><br>Lantern | <img src="docs/images/props/dragonegg.svg" width="56" alt="Dragon egg"><br>Dragon egg | <img src="docs/images/props/cloud.svg" width="56" alt="Rain cloud"><br>Rain cloud | <img src="docs/images/props/crystalball.svg" width="56" alt="Crystal ball"><br>Crystal ball |  |  |  |  |
 
 Achievements unlock colors and accessories (the codex unlocks the crown, fixing many problems unlocks wings, a streak unlocks the flower and halo).
+
+## Achievements and codex
+
+Right-click → `Codex & records…` shows your streak, the kinds of problems you have learned (the codex), and 28 achievements.
+
+- **Streak**: a day counts if you did **any one** of petting, feeding, playing, washing, confirming a learning card, fixing a problem, or reading a tip (just leaving the app running does not count). Missing a whole day resets the current streak to 0 (your best streak stays).
+- **Achievements**: when you meet a condition the pet tells you and gives you **XP** (once per achievement).
+
+| Achievement | Condition | XP reward |
+|---|---|---|
+| First lesson | You confirmed a learning card for the first time | +5 |
+| Studying hard | You confirmed learning cards 10 times | +15 |
+| FE sprout | You confirmed learning cards 50 times | +40 |
+| Quiz whiz | You answered 5 check quizzes correctly | +10 |
+| Quiz master | You answered 25 check quizzes correctly | +30 |
+| First fix | You fixed a problem the pet found for the first time | +10 |
+| Problem solver | You fixed 10 problems | +30 |
+| FE artisan | You fixed 30 problems | +80 |
+| Five basics | You learned 5 different problem types | +20 |
+| Ten basics | You learned 10 different problem types | +40 |
+| Codex complete | You learned every problem type once | +100 |
+| Knowledge collector | You read 10 FE tips | +10 |
+| Knowledge master | You read every FE tip | +50 |
+| Three-day streak | You spent 3 days in a row with your pet | +10 |
+| One-week streak | You spent 7 days in a row with your pet | +30 |
+| One-month streak | You spent 30 days in a row with your pet | +100 |
+| Kind friend | You petted, fed, and played 50 times | +10 |
+| Golden-hand keeper | You took care of your pet 200 times | +60 |
+| Neat freak | You washed your pet 20 times | +30 |
+| Walking buddy | You went on 10 walks | +30 |
+| Animal collector | You collected 5 different animals | +40 |
+| Gacha regular | You pulled for animals 10 times | +40 |
+| Legendary encounter | You met a hidden animal for the first time | +80 |
+| First friend | You made your first friend | +10 |
+| Friend collector | You have 3 friends | +25 |
+| Best buddies | You reached friendship level 3 with a friend | +25 |
+| Close friends | You reached friendship level 5 with a friend | +50 |
+| Soul mates | You reached friendship level 10 with a friend | +150 |
+
+## Profile card
+
+You can put an **animated card** on your GitHub profile where your pet walks around a small town with stairs and a house. Below it are your level (grade color), XP, streak, codex and achievement counts.
+
+![Profile card example](docs/images/profile-card.svg)
+
+**Option 1 — log in and paste the URL (recommended)**: follow [Put your pet on your GitHub profile](#put-your-pet-on-your-github-profile-1-minute) at the top. The server draws the card, so it updates by itself as you level up. The server card also shows your cosmetics (hat, color), name, streak, codex and achievement counts (values reach the server a few seconds after you use the app).
+
+**Option 2 — upload a file (no login)**:
+
+1. Right-click your pet → `Export profile card…` and save `pet-card.svg`.
+2. Upload it to the `assets` folder of your profile repository (`<your id>/<your id>`).
+3. Add this line to your profile `README.md`:
+
+```html
+<a href="https://github.com/junhooo111/dotchi-pet"><img src="./assets/pet-card.svg" width="420" alt="My pet" /></a>
+```
+
+The card shows **how your pet looked when you exported it**; export again to overwrite it after a level-up or a new look. In `Customize…` you can choose which of your animals appears on the card, and it shows that animal's own level and look.
 
 ## Inspecting your pages (for developers)
 
@@ -396,7 +530,19 @@ New versions are downloaded in the background and installed when you quit the pe
 
 **Clicks do not work.** Click the pet itself; the transparent area around it passes clicks through on purpose.
 
-**The installer is blocked.** Click `More info` → `Run anyway` (see Install above).
+**The installer is blocked.** Click `More info` → `Run anyway` (see Install above). Some antivirus programs may also be suspicious of an unsigned app; add an exception or build from source ([developer docs](docs/development.md)).
+
+**Will the pet get in the way of my work?** The transparent area around the pet passes clicks through, and apart from hanging from the mouse after it sits still for about 10 seconds, it does not touch your mouse. You can change its size in Settings.
+
+**Does it use a lot of CPU?** It only draws pixel art on a small canvas.
+
+**Can I leave my tickets unused?** Yes, they never expire.
+
+**Does my pet die if I leave it alone?** No. It only gets hungry and dirty, and recovers when you care for it.
+
+**Can I rename my pet?** Yes, any time in Customize.
+
+**Does it depend on a framework (React, Vue…)?** Page inspection reads the rendered result (the DOM), so it works with any framework. Deployed real sites are deliberately not inspected, for safety.
 
 **I want to start over.** Quit the app and delete the `%APPDATA%\desktop-tamagotchi` folder.
 
