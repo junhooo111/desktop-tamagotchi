@@ -602,3 +602,223 @@ export const KUMIHO: QuadSpec = {
   tails: 3,
   tailScale: 1.3,
 };
+
+// ---- 2026-12 추가 동물 8종: 고급(다람쥐·고슴도치·사슴·젖소), 희귀(늑대·말), 특별(코알라·캥거루) ----
+
+/** 다람쥐: 작고 동그란 몸, 크고 풍성한 꼬리, 볼록한 볼 */
+export const SQUIRREL: QuadSpec = {
+  look: makeLook({
+    fur: '#b9783f',
+    outline: '#3b2a1e',
+    belly: tone('#f4dcb4'),
+    accent: tone('#8e5226'),
+    inner: tone('#f4a6b8'),
+    nose: '#3b2a1e',
+    eye: '#2b1d17',
+  }),
+  ears: 'cat',
+  tail: 'cat',
+  tailColor: 'a', // 몸보다 짙은 꼬리가 등 위로 말려 올라간다(다람쥐의 가장 큰 특징)
+  tailScale: 1.5,
+  tailBend: { angle: 35, curl: 22 },
+  snout: false,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: true,
+  socks: false,
+  cheeks: true,
+  head: { cx: 20.8, cy: 14, rx: 6.6, ry: 6 },
+  bodyScale: { rx: 0.9, ry: 0.96 },
+};
+
+/** 고슴도치: 등을 덮은 짙은 가시, 뾰족한 작은 얼굴, 짧은 다리 */
+export const HEDGEHOG: QuadSpec = {
+  look: makeLook({
+    fur: '#8a6b52',
+    outline: '#2e2118',
+    belly: tone('#f0d9b8'),
+    accent: tone('#4a3626'),
+    head: tone('#e6c9a2'),
+    inner: tone('#f4a6b8'),
+    nose: '#2b1d17',
+    eye: '#2b1d17',
+  }),
+  ears: 'round',
+  tail: 'none',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 22, cy: 16, rx: 6.2, ry: 5.6 },
+  bodyScale: { rx: 1.1, ry: 1.1 },
+  legScale: 0.7,
+  darkLegs: false,
+};
+
+/** 사슴: 긴 다리와 가는 몸, 갈라진 뿔, 하얀 배와 작은 꼬리 */
+export const DEER: QuadSpec = {
+  look: makeLook({
+    fur: '#c98b4f',
+    outline: '#3b2a1e',
+    belly: tone('#f8ead2'),
+    accent: tone('#7a4a22'),
+    inner: tone('#f4b9a8'),
+    beak: tone('#8a5a2b'),
+    nose: '#2b1d17',
+    eye: '#2b1d17',
+  }),
+  ears: 'cat',
+  tail: 'rabbit',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21.4, cy: 12.8, rx: 5.6, ry: 6.3 },
+  bodyScale: { rx: 0.96, ry: 0.94 },
+  legScale: 1.25,
+  horns: 'antler',
+  hooves: true,
+};
+
+/** 젖소: 흰 몸에 검은 얼룩, 짧은 뿔, 늘어진 귀와 분홍 코 */
+export const COW: QuadSpec = {
+  look: makeLook({
+    fur: '#f6f4ee',
+    outline: '#2f2a2a',
+    belly: tone('#ffffff'),
+    accent: tone('#2d2a2d'),
+    inner: tone('#f4b6c2'),
+    beak: tone('#f1e2b8'),
+    nose: '#f2a0b0',
+    eye: '#2b1d17',
+  }),
+  ears: 'dog',
+  tail: 'dog',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21, cy: 13.8, rx: 6.8, ry: 6.2 },
+  bodyScale: { rx: 1.08, ry: 1.02 },
+  hooves: true,
+};
+
+/** 늑대: 회색 털, 뾰족한 귀와 긴 주둥이, 풍성한 목 털과 꼬리, 호박색 눈 */
+export const WOLF: QuadSpec = {
+  look: makeLook({
+    fur: '#8d96a3',
+    outline: '#24282e',
+    belly: tone('#e6e9ee'),
+    accent: tone('#4a5058'),
+    inner: tone('#c9a3ad'),
+    nose: '#1f2226',
+    eye: '#d99a2b',
+  }),
+  ears: 'cat',
+  tail: 'dog',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21, cy: 13.4, rx: 6.8, ry: 5.9 },
+  bodyScale: { rx: 1.02, ry: 0.98 },
+  mane: 'ruff',
+  tailScale: 1.25,
+};
+
+/** 말: 길쭉한 얼굴과 긴 다리, 목을 따라 흐르는 짙은 갈기, 발굽 */
+export const HORSE: QuadSpec = {
+  look: makeLook({
+    fur: '#a8683a',
+    outline: '#2f2016',
+    belly: tone('#c98a55'),
+    accent: tone('#3a2416'),
+    inner: tone('#2f1d12', { shadow: '#150c06' }),
+    nose: '#2b1d17',
+    eye: '#2b1d17',
+  }),
+  ears: 'cat',
+  tail: 'dog',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: true,
+  head: { cx: 22.4, cy: 11.4, rx: 5, ry: 6.2 },
+  bodyScale: { rx: 1.16, ry: 0.9 },
+  legScale: 1.4,
+  mane: 'flame', // 불꽃 갈기를 짙은 갈색(inner)으로 칠하면 말갈기가 된다
+  tailScale: 1.7,
+  ringTail: 'tip',
+  hooves: true,
+};
+
+/** 코알라: 커다란 동그란 귀, 크고 둥근 검은 코, 회색 털, 꼬리는 없다 */
+export const KOALA: QuadSpec = {
+  look: makeLook({
+    fur: '#9aa3ab',
+    outline: '#2f343a',
+    belly: tone('#e6eaee'),
+    accent: tone('#5e656d'),
+    inner: tone('#eac9cf'),
+    nose: '#23262a',
+    eye: '#23262a',
+  }),
+  ears: 'round',
+  tail: 'none',
+  snout: false,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 20.6, cy: 13.8, rx: 7.9, ry: 6.9 },
+  bodyScale: { rx: 1, ry: 1 },
+  legScale: 0.85,
+};
+
+/** 캥거루: 긴 귀와 튼튼한 뒷다리, 굵고 긴 꼬리, 연한 배 */
+export const KANGAROO: QuadSpec = {
+  look: makeLook({
+    fur: '#c4703c',
+    outline: '#3a2616',
+    belly: tone('#f6e0c4'),
+    accent: tone('#6a3a1c'),
+    inner: tone('#f0b3a0'),
+    nose: '#3a2616',
+    eye: '#2b1a10',
+  }),
+  ears: 'rabbit',
+  tail: 'dog',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: true,
+  socks: false,
+  // 캥거루는 몸을 세우고 선다: 세로로 긴 몸통 위에 작은 머리, 뒤로 길게 늘어진 굵은 꼬리
+  head: { cx: 17.8, cy: 9.6, rx: 4.8, ry: 5 },
+  bodyScale: { rx: 0.75, ry: 1.45 },
+  legScale: 1.1,
+  tailScale: 2.2,
+  tailBend: { angle: -35, curl: 0 },
+  darkLegs: true, // 손발이 짙은 붉은캥거루
+};

@@ -45,6 +45,16 @@ describe('카드 꾸미기 값 (set_card_extras)', () => {
     expect(await card('cy')).toMatchObject({ species_id: 'cat', xp: 500 });
   });
 
+  it('2026-12 에 더한 동물 8종도 카드에 보여 줄 동물로 고를 수 있다(0045 의 허용 목록)', async () => {
+    const u = await signUp(db, 'eli');
+    await givePet(db, u, 'cat', 500);
+    for (const [i, sp] of ['squirrel', 'hedgehog', 'deer', 'cow', 'wolf', 'horse', 'koala', 'kangaroo'].entries()) {
+      await givePet(db, u, sp, 10 + i);
+      await set(u, { species: sp });
+      expect(await card('eli'), sp).toMatchObject({ species_id: sp, xp: 10 + i });
+    }
+  });
+
   it('랭킹에서 숨긴 사용자는 extras 도 공개되지 않고, 로그인하지 않으면 저장할 수 없다', async () => {
     const u = await signUp(db, 'dee');
     await givePet(db, u, 'owl', 5);

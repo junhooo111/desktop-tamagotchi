@@ -1125,9 +1125,10 @@ var emptyGrowth = () => ({
   achievements: {}
 });
 var pad = (n) => String(n).padStart(2, "0");
+var KST_OFFSET_MS = 9 * 36e5;
 function localDay(ts) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const d = new Date(ts + KST_OFFSET_MS);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 function dayNumber(day) {
   const [y, m, d] = day.split("-").map(Number);
@@ -1813,7 +1814,7 @@ function drawNeckAccessory(g, neck, head) {
   if (neck === "starpendant" || neck === "goldchain")
     fineDetail(g, x, y, rows, { hi: "Q", sh: "R" }, "N", "M");
 }
-function applyEffect(rows, effect) {
+function applyEffect(rows, effect, phase = 0) {
   if (!effect || effect === "none")
     return [...rows];
   const grid = rows.map((r) => [...r]);
@@ -1834,27 +1835,31 @@ function applyEffect(rows, effect) {
       });
     });
   };
+  const rise = phase === 1 ? -2 : 0;
+  const fall = phase === 1 ? 2 : 0;
   if (effect === "sparkles") {
     const plus = [".U.", "UVU", ".U."];
-    put(2, 2, plus);
+    const dot = ["...", ".U.", "..."];
+    put(2, 2, phase === 0 ? plus : dot);
     put(24, 0, plus);
-    put(26, 14, [".U.", "UUU", ".U."]);
-    put(0, 12, [".V."]);
+    put(26, 14, phase === 0 ? [".U.", "UUU", ".U."] : dot);
+    put(0, 12, phase === 1 ? [".V.", "VVV", ".V."] : [".V."]);
   } else if (effect === "hearts") {
     const heart = ["U.U", "UUU", ".U."];
-    put(2, 2, heart);
-    put(24, 4, ["V.V", "VVV", ".V."]);
-    put(26, 18, heart);
+    put(2, 2 + rise, heart);
+    put(24, 4 + rise, ["V.V", "VVV", ".V."]);
+    put(26, 18 + rise, heart);
   } else if (effect === "notes") {
-    put(2, 2, [".UU", ".U.", "UV."]);
-    put(24, 2, [".VV", ".V.", "UU."]);
-    put(26, 16, [".UU", ".U.", "UV."]);
+    put(2, 2 + rise, [".UU", ".U.", "UV."]);
+    put(24, 2 + rise, [".VV", ".V.", "UU."]);
+    put(26, 16 + rise, [".UU", ".U.", "UV."]);
   } else if (effect === "snow") {
     const flake = ["U.U", ".V.", "U.U"];
-    put(2, 2, flake);
-    put(24, 0, flake);
-    put(0, 14, [".U.", "UVU", ".U."]);
-    put(26, 14, flake);
+    const star = [".U.", "UVU", ".U."];
+    put(2, 2 + fall, phase === 0 ? flake : star);
+    put(24, 0 + fall, phase === 0 ? flake : star);
+    put(0, 14 + fall, phase === 0 ? star : flake);
+    put(26, 14 + fall, phase === 0 ? flake : star);
   } else if (effect === "flameaura") {
     const filled = (bx, by) => {
       const ch = rows[by * 2]?.[bx * 2];
@@ -1871,7 +1876,7 @@ function applyEffect(rows, effect) {
               near = true;
         if (!near)
           continue;
-        const ch = (bx + by) % 2 === 0 ? "U" : "V";
+        const ch = (bx + by + phase) % 2 === 0 ? "U" : "V";
         for (let dy = 0; dy < 2; dy++)
           for (let dx = 0; dx < 2; dx++)
             grid[by * 2 + dy][bx * 2 + dx] = ch;
@@ -1879,7 +1884,7 @@ function applyEffect(rows, effect) {
     }
     for (let by = 0; by < 16; by++) {
       for (let bx = 0; bx < 16; bx++) {
-        if (grid[by * 2]?.[bx * 2] !== "." || (bx * 7 + by * 13) % 6 !== 0)
+        if (grid[by * 2]?.[bx * 2] !== "." || (bx * 7 + by * 13 + phase * 5) % 6 !== 0)
           continue;
         let ring = false;
         for (let dy = -1; dy <= 1 && !ring; dy++)
@@ -2718,17 +2723,19 @@ function drawTailOne(g, r, pose, root) {
   const len = (tail === "cat" ? 4 : 3.2) * r.size * (1 + (ts - 1) * 0.6);
   const thick = (tail === "cat" ? 4.3 : 3.4) * Math.max(r.size, 0.85) * ts;
   const pts = [[rx, ry]];
-  let ang = 180 - pose.tailAngle;
+  const bend = r.spec.tailBend ?? { angle: 0, curl: 0 };
+  let ang = 180 - (pose.tailAngle + bend.angle);
+  const curl = pose.tailCurl + bend.curl;
   for (let i = 0; i < 3; i++) {
     const [x0, y0] = pts[pts.length - 1];
     pts.push([x0 + Math.cos(rad(ang)) * len, y0 - Math.sin(rad(ang)) * len]);
-    ang -= pose.tailCurl * (tail === "cat" ? 0.9 : 0.4);
+    ang -= curl * (tail === "cat" ? 0.9 : 0.4);
   }
   part(g, (t) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i];
       const b = pts[i + 1];
-      line(t, a[0], a[1], b[0], b[1], "f", thick);
+      line(t, a[0], a[1], b[0], b[1], r.spec.tailColor ?? "f", thick);
     }
   }, { outline: "k", shade: SHADE });
   if (r.spec.markings === "tiger")
@@ -3742,6 +3749,211 @@ var KUMIHO = {
   tails: 3,
   tailScale: 1.3
 };
+var SQUIRREL = {
+  look: makeLook({
+    fur: "#b9783f",
+    outline: "#3b2a1e",
+    belly: tone("#f4dcb4"),
+    accent: tone("#8e5226"),
+    inner: tone("#f4a6b8"),
+    nose: "#3b2a1e",
+    eye: "#2b1d17"
+  }),
+  ears: "cat",
+  tail: "cat",
+  tailColor: "a",
+  // 몸보다 짙은 꼬리가 등 위로 말려 올라간다(다람쥐의 가장 큰 특징)
+  tailScale: 1.5,
+  tailBend: { angle: 35, curl: 22 },
+  snout: false,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: true,
+  socks: false,
+  cheeks: true,
+  head: { cx: 20.8, cy: 14, rx: 6.6, ry: 6 },
+  bodyScale: { rx: 0.9, ry: 0.96 }
+};
+var HEDGEHOG = {
+  look: makeLook({
+    fur: "#8a6b52",
+    outline: "#2e2118",
+    belly: tone("#f0d9b8"),
+    accent: tone("#4a3626"),
+    head: tone("#e6c9a2"),
+    inner: tone("#f4a6b8"),
+    nose: "#2b1d17",
+    eye: "#2b1d17"
+  }),
+  ears: "round",
+  tail: "none",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 22, cy: 16, rx: 6.2, ry: 5.6 },
+  bodyScale: { rx: 1.1, ry: 1.1 },
+  legScale: 0.7,
+  darkLegs: false
+};
+var DEER = {
+  look: makeLook({
+    fur: "#c98b4f",
+    outline: "#3b2a1e",
+    belly: tone("#f8ead2"),
+    accent: tone("#7a4a22"),
+    inner: tone("#f4b9a8"),
+    beak: tone("#8a5a2b"),
+    nose: "#2b1d17",
+    eye: "#2b1d17"
+  }),
+  ears: "cat",
+  tail: "rabbit",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21.4, cy: 12.8, rx: 5.6, ry: 6.3 },
+  bodyScale: { rx: 0.96, ry: 0.94 },
+  legScale: 1.25,
+  horns: "antler",
+  hooves: true
+};
+var COW = {
+  look: makeLook({
+    fur: "#f6f4ee",
+    outline: "#2f2a2a",
+    belly: tone("#ffffff"),
+    accent: tone("#2d2a2d"),
+    inner: tone("#f4b6c2"),
+    beak: tone("#f1e2b8"),
+    nose: "#f2a0b0",
+    eye: "#2b1d17"
+  }),
+  ears: "dog",
+  tail: "dog",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21, cy: 13.8, rx: 6.8, ry: 6.2 },
+  bodyScale: { rx: 1.08, ry: 1.02 },
+  hooves: true
+};
+var WOLF = {
+  look: makeLook({
+    fur: "#8d96a3",
+    outline: "#24282e",
+    belly: tone("#e6e9ee"),
+    accent: tone("#4a5058"),
+    inner: tone("#c9a3ad"),
+    nose: "#1f2226",
+    eye: "#d99a2b"
+  }),
+  ears: "cat",
+  tail: "dog",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: true,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21, cy: 13.4, rx: 6.8, ry: 5.9 },
+  bodyScale: { rx: 1.02, ry: 0.98 },
+  mane: "ruff",
+  tailScale: 1.25
+};
+var HORSE = {
+  look: makeLook({
+    fur: "#a8683a",
+    outline: "#2f2016",
+    belly: tone("#c98a55"),
+    accent: tone("#3a2416"),
+    inner: tone("#2f1d12", { shadow: "#150c06" }),
+    nose: "#2b1d17",
+    eye: "#2b1d17"
+  }),
+  ears: "cat",
+  tail: "dog",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: true,
+  head: { cx: 22.4, cy: 11.4, rx: 5, ry: 6.2 },
+  bodyScale: { rx: 1.16, ry: 0.9 },
+  legScale: 1.4,
+  mane: "flame",
+  // 불꽃 갈기를 짙은 갈색(inner)으로 칠하면 말갈기가 된다
+  tailScale: 1.7,
+  ringTail: "tip",
+  hooves: true
+};
+var KOALA = {
+  look: makeLook({
+    fur: "#9aa3ab",
+    outline: "#2f343a",
+    belly: tone("#e6eaee"),
+    accent: tone("#5e656d"),
+    inner: tone("#eac9cf"),
+    nose: "#23262a",
+    eye: "#23262a"
+  }),
+  ears: "round",
+  tail: "none",
+  snout: false,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 20.6, cy: 13.8, rx: 7.9, ry: 6.9 },
+  bodyScale: { rx: 1, ry: 1 },
+  legScale: 0.85
+};
+var KANGAROO = {
+  look: makeLook({
+    fur: "#c4703c",
+    outline: "#3a2616",
+    belly: tone("#f6e0c4"),
+    accent: tone("#6a3a1c"),
+    inner: tone("#f0b3a0"),
+    nose: "#3a2616",
+    eye: "#2b1a10"
+  }),
+  ears: "rabbit",
+  tail: "dog",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: true,
+  socks: false,
+  // 캥거루는 몸을 세우고 선다: 세로로 긴 몸통 위에 작은 머리, 뒤로 길게 늘어진 굵은 꼬리
+  head: { cx: 17.8, cy: 9.6, rx: 4.8, ry: 5 },
+  bodyScale: { rx: 0.75, ry: 1.45 },
+  legScale: 1.1,
+  tailScale: 2.2,
+  tailBend: { angle: -35, curl: 0 },
+  darkLegs: true
+  // 손발이 짙은 붉은캥거루
+};
 
 // dist/shared/art/props.js
 var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud"];
@@ -4015,7 +4227,15 @@ var DESIGNS = {
   lion: { kind: "quad", spec: LION, gait: "trot", skin: "f" },
   unicorn: { kind: "quad", spec: UNICORN, gait: "trot", skin: "f" },
   kumiho: { kind: "quad", spec: KUMIHO, gait: "trot", skin: "f" },
-  griffin: { kind: "bird", spec: GRIFFIN, skin: "f" }
+  griffin: { kind: "bird", spec: GRIFFIN, skin: "f" },
+  squirrel: { kind: "quad", spec: SQUIRREL, gait: "trot", skin: "f" },
+  hedgehog: { kind: "quad", spec: HEDGEHOG, gait: "trot", skin: "f" },
+  deer: { kind: "quad", spec: DEER, gait: "trot", skin: "f" },
+  cow: { kind: "quad", spec: COW, gait: "trot", skin: "f" },
+  wolf: { kind: "quad", spec: WOLF, gait: "trot", skin: "f" },
+  horse: { kind: "quad", spec: HORSE, gait: "trot", skin: "f" },
+  koala: { kind: "quad", spec: KOALA, gait: "trot", skin: "f" },
+  kangaroo: { kind: "quad", spec: KANGAROO, gait: "trot", skin: "f" }
 };
 var R = (id, name, rarity) => ({ id, name, rarity });
 var SPECIES = [
@@ -4029,18 +4249,26 @@ var SPECIES = [
   R("hamster", "\uD584\uC2A4\uD130", "uncommon"),
   R("bear", "\uACF0", "uncommon"),
   R("pig", "\uB3FC\uC9C0", "uncommon"),
+  R("squirrel", "\uB2E4\uB78C\uC950", "uncommon"),
+  R("hedgehog", "\uACE0\uC2B4\uB3C4\uCE58", "uncommon"),
+  R("deer", "\uC0AC\uC2B4", "uncommon"),
+  R("cow", "\uC816\uC18C", "uncommon"),
   R("owl", "\uBD80\uC5C9\uC774", "rare"),
   R("sheep", "\uC591", "rare"),
   R("otter", "\uC218\uB2EC", "rare"),
   R("alpaca", "\uC54C\uD30C\uCE74", "rare"),
   R("parrot", "\uC575\uBB34\uC0C8", "rare"),
   R("raccoon", "\uB108\uAD6C\uB9AC", "rare"),
+  R("wolf", "\uB291\uB300", "rare"),
+  R("horse", "\uB9D0", "rare"),
   R("panda", "\uD310\uB2E4", "special"),
   R("penguin", "\uD3AD\uADC4", "special"),
   R("redpanda", "\uB808\uC11C\uD310\uB2E4", "special"),
   R("arcticfox", "\uBD81\uADF9\uC5EC\uC6B0", "special"),
   R("peacock", "\uACF5\uC791", "special"),
   R("lion", "\uC0AC\uC790", "special"),
+  R("koala", "\uCF54\uC54C\uB77C", "special"),
+  R("kangaroo", "\uCEA5\uAC70\uB8E8", "special"),
   R("dragon", "\uC6A9", "legend"),
   R("unicorn", "\uC720\uB2C8\uCF58", "legend"),
   R("kumiho", "\uAD6C\uBBF8\uD638", "legend"),
@@ -4067,7 +4295,7 @@ function chunkAll(frames) {
 }
 var cache2 = /* @__PURE__ */ new Map();
 function spriteSet(id, stage, style = DEFAULT_STYLE) {
-  const key = stage === "egg" ? "egg" : [id, stage === "legend" && !hasLegendForm(id) ? "adult" : stage, style.variant, style.accessory, style.neck ?? "none", style.effect ?? "none"].join("/");
+  const key = stage === "egg" ? "egg" : [id, stage === "legend" && !hasLegendForm(id) ? "adult" : stage, style.variant, style.accessory, style.neck ?? "none", style.effect ?? "none", style.effect && style.effect !== "none" ? style.effectPhase ?? 0 : 0].join("/");
   const cached = cache2.get(key);
   if (cached)
     return cached;
@@ -4081,7 +4309,7 @@ function spriteSet(id, stage, style = DEFAULT_STYLE) {
     const look = tintLook(d.spec.look, style.variant);
     const frames = d.kind === "quad" ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage);
     const chunked = chunkAll(frames);
-    const withEffect = style.effect && style.effect !== "none" ? Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect)])) : chunked;
+    const withEffect = style.effect && style.effect !== "none" ? Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect, style.effectPhase ?? 0)])) : chunked;
     made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect) }, frames: withEffect, skin: d.skin };
   }
   cache2.set(key, made);

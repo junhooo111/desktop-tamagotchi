@@ -49,14 +49,15 @@ describe('확률', () => {
   it('등급 합계는 일반 50·고급 24·희귀 15·특별 7·전설 3·히든 1(합 100)이고, 같은 등급 안에서는 종이 똑같이 나눈다', () => {
     expect(RARITIES.reduce((n, r) => n + GRADE_PERCENT[r], 0)).toBe(100);
     expect(speciesOf('common')).toHaveLength(7);
-    expect(speciesOf('uncommon').map((s) => s.id)).toEqual(['hamster', 'bear', 'pig']);
-    expect(speciesOf('rare').map((s) => s.id)).toEqual(['owl', 'sheep', 'otter', 'alpaca', 'parrot', 'raccoon']);
-    expect(speciesOf('special').map((s) => s.id)).toEqual(['panda', 'penguin', 'redpanda', 'arcticfox', 'peacock', 'lion']);
+    expect(speciesOf('uncommon').map((s) => s.id)).toEqual(['hamster', 'bear', 'pig', 'squirrel', 'hedgehog', 'deer', 'cow']);
+    expect(speciesOf('rare').map((s) => s.id)).toEqual(['owl', 'sheep', 'otter', 'alpaca', 'parrot', 'raccoon', 'wolf', 'horse']);
+    expect(speciesOf('special').map((s) => s.id)).toEqual(['panda', 'penguin', 'redpanda', 'arcticfox', 'peacock', 'lion', 'koala', 'kangaroo']);
     expect(speciesOf('legend').map((s) => s.id)).toEqual(['dragon', 'unicorn', 'kumiho', 'griffin']);
     expect(HIDDEN_SPECIES.map((s) => s.id)).toEqual(['azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin']);
     expect(percentEach('common')).toBeCloseTo(50 / 7);
-    expect(percentEach('uncommon')).toBeCloseTo(8);
-    expect(percentEach('rare')).toBeCloseTo(2.5);
+    expect(percentEach('uncommon')).toBeCloseTo(24 / 7);
+    expect(percentEach('rare')).toBeCloseTo(1.875);
+    expect(percentEach('special')).toBeCloseTo(0.875);
     expect(percentEach('legend')).toBeCloseTo(0.75);
     expect(percentEach('hidden')).toBeCloseTo(0.2);
     expect(SPECIES.reduce((n, s) => n + percentEach(s.rarity), 0)).toBeCloseTo(100);
@@ -66,16 +67,18 @@ describe('확률', () => {
     expect(rollSpecies(() => 0, 0)).toEqual({ id: 'rabbit', rarity: 'common', hidden: false });
     expect(rollSpecies(() => 0.4999, 0).id).toBe('fox'); // 일반의 마지막
     expect(rollSpecies(() => 0.5001, 0)).toEqual({ id: 'hamster', rarity: 'uncommon', hidden: false });
-    expect(rollSpecies(() => 0.7399, 0).id).toBe('pig');
+    expect(rollSpecies(() => 0.6031, 0).id).toBe('squirrel'); // 고급은 7종(종당 약 3.43%)
+    expect(rollSpecies(() => 0.7399, 0).id).toBe('cow'); // 고급의 마지막
     expect(rollSpecies(() => 0.7401, 0)).toEqual({ id: 'owl', rarity: 'rare', hidden: false });
-    expect(rollSpecies(() => 0.7649, 0).id).toBe('owl');
-    expect(rollSpecies(() => 0.7651, 0).id).toBe('sheep');
-    expect(rollSpecies(() => 0.8149, 0).id).toBe('otter');
-    expect(rollSpecies(() => 0.8399, 0).id).toBe('alpaca');
-    expect(rollSpecies(() => 0.8649, 0).id).toBe('parrot');
-    expect(rollSpecies(() => 0.8899, 0).id).toBe('raccoon');
+    expect(rollSpecies(() => 0.7587, 0).id).toBe('owl'); // 희귀는 8종(종당 1.875%)
+    expect(rollSpecies(() => 0.7589, 0).id).toBe('sheep');
+    expect(rollSpecies(() => 0.8524, 0).id).toBe('raccoon');
+    expect(rollSpecies(() => 0.8526, 0).id).toBe('wolf');
+    expect(rollSpecies(() => 0.8899, 0).id).toBe('horse'); // 희귀의 마지막
     expect(rollSpecies(() => 0.8901, 0)).toEqual({ id: 'panda', rarity: 'special', hidden: false });
-    expect(rollSpecies(() => 0.9599, 0).id).toBe('lion'); // 특별의 마지막
+    expect(rollSpecies(() => 0.9424, 0).id).toBe('lion'); // 특별은 8종(종당 0.875%)
+    expect(rollSpecies(() => 0.9426, 0).id).toBe('koala');
+    expect(rollSpecies(() => 0.9599, 0).id).toBe('kangaroo'); // 특별의 마지막
     expect(rollSpecies(() => 0.9601, 0)).toEqual({ id: 'dragon', rarity: 'legend', hidden: false });
     expect(rollSpecies(() => 0.9669, 0).id).toBe('dragon');
     expect(rollSpecies(() => 0.9701, 0).id).toBe('unicorn');
@@ -392,9 +395,9 @@ describe('화면에 보여 줄 값', () => {
   it('모든 동물을 보여 주고 가진 것·꺼낸 것을 표시하며, 천장까지 남은 수를 센다', () => {
     const c = pullSpecies(withTickets(start(), 3), NOW, () => 0.75).collection;
     const v = buildCollectionView(c, 5);
-    expect(v.entries).toHaveLength(31);
+    expect(v.entries).toHaveLength(39);
     expect(v.ownedCount).toBe(2);
-    expect(v.total).toBe(31);
+    expect(v.total).toBe(39);
     expect(v.entries.find((e) => e.id === 'cat')).toMatchObject({ owned: true, active: true, level: 6, stage: 'adult' });
     expect(v.entries.find((e) => e.id === 'owl')).toMatchObject({ owned: true, active: false, stage: 'baby', count: 1 });
     expect(v.entries.find((e) => e.id === 'azure')).toMatchObject({ owned: false, hidden: true, rarity: 'hidden' });
@@ -402,7 +405,7 @@ describe('화면에 보여 줄 값', () => {
     expect(v.entries.find((e) => e.id === 'owl')!.rarity).toBe('rare');
     expect(v.untilPity).toBe(LEGEND_PITY - 1);
     expect(v.cosmeticLeft).toBe(5);
-    expect(v.chances.map((c) => [c.rarity, c.count, c.total])).toEqual([['common', 7, 50], ['uncommon', 3, 24], ['rare', 6, 15], ['special', 6, 7], ['legend', 4, 3], ['hidden', 5, 1]]);
+    expect(v.chances.map((c) => [c.rarity, c.count, c.total])).toEqual([['common', 7, 50], ['uncommon', 7, 24], ['rare', 8, 15], ['special', 8, 7], ['legend', 4, 3], ['hidden', 5, 1]]);
     expect(v.chances.find((c) => c.rarity === 'hidden')!.each).toBeCloseTo(0.2);
   });
 

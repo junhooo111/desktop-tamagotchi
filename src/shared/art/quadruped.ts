@@ -75,6 +75,10 @@ export interface QuadSpec {
   tailScale?: number;
   /** 꼬리 개수(구미호). 부채꼴로 펼쳐 그린다. 기본 1 */
   tails?: number;
+  /** 모든 자세의 꼬리 각도·휨에 더하는 값(다람쥐: 위로 솟았다가 등 위로 말림, 캥거루: 아래로 늘어짐). 기본 없음 */
+  tailBend?: { angle: number; curl: number };
+  /** 꼬리를 칠하는 색 문자(기본 f=털색). 몸과 구분되는 꼬리(다람쥐)는 a 같은 무늬색을 쓴다 */
+  tailColor?: string;
 }
 
 const GROUND = 30;
@@ -175,11 +179,13 @@ function drawTailOne(g: Grid, r: Rig, pose: Pose, root: { x: number; y: number }
   const len = (tail === 'cat' ? 4 : 3.2) * r.size * (1 + (ts - 1) * 0.6);
   const thick = (tail === 'cat' ? 4.3 : 3.4) * Math.max(r.size, 0.85) * ts; // 고양이 꼬리는 철사처럼 보이지 않게 통통하게
   const pts: [number, number][] = [[rx, ry]];
-  let ang = 180 - pose.tailAngle; // 0도 = 오른쪽, 180도 = 왼쪽(뒤)
+  const bend = r.spec.tailBend ?? { angle: 0, curl: 0 };
+  let ang = 180 - (pose.tailAngle + bend.angle); // 0도 = 오른쪽, 180도 = 왼쪽(뒤)
+  const curl = pose.tailCurl + bend.curl;
   for (let i = 0; i < 3; i++) {
     const [x0, y0] = pts[pts.length - 1] as [number, number];
     pts.push([x0 + Math.cos(rad(ang)) * len, y0 - Math.sin(rad(ang)) * len]);
-    ang -= pose.tailCurl * (tail === 'cat' ? 0.9 : 0.4);
+    ang -= curl * (tail === 'cat' ? 0.9 : 0.4);
   }
   part(
     g,
@@ -187,7 +193,7 @@ function drawTailOne(g: Grid, r: Rig, pose: Pose, root: { x: number; y: number }
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i] as [number, number];
         const b = pts[i + 1] as [number, number];
-        line(t, a[0], a[1], b[0], b[1], 'f', thick);
+        line(t, a[0], a[1], b[0], b[1], r.spec.tailColor ?? 'f', thick);
       }
     },
     { outline: 'k', shade: SHADE },

@@ -19,7 +19,7 @@ import { EGG_LOOK, eggFrames } from './art/egg.js';
 import { type Frames } from './art/frames.js';
 import { quadFrames, type Gait } from './art/quad-plan.js';
 import { type QuadSpec } from './art/quadruped.js';
-import { ALPACA, ARCTICFOX, AZURE, BEAR, CAT, DOG, DRAGON, FOX, HAMSTER, KUMIHO, LION, OTTER, PANDA, PIG, QILIN, RABBIT, RACCOON, REDPANDA, SHEEP, TORTOISE, TURTLE, UNICORN, WHITETIGER } from './art/quad-species.js';
+import { ALPACA, ARCTICFOX, AZURE, BEAR, CAT, COW, DEER, DOG, DRAGON, FOX, HAMSTER, HEDGEHOG, HORSE, KANGAROO, KOALA, KUMIHO, LION, OTTER, PANDA, PIG, QILIN, RABBIT, RACCOON, REDPANDA, SHEEP, SQUIRREL, TORTOISE, TURTLE, UNICORN, WHITETIGER, WOLF } from './art/quad-species.js';
 import { paletteOf, type Look } from './art/types.js';
 import { SIZE } from './pixel.js';
 import { hasLegendFormRarity, type Rarity } from './rarity.js';
@@ -63,7 +63,16 @@ export type SpeciesId =
   | 'lion'
   | 'unicorn'
   | 'kumiho'
-  | 'griffin';
+  | 'griffin'
+  // 2026-12 추가: 고급 4종·희귀 2종·특별 2종
+  | 'squirrel'
+  | 'hedgehog'
+  | 'deer'
+  | 'cow'
+  | 'wolf'
+  | 'horse'
+  | 'koala'
+  | 'kangaroo';
 /** 전설(legend)은 히든 동물만 가는 성체 다음 단계다. 히든이 아닌 동물에게 요청하면 성체 그림을 쓴다. */
 export type SpriteStage = 'egg' | 'baby' | 'adult' | 'legend';
 
@@ -118,6 +127,14 @@ const DESIGNS: Record<SpeciesId, Design> = {
   unicorn: { kind: 'quad', spec: UNICORN, gait: 'trot', skin: 'f' },
   kumiho: { kind: 'quad', spec: KUMIHO, gait: 'trot', skin: 'f' },
   griffin: { kind: 'bird', spec: GRIFFIN, skin: 'f' },
+  squirrel: { kind: 'quad', spec: SQUIRREL, gait: 'trot', skin: 'f' },
+  hedgehog: { kind: 'quad', spec: HEDGEHOG, gait: 'trot', skin: 'f' },
+  deer: { kind: 'quad', spec: DEER, gait: 'trot', skin: 'f' },
+  cow: { kind: 'quad', spec: COW, gait: 'trot', skin: 'f' },
+  wolf: { kind: 'quad', spec: WOLF, gait: 'trot', skin: 'f' },
+  horse: { kind: 'quad', spec: HORSE, gait: 'trot', skin: 'f' },
+  koala: { kind: 'quad', spec: KOALA, gait: 'trot', skin: 'f' },
+  kangaroo: { kind: 'quad', spec: KANGAROO, gait: 'trot', skin: 'f' },
 };
 
 const R = (id: SpeciesId, name: string, rarity: Rarity): Species => ({ id, name, rarity });
@@ -133,18 +150,26 @@ export const SPECIES: readonly Species[] = [
   R('hamster', '햄스터', 'uncommon'),
   R('bear', '곰', 'uncommon'),
   R('pig', '돼지', 'uncommon'),
+  R('squirrel', '다람쥐', 'uncommon'),
+  R('hedgehog', '고슴도치', 'uncommon'),
+  R('deer', '사슴', 'uncommon'),
+  R('cow', '젖소', 'uncommon'),
   R('owl', '부엉이', 'rare'),
   R('sheep', '양', 'rare'),
   R('otter', '수달', 'rare'),
   R('alpaca', '알파카', 'rare'),
   R('parrot', '앵무새', 'rare'),
   R('raccoon', '너구리', 'rare'),
+  R('wolf', '늑대', 'rare'),
+  R('horse', '말', 'rare'),
   R('panda', '판다', 'special'),
   R('penguin', '펭귄', 'special'),
   R('redpanda', '레서판다', 'special'),
   R('arcticfox', '북극여우', 'special'),
   R('peacock', '공작', 'special'),
   R('lion', '사자', 'special'),
+  R('koala', '코알라', 'special'),
+  R('kangaroo', '캥거루', 'special'),
   R('dragon', '용', 'legend'),
   R('unicorn', '유니콘', 'legend'),
   R('kumiho', '구미호', 'legend'),
