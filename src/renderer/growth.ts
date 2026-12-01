@@ -6,6 +6,7 @@
 import type { Lang } from '../shared/i18n.js';
 import type { CollectionView, PetEntry } from '../shared/collection.js';
 import { FEED_MAX, canFeed, feedGain, feedPreview, xpBar, type FeedOutcome } from '../shared/fusion.js';
+import { describeStep, passiveOf } from '../shared/passive.js';
 import { RARITIES, RARITY_NAME, RARITY_NAME_EN, type Rarity } from '../shared/rarity.js';
 import { levelTier } from '../shared/pet.js';
 import { currentUiLang, startUiLocalization } from './dom-i18n.js';
@@ -43,6 +44,27 @@ let notice = '';
 const pets = (): PetEntry[] => view?.pets ?? [];
 const main = (): PetEntry | undefined => pets().find((p) => p.petId === mainId);
 const foodEntries = (): PetEntry[] => pets().filter((p) => foods.has(p.petId));
+/** 키우는 펫의 레벨 패시브로 정해지는 먹이기 효율(%): 서버가 같은 표로 계산한다 */
+const feedPct = (): number => passiveOf(pets().find((p) => p.active)?.level ?? 0).feedPct;
+
+/** 패시브 줄: 키우는 펫의 레벨 단계와 지금 받는 효과, 다음 단계 */
+function renderPassive(): void {
+  const a = pets().find((p) => p.active);
+  const box = $('passive');
+  box.textContent = '';
+  if (!a) return;
+  const eff = passiveOf(a.level);
+  const lead = document.createElement('b');
+  lead.textContent = eff.tierName ? t(`패시브 · ${eff.tierName}`, `Passive · ${eff.tierName}`) : t('패시브', 'Passive');
+  const parts: string[] = [];
+  parts.push(t(`키우는 펫 Lv.${a.level}`, `Raising pet Lv.${a.level}`));
+  parts.push(t(`먹이기 효율 ${eff.feedPct}%`, `Feeding efficiency ${eff.feedPct}%`));
+  if (eff.fusePoints) parts.push(t(`조합 성공 +${eff.fusePoints}%p`, `Fusion success +${eff.fusePoints}%p`));
+  if (eff.giftPoints) parts.push(t(`선물 상자 뽑기권 +${eff.giftPoints}%p`, `Gift box tickets +${eff.giftPoints}%p`));
+  if (eff.next) parts.push(t(`다음: Lv.${eff.next.level} ${eff.next.name} (${describeStep(eff.next)})`, `Next: Lv.${eff.next.level} ${eff.next.name} (${describeStep(eff.next, 'en')})`));
+  else parts.push(t('모든 단계가 열렸어요', 'All steps unlocked'));
+  box.append(lead, ` · ${parts.join(' · ')}`);
+}
 
 /** 먹일 수 있는 후보: 대상 자신과 잠근 동물은 안 된다(키우는 동물은 먹일 수 있다) */
 const blockedReason = (p: PetEntry): string => (p.petId === mainId ? t('키울 펫', 'Target') : p.locked ? t('잠김', 'Locked') : '');
@@ -78,7 +100,7 @@ function renderMain(): void {
   $('main-name').setAttribute('data-no-translate', '');
   const tag = $('main-grade');
   tag.textContent = gradeName(m.rarity);
-  const pv = feedPreview(m.xp, foodEntries());
+  const pv = feedPreview(m.xp, foodEntries(), feedPct());
   const before = xpBar(m.xp);
   const after = xpBar(pv.after);
   const tier = levelTier(before.level);
@@ -137,7 +159,7 @@ function renderMainPicker(): void {
 
 function sorted(list: PetEntry[]): PetEntry[] {
   const m = main();
-  const gainOf = (p: PetEntry): number => feedGain(p.xp, p.rarity);
+  const gainOf = (p: PetEntry): number => feedGain(p.xp, p.rarity, feedPct());
   const out = [...list];
   if (sort === 'gain') out.sort((a, b) => gainOf(b) - gainOf(a) || a.level - b.level);
   else if (sort === 'level-asc') out.sort((a, b) => a.level - b.level || a.xp - b.xp);
@@ -226,7 +248,7 @@ function renderGrid(): void {
       sub.textContent = `Lv.${p.level}`;
       const gain = document.createElement('div');
       gain.className = 'gainbadge';
-      gain.textContent = `+${num(feedGain(p.xp, p.rarity))} XP`;
+      gain.textContent = `+${num(feedGain(p.xp, p.rarity, feedPct()))} XP`;
       card.append(sub, gain);
     }
     const activate = (): void => {
@@ -256,6 +278,7 @@ function renderActions(): void {
 }
 
 function render(): void {
+  renderPassive();
   renderMain();
   renderMainPicker();
   renderTray();
@@ -426,7 +449,7 @@ function bind(): void {
     const m = main();
     const picks = foodEntries();
     if (!m || picks.length === 0) return;
-    const pv = feedPreview(m.xp, picks);
+    const pv = feedPreview(m.xp, picks, feedPct());
     const lvAfter = xpBar(pv.after).level;
     const names = picks.length <= 4 ? picks.map((p) => `Lv.${p.level} ${label(p)}`).join(', ') : t(`${picks.length}마리`, `${picks.length} pets`);
     $('confirm-text').textContent = t(

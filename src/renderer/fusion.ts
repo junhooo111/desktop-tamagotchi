@@ -88,6 +88,10 @@ const pickedItems = (): Item[] => {
   return picked.map((k) => all.find((i) => i.key === k)).filter((i): i is Item => i !== undefined);
 };
 const tierOfPicked = (): Rarity | null => pickedItems()[0]?.rarity ?? null;
+/** 지금 이 등급의 성공 확률: 서버가 내려 준 값(키우는 펫 레벨 패시브가 더해져 있다). 아직 못 받았으면 기본 표 값. */
+const chanceOf = (tier: Rarity): number => fusion.state.find((s) => s.kind === mode && s.tier === tier)?.chance ?? FUSION_CHANCE[tier] ?? 0;
+/** 패시브로 더해진 %p(없으면 0) */
+const bonusPoints = (tier: Rarity): number => Math.round((chanceOf(tier) - (FUSION_CHANCE[tier] ?? 0)) * 100);
 const failsOf = (tier: Rarity): number => fusion.state.find((s) => s.kind === mode && s.tier === tier)?.fails ?? 0;
 
 // ---------------- 그리기 ----------------
@@ -162,7 +166,7 @@ function renderCore(): void {
   grade.append(`${t('다음 등급', 'Next grade')}: `, name);
   const chance = document.createElement('div');
   chance.className = 'line';
-  chance.textContent = `${t('성공 확률', 'Success chance')} ${pct(FUSION_CHANCE[tier] ?? 0)}`;
+  chance.textContent = `${t('성공 확률', 'Success chance')} ${pct(chanceOf(tier))}${bonusPoints(tier) > 0 ? t(` (패시브 +${bonusPoints(tier)}%p)`, ` (passive +${bonusPoints(tier)}%p)`) : ''}`;
   const fails = failsOf(tier);
   const dots = document.createElement('div');
   dots.className = 'dots';
@@ -471,7 +475,7 @@ function bind(): void {
     const next = tier ? nextRarity(tier) : null;
     if (!tier || !next) return;
     const names = pickedItems().map((i) => i.name).join(', ');
-    $('confirm-text').textContent = t(`${names}\n이 3개는 사라져요. 성공 확률은 ${pct(FUSION_CHANCE[tier] ?? 0)}이고, 실패하면 같은 등급의 무작위 1개가 대신 나와요. 합칠까요?`, `${names}\nThese 3 are gone. The chance is ${pct(FUSION_CHANCE[tier] ?? 0)}, and if it fails a random one of the same grade comes out instead. Fuse them?`);
+    $('confirm-text').textContent = t(`${names}\n이 3개는 사라져요. 성공 확률은 ${pct(chanceOf(tier))}이고, 실패하면 같은 등급의 무작위 1개가 대신 나와요. 합칠까요?`, `${names}\nThese 3 are gone. The chance is ${pct(chanceOf(tier))}, and if it fails a random one of the same grade comes out instead. Fuse them?`);
     $('confirm').hidden = false;
     $<HTMLButtonElement>('confirm-yes').focus();
   });

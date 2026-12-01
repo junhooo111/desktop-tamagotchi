@@ -147,6 +147,7 @@ import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from
 import { buildStatus } from '../shared/status.js';
 import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
 import { addPull, historyRows } from '../shared/pull-history.js';
+import { passiveOf } from '../shared/passive.js';
 import { PET_SITTING_ENABLED, diffSittings, elapsedText, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
 import { GIFT_LIFE_MS, GIFT_WINDOW, friendGiftArrival, friendGiftOpened, giftHtml, giftSpot, giftText, nextGiftDelayMs, offerGift, rollGift } from '../shared/gift.js';
 import { POOP_LIFE_MS, POOP_SIZE, poopHtml } from '../shared/poop.js';
@@ -678,7 +679,8 @@ function resolveGift(): void {
     setTimeout(maybeOpenFriendGift, 1_000); // 줄 선 친구 선물이 더 있으면 이어서 가져온다
     return;
   }
-  const result = rollGift(Math.random);
+  // 키우는 펫의 레벨 패시브(달인 Lv.30 +3%p, 신화 Lv.50 +3%p 더)가 뽑기권 확률에 더해진다
+  const result = rollGift(Math.random, passiveOf(levelOf(applyElapsedInPlace().xp)).giftPoints);
   let note = '';
   if (result.kind === 'ticket') {
     collection = { ...collection, tickets: collection.tickets + result.tickets };
@@ -2253,10 +2255,21 @@ async function syncAfterPetChange(): Promise<void> {
   refreshCollection();
 }
 
+/** 키우는 펫의 지금 경험치를 서버에 올린다(패시브가 서버가 아는 레벨로 계산되므로 조합·먹이기 직전에 맞춘다) */
+async function flushActiveProgress(): Promise<void> {
+  if (!serverOn() || !serverGame) return;
+  collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
+  const cur = collection.pets[collection.active];
+  if (!cur || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cur.id)) return;
+  const xp = Math.floor(cur.pet.xp);
+  if (xp > 0) await serverGame.reportPetProgress({ [cur.id]: xp });
+}
+
 async function doFusePets(ids: unknown) {
   const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
   if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
   if (!Array.isArray(ids) || ids.length !== 3 || ids.some((id) => typeof id !== 'string' || !collection.pets[id])) return fail(L('조합할 동물 3마리를 골라 주세요', 'Pick 3 animals to fuse'));
+  await flushActiveProgress(); // 서버가 키우는 펫의 최신 레벨(패시브)로 확률을 계산하게
   const r = await serverGame.fusePets(ids as string[]);
   if (!r.ok) return fail(r.message);
   await syncAfterPetChange();
@@ -2276,6 +2289,7 @@ async function doFuseCosmetics(items: unknown) {
   if (!serverOn() || !serverGame) return { ...empty, message: NEED_LOGIN() };
   const valid = Array.isArray(items) && items.length === 3 && items.every((x) => typeof x === 'object' && x !== null && typeof (x as Record<string, unknown>)['kind'] === 'string' && typeof (x as Record<string, unknown>)['itemId'] === 'string');
   if (!valid) return { ...empty, message: L('조합할 꾸미기 3개를 골라 주세요', 'Pick 3 cosmetics to fuse') };
+  await flushActiveProgress();
   const r = await serverGame.fuseCosmetics((items as Array<{ kind: string; itemId: string }>).map((x) => ({ kind: x.kind, item_id: x.itemId })));
   if (!r.ok) return { ...empty, message: r.message };
   await serverGame.refresh();
@@ -2305,7 +2319,7 @@ async function doFeedPet(target: unknown, foods: unknown) {
   collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const items: Record<string, number> = {};
-  for (const id of [target, ...(foods as string[])]) {
+  for (const id of [target, collection.active, ...(foods as string[])]) {
     const xp = Math.floor(collection.pets[id]!.pet.xp);
     if (UUID.test(id) && xp > 0) items[id] = xp;
   }

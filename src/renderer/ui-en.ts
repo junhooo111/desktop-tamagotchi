@@ -93,7 +93,7 @@ export const UI_EN: Record<string, string> = {
   '재료 고르기': 'Pick materials',
   '등급 고르기': 'Pick a grade',
   '성장': 'Growth',
-  '남는 펫을 먹여서 키울 펫의 경험치를 올려요. 먹인 펫은 사라지고, 먹인 펫 경험치의 60%와 등급 기본값(일반 10 ~ 히든 320)을 받아요.': 'Feed spare pets to raise the XP of the pet you want to grow. Fed pets are gone, and you get 60% of their XP plus a grade bonus (Common 10 to Hidden 320).',
+  '남는 펫을 먹여서 키울 펫의 경험치를 올려요. 먹인 펫은 사라지고, 먹인 펫 경험치의 60%(패시브로 늘어나요)와 등급 기본값(일반 10 ~ 히든 320)을 받아요.': 'Feed spare pets to raise the XP of the pet you want to grow. Fed pets are gone, and you get 60% of their XP (more with passives) plus a grade bonus (Common 10 to Hidden 320).',
   '키울 펫': 'Pet to grow',
   '🔄 키울 펫 바꾸기': '🔄 Change pet',
   '키울 펫 고르기': 'Pick the pet to grow',

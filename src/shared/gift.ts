@@ -20,10 +20,12 @@ export type GiftResult = { kind: 'ticket'; tickets: number } | { kind: 'xp'; xp:
 /** 뽑기권 15%, 경험치 50%, 응가(꽝) 35% */
 export const GIFT_CHANCE = { ticket: 0.15, xp: 0.5 } as const;
 
-export function rollGift(rng: () => number): GiftResult {
+/** bonusPoints: 키우는 펫 레벨 패시브로 뽑기권 확률에 더하는 %p(shared/passive.ts). 늘어난 만큼 꽝이 줄어든다(경험치 몫은 그대로). */
+export function rollGift(rng: () => number, bonusPoints = 0): GiftResult {
   const r = rng();
-  if (r < GIFT_CHANCE.ticket) return { kind: 'ticket', tickets: 1 };
-  if (r < GIFT_CHANCE.ticket + GIFT_CHANCE.xp) return { kind: 'xp', xp: GIFT_XP.min + Math.floor(rng() * (GIFT_XP.max - GIFT_XP.min + 1)) };
+  const ticket = Math.min(1 - GIFT_CHANCE.xp, GIFT_CHANCE.ticket + Math.max(0, bonusPoints) / 100);
+  if (r < ticket) return { kind: 'ticket', tickets: 1 };
+  if (r < ticket + GIFT_CHANCE.xp) return { kind: 'xp', xp: GIFT_XP.min + Math.floor(rng() * (GIFT_XP.max - GIFT_XP.min + 1)) };
   return { kind: 'dud' };
 }
 

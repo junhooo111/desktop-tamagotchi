@@ -22,6 +22,8 @@ export const COSMETIC_FUSION_TIERS: readonly Rarity[] = ['common', 'uncommon', '
 
 /** 먹이기: 먹이는 동물 경험치의 이 비율 + 등급 기본값을 대상이 받는다(나머지는 사라진다) */
 export const FEED_RATIO = 0.6;
+/** 먹이기 효율(%)의 기본값. 키우는 펫 레벨 패시브가 더해진다(shared/passive.ts). 정수 % 로 계산해서 서버와 오차가 없다. */
+export const FEED_PCT = 60;
 export const FEED_BASE: Readonly<Record<Rarity, number>> = { common: 10, uncommon: 20, rare: 40, special: 80, legend: 160, hidden: 320 };
 /** 한 번에 먹일 수 있는 최대 마리 수 */
 export const FEED_MAX = 20;
@@ -34,11 +36,11 @@ export const nextRarity = (r: Rarity): Rarity | null => {
 };
 
 /** 한 마리를 먹였을 때 대상이 받는 경험치 */
-export const feedGain = (xp: number, rarity: Rarity): number => Math.floor(Math.max(0, xp) * FEED_RATIO) + FEED_BASE[rarity];
+export const feedGain = (xp: number, rarity: Rarity, pct: number = FEED_PCT): number => Math.floor((Math.max(0, Math.floor(xp)) * pct) / 100) + FEED_BASE[rarity];
 
 /** 여러 마리를 먹였을 때의 합계와, 대상이 받은 뒤 경험치(상한 적용) */
-export function feedPreview(targetXp: number, foods: readonly Pick<PetEntry, 'xp' | 'rarity'>[]): { gain: number; after: number } {
-  const gain = foods.reduce((n, f) => n + feedGain(f.xp, f.rarity), 0);
+export function feedPreview(targetXp: number, foods: readonly Pick<PetEntry, 'xp' | 'rarity'>[], pct: number = FEED_PCT): { gain: number; after: number } {
+  const gain = foods.reduce((n, f) => n + feedGain(f.xp, f.rarity, pct), 0);
   const after = Math.min(XP_CAP, targetXp + gain);
   return { gain: after - targetXp, after };
 }

@@ -38,6 +38,19 @@ h2 {
   font-size: 12px;
 }
 
+.passive {
+  margin: 4px 0 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #eef7e8;
+  border: 2px solid #5fb26b;
+  border-radius: 10px;
+}
+
+.passive b {
+  color: #2f7d3b;
+}
+
 .hint {
   margin: 4px 0 8px;
   color: var(--soft);

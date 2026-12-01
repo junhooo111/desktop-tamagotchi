@@ -351,6 +351,24 @@ describe('성장 창', () => {
     expect(document.querySelectorAll('#tray .mini')).toHaveLength(1);
   });
 
+  it('패시브 줄이 키우는 펫의 레벨 단계와 다음 단계를 알려 주고, 먹이기 효율이 카드의 받는 경험치에 반영된다', async () => {
+    const pets = [pet('main', { active: true, name: '나비', xp: 3000, level: 21 }), pet('a', { xp: 200, level: 5 }), pet('t', { id: 'owl', speciesName: '부엉이', rarity: 'rare', xp: 160, level: 5 })];
+    await open(pets);
+    expect(el('passive').textContent).toContain('베테랑');
+    expect(el('passive').textContent).toContain('키우는 펫 Lv.21');
+    expect(el('passive').textContent).toContain('먹이기 효율 62%'); // 숙련 +2%p
+    expect(el('passive').textContent).toContain('조합 성공 +2%p'); // 베테랑
+    expect(el('passive').textContent).toContain('다음: Lv.30 달인');
+    expect(card('a').textContent).toContain('+134 XP'); // 200 × 62% + 10
+    expect(card('t').textContent).toContain('+139 XP'); // 160 × 62% = 99 + 40
+  });
+
+  it('패시브가 아직 없으면 기본 60% 이고 첫 단계를 안내한다', async () => {
+    await open(herd());
+    expect(el('passive').textContent).toContain('먹이기 효율 60%');
+    expect(el('passive').textContent).toContain('다음: Lv.10 숙련');
+  });
+
   it('한 번에 20마리까지만 고를 수 있다', async () => {
     const many = [pet('main', { active: true }), ...Array.from({ length: 22 }, (_, i) => pet(`f${i}`))];
     await open(many);
