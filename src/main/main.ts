@@ -13,6 +13,7 @@ import electronUpdater from 'electron-updater';
 import { SnapshotFeed, mergeScans } from '../inspect/feed.js';
 import { scanLocalPages, type Finding } from '../inspect/scan.js';
 import { renderProfileCard } from '../shared/card.js';
+import { pickCardPet } from '../shared/card-pick.js';
 import { BACKEND, cardMarkdown } from '../shared/backend.js';
 import { AccountSync, backupLocal, type Choice, type ConflictInfo } from './account-sync.js';
 import { awayLook, mergeReturn, returnFromView, returnText, type SittingReturn } from '../shared/sitting-return.js';
@@ -61,7 +62,7 @@ import {
   type ActionResult,
   type PetState,
 } from '../shared/pet.js';
-import { ACCESSORIES, COMMON_SPECIES, SPECIES, VARIANTS, frameToRgba, getSpecies, isAccessory, isHiddenSpecies, isSpeciesId, isVariant, spriteSet, type Accessory, type Effect, type Neck, type SpeciesId, type Variant } from '../shared/species.js';
+import { ACCESSORIES, COMMON_SPECIES, DEFAULT_STYLE, SPECIES, VARIANTS, frameToRgba, getSpecies, isAccessory, isHiddenSpecies, isSpeciesId, isVariant, spriteSet, type Accessory, type Effect, type Neck, type SpeciesId, type Variant } from '../shared/species.js';
 import {
   ACCESSORY_NAMES,
   GACHA_ACCESSORIES,
@@ -72,7 +73,6 @@ import {
   effectUnlocked,
   allowedPatch,
   buildWardrobe,
-  cardSpeciesOf,
   rewardText,
   rewardsFor,
   variantUnlocked,
@@ -81,7 +81,6 @@ import {
 } from '../shared/wardrobe.js';
 import {
   activeOwned,
-  activeSpecies,
   bestOf,
   buildCollectionView,
   claimCare,
@@ -1022,15 +1021,14 @@ async function exportCard(): Promise<void> {
   const current = applyElapsedInPlace();
   collection = syncActive(collection, current, settings.petName);
   // 카드에는 고른 동물(없으면 지금 키우는 동물) 자신의 레벨·모습이 나온다.
-  const activeSp = activeSpecies(collection) ?? pet.speciesId;
-  const cardId = cardSpeciesOf(settings.cardSpecies, activeSp, ownedIds(collection));
-  const entry = bestOf(collection, cardId);
+  // 서버 카드와 같은 규칙으로 한 마리를 골라, 그 개체의 이름·모습만 쓴다(지금 키우는 개체가 아니면 기본 모습).
+  const pick = pickCardPet(collection, settings.cardSpecies);
   const svg = renderProfileCard({
-    pet: cardId === activeSp ? current : (entry?.pet ?? current),
-    stage: cardId === activeSp ? effectiveStage(stageOf(current), settings.displayStage) : undefined,
-    name: cardId === activeSp ? settings.petName : (entry?.name ?? ''),
-    style: { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect },
-    prop: settings.prop,
+    pet: pick.isActive || !pick.owned ? current : pick.owned.pet,
+    stage: pick.isActive ? effectiveStage(stageOf(current), settings.displayStage) : undefined,
+    name: pick.isActive ? settings.petName : (pick.owned?.name ?? ''),
+    style: pick.isActive ? { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect } : DEFAULT_STYLE,
+    prop: pick.isActive ? settings.prop : 'none',
     codex: buildCodex(growth, growthCtx(), Date.now()),
   });
   const result = await dialog.showSaveDialog({
@@ -1842,6 +1840,7 @@ function switchPet(id: string): { ok: boolean; message: string } {
   pet = r.pet;
   behavior = { ...behavior, strollUntil: 0 };
   applySettings({ petName: r.name, displayStage: 'auto' }); // 다른 동물은 지금 단계 그대로 보여 준다
+  scheduleCardPush(); // 카드에 그릴 개체가 지금 키우는 개체인지 달라질 수 있다
   persist();
   refreshWardrobe();
   updateTray();
@@ -2303,13 +2302,14 @@ async function pushCardExtras(): Promise<void> {
   const game = serverGame;
   if (!serverOn() || !game || !collectionPath) return;
   const codex = buildCodex(growth, growthCtx(), Date.now());
+  // 카드에 그릴 개체는 서버가 레벨을 정하는 개체와 같다. 그 개체가 지금 키우는 개체일 때만 설정의 모습·이름을 쓰고,
+  // 아니면 그 개체 자신의 이름과 기본 모습을 올린다(다른 동물의 닉네임·장식이 붙지 않게).
+  const pick = pickCardPet(collection, settings.cardSpecies);
+  const look = pick.isActive
+    ? { variant: settings.variant, accessory: settings.accessory, neck: settings.neck, effect: settings.effect, prop: settings.prop, name: settings.petName }
+    : { variant: DEFAULT_STYLE.variant, accessory: DEFAULT_STYLE.accessory, neck: 'none', effect: 'none', prop: 'none', name: pick.owned?.name ?? '' };
   const extras: Record<string, unknown> = {
-    variant: settings.variant,
-    accessory: settings.accessory,
-    neck: settings.neck,
-    effect: settings.effect,
-    prop: settings.prop,
-    name: settings.petName,
+    ...look,
     streak: codex.streak.current,
     fixes: codex.counters.fixes,
     quiz: codex.counters.quizCorrect,
@@ -2318,7 +2318,7 @@ async function pushCardExtras(): Promise<void> {
     badges: codex.achievements.filter((a) => a.unlocked).length,
     day: localDay(Date.now()), // 한국 시간 날짜(서버가 카드 값의 날짜를 한국 날짜로 비교한다)
   };
-  if (settings.displayStage !== 'auto') extras['stage'] = settings.displayStage;
+  if (pick.isActive && settings.displayStage !== 'auto') extras['stage'] = settings.displayStage;
   if (settings.cardSpecies !== 'current') extras['species'] = settings.cardSpecies;
   const key = JSON.stringify(extras);
   if (key === lastCardPush) return;
