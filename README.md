@@ -7,7 +7,7 @@
 
 ![바탕화면을 돌아다니는 펫들: 일반·고급·희귀·특별·전설 동물 26종과, 뽑기에서만 만날 수 있는 히든 동물 5종의 실루엣](docs/images/hero.svg)
 
-> 🐣 **v0.24.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.25.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
@@ -69,7 +69,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 |---|---|
 | 이런 앱이에요 | 화면을 돌아다니고, 마우스에 매달리고, 벽을 타는 펫을 키웁니다. 알에서 시작해 새끼 → 성체로 자랍니다 |
 | 모으는 재미 | 뽑기로 동물 39종을 모읍니다. 일반·고급·희귀·특별·전설·히든 6등급이 있고, 룰렛이 돌다가 멈추며 뽑혀요(히든 5종은 이름도 비밀) |
-| 꾸미는 재미 | 모자·안경·날개 등 장식 28종, 목 장식 6종, 효과 5종, 소품 12종, 색 3종. 꾸미기에도 6등급이 있어요. 업적으로 받거나 뽑기로 얻고, 옷장 화면에서 입혀 보며 고릅니다 |
+| 꾸미는 재미 | 모자·안경·날개 등 장식 37종, 목 장식 11종, 효과 9종, 소품 17종, 색 7종(뽑기에 나오는 꾸미기만 75종). 꾸미기에도 6등급이 있어요. 업적으로 받거나 뽑기로 얻고, 옷장 화면에서 입혀 보며 고릅니다 |
 | 함께하는 재미 | GitHub 아이디로 친구를 맺고 인사·선물로 **친밀도 Lv**을 쌓아요. 레벨이 오르면 둘 다 뽑기권을 받아요. 경매장에서 펫을 사고팔고, 오래 자리를 비울 땐 친구에게 **펫을 맡길** 수 있어요 |
 | 지원 환경 | **Windows 10/11 (64비트)**, macOS(시험판) |
 | 필요한 것 | 설치만 하면 됩니다(관리자 권한·Node.js 불필요) |
@@ -287,7 +287,7 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 - **동물 / 꾸미기**: 위쪽 탭으로 바꿔요. 줄마다 **미리보기 그림**이 있어요(동물은 그 레벨의 모습, 꾸미기는 지금 키우는 펫에게 입힌 모습). 등급 필터도 있어요.
 - **사기**: 사면 바로 내 `내 펫`(꾸미기는 옷장)에 들어와요. 이미 가진 꾸미기는 살 수 없어요.
 - **팔기**: `팔기` 탭에서 가격(1~1,000,000)을 적어 올려요. 팔리면 **수수료 없이** 가격만큼 받아요. 판매 중인 펫은 `내리기`로 거둘 수 있어요.
-- 마지막 한 마리도 팔 수 있어요(팔면 키우는 동물이 없어지지만 도감에는 남고, 뽑기나 경매장에서 다시 만나면 돼요). 꾸미기는 **뽑기로만 얻는 것(25종)** 만 팔 수 있고, 업적으로도 열 수 있는 11종은 팔 수 없어요.
+- 마지막 한 마리도 팔 수 있어요(팔면 키우는 동물이 없어지지만 도감에는 남고, 뽑기나 경매장에서 다시 만나면 돼요). 꾸미기는 **뽑기로만 얻는 것(64종)** 만 팔 수 있고, 업적으로도 열 수 있는 11종은 팔 수 없어요.
 - **꾸미기 선물**: 친구 창의 `🎀 꾸미기 선물`로 친구에게 줄 수 있어요(하루 3번, 친밀도 +5). 친구끼리 꾸미기를 사고팔면 +10.
 - **판매 알림**: 내 펫이 팔리면 펫이 말풍선으로 "누가 얼마에 샀는지" 알려 줘요(5분마다 확인).
 - 등급은 판매 목록에도 표시돼요(일반·고급·희귀·특별·전설·히든).
@@ -405,11 +405,11 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 우클릭 → **`내 펫` 탭 → `꾸미기…`**. 위쪽에는 **지금 키우는 펫의 미리보기와 이름 칸이 고정**돼 있고, 아래 목록만 스크롤돼요. 그래서 어떤 꾸미기를 입었는지 항상 보면서 고를 수 있어요. 색과 장식은 **그걸 입은 내 펫의 작은 그림**이 있는 옷장 칸으로 보여요.
 
 - **이름**: 지금 키우는 동물에게 이름을 지어 줘요(12자까지). 메뉴 머리말과 프로필 카드에 나와요.
-- **색**: 파스텔 / 진하게 / 흑백. 몸 색만 바뀌고 윤곽선과 눈은 그대로예요.
-- **장식**: 아래 28종. 걷고 앉고 자는 모든 모습에서 머리나 등을 따라다녀요.
-- **목 장식**: 방울 목줄·스카프·나비넥타이·진주 목걸이·별 목걸이·황금 목걸이(6종). 턱 밑에 걸려요.
-- **효과**: 반짝이·하트·음표·눈송이·불꽃 오라(5종). 펫 둘레에 떠 있고 0.45초마다 두 단계로 **움직여요**(눈송이는 내려오고 하트는 떠올라요). 불꽃 오라는 펫 모양을 따라 둘레를 감싸요.
-- **소품**: 공·뼈다귀·생선·풍선·꽃 화분·나비·등불·용의 알(8종) + 털실뭉치·연·눈사람·비구름 = 12종, 뽑기 전용·거래 가능. 공·뼈다귀·생선·화분·용의 알은 펫 앞에서 통통 튀고, 풍선·나비·등불은 머리 높이에서 둥실 떠 있어요. 벽을 타거나 마우스에 매달리면 숨어요.
+- **색**: 파스텔 / 진하게 / 흑백 / 세피아 / 벚꽃빛 / 바다빛 / 황금빛(7종). 몸 색만 바뀌고 윤곽선과 눈은 그대로예요.
+- **장식**: 37종(아래 표 참고). 걷고 앉고 자는 모든 모습에서 머리나 등을 따라다녀요.
+- **목 장식**: 방울 목줄·스카프·나비넥타이·진주 목걸이·별 목걸이·황금 목걸이·데이지 꽃목걸이·넥타이·메달·무지개 스카프·다이아 목걸이(11종). 턱 밑에 걸려요.
+- **효과**: 반짝이·하트·음표·눈송이·불꽃 오라·비눗방울·꽃잎·전기·별빛 오라(9종). 펫 둘레에 떠 있고 0.45초마다 두 단계로 **움직여요**(눈송이·꽃잎은 내려오고 하트·비눗방울은 떠올라요). 불꽃 오라와 별빛 오라는 펫 모양을 따라 둘레를 감싸요.
+- **소품**: 공·뼈다귀·생선·풍선·꽃 화분·나비·등불·용의 알·털실뭉치·연·눈사람·비구름·막대사탕·우산·버섯·트로피·수정 구슬(17종), 뽑기 전용·거래 가능. 공·뼈다귀·생선·화분·용의 알·털실뭉치·눈사람·막대사탕·버섯·트로피는 펫 앞에서 통통 튀고, 풍선·나비·등불·연·비구름·우산·수정 구슬은 머리 높이에서 둥실 떠 있어요. 벽을 타거나 마우스에 매달리면 숨어요.
 - **모습(성장 단계)**: 이미 지나온 단계로만 되돌릴 수 있어요. 성체를 **새끼 모습**으로 돌렸다가 다시 성체로 바꿀 수도 있어요(알 단계는 고를 수 없어요). 경험치와 레벨은 그대로고 모습만 바뀌어요. 다른 동물로 바꾸면 `자동`으로 돌아가요.
 - **프로필 카드에 보여 줄 펫**: 가진 동물 중에서 골라요. 아직 못 뽑은 히든 동물은 이름이 ??? 로 가려져 있어요.
 - 모자류는 **어른 모습에서도 머리 맨 위에 얹혀요.** 어른은 머리가 위쪽에 있어서 키 큰 모자는 가운데를 줄여 낮게 그려요.
@@ -418,7 +418,7 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 
 ### 장식 얻는 방법
 
-장식은 세 종류예요: ① **업적 또는 뽑기**로 얻는 것(8종), ② **뽑기 전용**(14종, 업적 없음 — 처음 4종과 새 머리 장식 10종), ③ **업적 전용**(6종, 뽑기에는 나오지 않음). 아래 표에는 업적과 관련된 장식을 적었어요. 뽑기 전용 장식은 다음 "꾸미기 뽑기와 등급"에 있어요.
+장식은 세 종류예요: ① **업적 또는 뽑기**로 얻는 것(8종), ② **뽑기 전용**(23종, 업적 없음), ③ **업적 전용**(6종, 뽑기에는 나오지 않음). 아래 표에는 업적과 관련된 장식을 적었어요. 뽑기 전용 장식은 다음 "꾸미기 뽑기와 등급"에 있어요.
 
 | 모습 | 이름 | 얻는 방법 |
 |---|---|---|
@@ -441,11 +441,11 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 | <img src="docs/images/accessories/monocle.svg" width="56" alt=""> | 외알 안경 | **업적 전용** — 업적 '뽑기 단골'(뽑기에는 없음) |
 | <img src="docs/images/accessories/star.svg" width="56" alt=""> | 반짝 별 | **업적 전용** — 업적 '전설의 만남'(뽑기에는 없음) |
 
-색은 `파스텔`(업적 '첫 수정'), `진하게`('열심히 배우는 중'), `흑백`('일주일 연속')으로 열리거나 꾸미기 뽑기로 얻어요.
+색 중 `파스텔`(업적 '첫 수정'), `진하게`('열심히 배우는 중'), `흑백`('일주일 연속')은 업적으로도 열리고, 나머지 색(세피아·벚꽃빛·바다빛·황금빛)은 꾸미기 뽑기로만 얻어요.
 
 ### 꾸미기 뽑기와 등급
 
-꾸미기 뽑기(**뽑기권 2장**)에도 동물처럼 **등급**이 있어요. 뽑기에 나오는 꾸미기는 모두 **36종**이에요(업적 전용 6종 제외).
+꾸미기 뽑기(**뽑기권 2장**)에도 동물처럼 **등급**이 있어요. 뽑기에 나오는 꾸미기는 모두 **75종**이에요(업적 전용 6종 제외): 장식 31종 + 색 7종 + 목 장식 11종 + 효과 9종 + 소품 17종. 아래에 등급별로 **전부** 모았어요.
 
 - **안 가진 것만 나와요.** 같은 것이 두 번 나오지 않아서 뽑을수록 모으는 재미가 커지고, 다 모으면 더 뽑을 수 없어요.
 - 먼저 **안 가진 것이 남은 등급 중에서** 등급을 고르고(일반 50 · 고급 24 · 희귀 15 · 특별 7 · 전설 3 · 히든 1의 비율), 그 등급에서 하나를 골라요. 한 등급을 다 모으면 남은 등급끼리 나눠요.
@@ -454,37 +454,42 @@ FE 문제를 하나도 안 고쳐도 모입니다.
 - 꾸미기 창의 칸 아래쪽에도 **등급 색 줄**이 그어져 있어요.
 - **특별 이상 등급**은 몸보다 세밀한 **1칸 도트 디테일**(밝은 면·어두운 면·보석의 반짝임·불똥)이 더해져요.
 
-**<img src="docs/images/grades/common.svg" height="22" alt="일반">**
+**<img src="docs/images/grades/common.svg" height="22" alt="일반">** (12종)
 
-| | | | | | | | |
+|  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/ribbon.svg" width="56" alt="리본"><br>리본 | <img src="docs/images/accessories/sprout.svg" width="56" alt="새싹"><br>새싹 | <img src="docs/images/accessories/flower.svg" width="56" alt="꽃"><br>꽃 | <img src="docs/images/accessories/cap.svg" width="56" alt="야구모자"><br>야구모자 | <img src="docs/images/accessories/beret.svg" width="56" alt="베레모"><br>베레모 | <img src="docs/images/accessories/beanie.svg" width="56" alt="비니"><br>비니 | <img src="docs/images/accessories/bandana.svg" width="56" alt="두건"><br>두건 | <img src="docs/images/necks/bell.svg" width="56" alt="방울 목줄"><br>방울 목줄 |
-| <img src="docs/images/necks/scarf.svg" width="56" alt="스카프"><br>스카프 |  |  |  |  |  |  |  |
+| <img src="docs/images/accessories/ribbon.svg" width="56" alt="리본"><br>리본 | <img src="docs/images/accessories/sprout.svg" width="56" alt="새싹"><br>새싹 | <img src="docs/images/accessories/flower.svg" width="56" alt="꽃"><br>꽃 | <img src="docs/images/accessories/cap.svg" width="56" alt="야구모자"><br>야구모자 | <img src="docs/images/accessories/beret.svg" width="56" alt="베레모"><br>베레모 | <img src="docs/images/accessories/beanie.svg" width="56" alt="비니"><br>비니 | <img src="docs/images/accessories/bandana.svg" width="56" alt="두건"><br>두건 | <img src="docs/images/accessories/strawhat.svg" width="56" alt="밀짚모자"><br>밀짚모자 |
+| <img src="docs/images/accessories/nightcap.svg" width="56" alt="잠옷 모자"><br>잠옷 모자 | <img src="docs/images/necks/bell.svg" width="56" alt="방울 목줄"><br>방울 목줄 | <img src="docs/images/necks/scarf.svg" width="56" alt="스카프"><br>스카프 | <img src="docs/images/necks/daisychain.svg" width="56" alt="데이지 꽃목걸이"><br>데이지 꽃목걸이 |  |  |  |  |
 
-**<img src="docs/images/grades/uncommon.svg" height="22" alt="고급">**
+**<img src="docs/images/grades/uncommon.svg" height="22" alt="고급">** (19종)
 
-| | | | | | | | |
+|  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/partyhat.svg" width="56" alt="파티 모자"><br>파티 모자 | <img src="docs/images/accessories/glasses.svg" width="56" alt="선글라스"><br>선글라스 | <img src="docs/images/accessories/chef.svg" width="56" alt="요리사 모자"><br>요리사 모자 | <img src="docs/images/accessories/santa.svg" width="56" alt="산타 모자"><br>산타 모자 | <img src="docs/images/accessories/cowboy.svg" width="56" alt="카우보이 모자"><br>카우보이 모자 | <img src="docs/images/accessories/headphones.svg" width="56" alt="헤드폰"><br>헤드폰 | <img src="docs/images/variants/pastel.svg" width="56" alt="파스텔 색"><br>파스텔 색 | <img src="docs/images/necks/bowtie.svg" width="56" alt="나비넥타이"><br>나비넥타이 |
-| <img src="docs/images/effects/sparkles.svg" width="56" alt="반짝이"><br>반짝이 | <img src="docs/images/effects/hearts.svg" width="56" alt="하트"><br>하트 |  |  |  |  |  |  |
+| <img src="docs/images/accessories/partyhat.svg" width="56" alt="파티 모자"><br>파티 모자 | <img src="docs/images/accessories/glasses.svg" width="56" alt="선글라스"><br>선글라스 | <img src="docs/images/accessories/chef.svg" width="56" alt="요리사 모자"><br>요리사 모자 | <img src="docs/images/accessories/santa.svg" width="56" alt="산타 모자"><br>산타 모자 | <img src="docs/images/accessories/cowboy.svg" width="56" alt="카우보이 모자"><br>카우보이 모자 | <img src="docs/images/accessories/headphones.svg" width="56" alt="헤드폰"><br>헤드폰 | <img src="docs/images/accessories/sailor.svg" width="56" alt="세일러 모자"><br>세일러 모자 | <img src="docs/images/accessories/graduation.svg" width="56" alt="학사모"><br>학사모 |
+| <img src="docs/images/variants/pastel.svg" width="56" alt="파스텔 색"><br>파스텔 색 | <img src="docs/images/variants/sepia.svg" width="56" alt="세피아 색"><br>세피아 색 | <img src="docs/images/necks/bowtie.svg" width="56" alt="나비넥타이"><br>나비넥타이 | <img src="docs/images/necks/necktie.svg" width="56" alt="넥타이"><br>넥타이 | <img src="docs/images/effects/sparkles.svg" width="56" alt="반짝이"><br>반짝이 | <img src="docs/images/effects/hearts.svg" width="56" alt="하트"><br>하트 | <img src="docs/images/effects/bubbles.svg" width="56" alt="비눗방울"><br>비눗방울 | <img src="docs/images/props/ball.svg" width="56" alt="공"><br>공 |
+| <img src="docs/images/props/bone.svg" width="56" alt="뼈다귀"><br>뼈다귀 | <img src="docs/images/props/yarn.svg" width="56" alt="털실뭉치"><br>털실뭉치 | <img src="docs/images/props/lollipop.svg" width="56" alt="막대사탕"><br>막대사탕 |  |  |  |  |  |
 
-**<img src="docs/images/grades/rare.svg" height="22" alt="희귀">**
+**<img src="docs/images/grades/rare.svg" height="22" alt="희귀">** (18종)
 
-| | | | | | | | |
+|  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/witch.svg" width="56" alt="마법사 모자"><br>마법사 모자 | <img src="docs/images/accessories/halo.svg" width="56" alt="천사 고리"><br>천사 고리 | <img src="docs/images/accessories/pirate.svg" width="56" alt="해적 모자"><br>해적 모자 | <img src="docs/images/accessories/knight.svg" width="56" alt="기사 투구"><br>기사 투구 | <img src="docs/images/variants/deep.svg" width="56" alt="진하게 색"><br>진하게 색 | <img src="docs/images/necks/pearl.svg" width="56" alt="진주 목걸이"><br>진주 목걸이 | <img src="docs/images/effects/notes.svg" width="56" alt="음표"><br>음표 | <img src="docs/images/effects/snow.svg" width="56" alt="눈송이"><br>눈송이 |
+| <img src="docs/images/accessories/witch.svg" width="56" alt="마법사 모자"><br>마법사 모자 | <img src="docs/images/accessories/halo.svg" width="56" alt="천사 고리"><br>천사 고리 | <img src="docs/images/accessories/pirate.svg" width="56" alt="해적 모자"><br>해적 모자 | <img src="docs/images/accessories/knight.svg" width="56" alt="기사 투구"><br>기사 투구 | <img src="docs/images/accessories/tophat.svg" width="56" alt="신사 모자"><br>신사 모자 | <img src="docs/images/accessories/viking.svg" width="56" alt="바이킹 투구"><br>바이킹 투구 | <img src="docs/images/variants/deep.svg" width="56" alt="진하게 색"><br>진하게 색 | <img src="docs/images/variants/sakura.svg" width="56" alt="벚꽃빛 색"><br>벚꽃빛 색 |
+| <img src="docs/images/necks/pearl.svg" width="56" alt="진주 목걸이"><br>진주 목걸이 | <img src="docs/images/necks/medal.svg" width="56" alt="메달"><br>메달 | <img src="docs/images/effects/notes.svg" width="56" alt="음표"><br>음표 | <img src="docs/images/effects/snow.svg" width="56" alt="눈송이"><br>눈송이 | <img src="docs/images/effects/petals.svg" width="56" alt="꽃잎"><br>꽃잎 | <img src="docs/images/props/fish.svg" width="56" alt="생선"><br>생선 | <img src="docs/images/props/balloon.svg" width="56" alt="풍선"><br>풍선 | <img src="docs/images/props/kite.svg" width="56" alt="연"><br>연 |
+| <img src="docs/images/props/umbrella.svg" width="56" alt="우산"><br>우산 | <img src="docs/images/props/mushroom.svg" width="56" alt="버섯"><br>버섯 |  |  |  |  |  |  |
 
-**<img src="docs/images/grades/special.svg" height="22" alt="특별">**
+**<img src="docs/images/grades/special.svg" height="22" alt="특별">** (14종)
 
-| | | | | | | | |
+|  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/crown.svg" width="56" alt="왕관"><br>왕관 | <img src="docs/images/accessories/devil.svg" width="56" alt="악마 뿔"><br>악마 뿔 | <img src="docs/images/accessories/unicornhorn.svg" width="56" alt="유니콘 뿔"><br>유니콘 뿔 | <img src="docs/images/variants/mono.svg" width="56" alt="흑백 색"><br>흑백 색 | <img src="docs/images/necks/starpendant.svg" width="56" alt="별 목걸이"><br>별 목걸이 |  |  |  |
+| <img src="docs/images/accessories/crown.svg" width="56" alt="왕관"><br>왕관 | <img src="docs/images/accessories/devil.svg" width="56" alt="악마 뿔"><br>악마 뿔 | <img src="docs/images/accessories/unicornhorn.svg" width="56" alt="유니콘 뿔"><br>유니콘 뿔 | <img src="docs/images/accessories/tiara.svg" width="56" alt="티아라"><br>티아라 | <img src="docs/images/accessories/laurel.svg" width="56" alt="월계관"><br>월계관 | <img src="docs/images/variants/mono.svg" width="56" alt="흑백 색"><br>흑백 색 | <img src="docs/images/variants/ocean.svg" width="56" alt="바다빛 색"><br>바다빛 색 | <img src="docs/images/necks/starpendant.svg" width="56" alt="별 목걸이"><br>별 목걸이 |
+| <img src="docs/images/necks/rainbowscarf.svg" width="56" alt="무지개 스카프"><br>무지개 스카프 | <img src="docs/images/effects/electric.svg" width="56" alt="전기"><br>전기 | <img src="docs/images/props/pot.svg" width="56" alt="꽃 화분"><br>꽃 화분 | <img src="docs/images/props/butterfly.svg" width="56" alt="나비"><br>나비 | <img src="docs/images/props/snowman.svg" width="56" alt="눈사람"><br>눈사람 | <img src="docs/images/props/trophy.svg" width="56" alt="트로피"><br>트로피 |  |  |
 
-**<img src="docs/images/grades/legend.svg" height="22" alt="전설">**
+**<img src="docs/images/grades/legend.svg" height="22" alt="전설">** (12종)
 
-| | | | | | | | |
+|  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
-| <img src="docs/images/accessories/wings.svg" width="56" alt="날개"><br>날개 | <img src="docs/images/accessories/flamecrown.svg" width="56" alt="불꽃 왕관"><br>불꽃 왕관 | <img src="docs/images/necks/goldchain.svg" width="56" alt="황금 목걸이"><br>황금 목걸이 | <img src="docs/images/effects/flameaura.svg" width="56" alt="불꽃 오라"><br>불꽃 오라 |  |  |  |  |
+| <img src="docs/images/accessories/wings.svg" width="56" alt="날개"><br>날개 | <img src="docs/images/accessories/flamecrown.svg" width="56" alt="불꽃 왕관"><br>불꽃 왕관 | <img src="docs/images/accessories/sunburst.svg" width="56" alt="햇살 왕관"><br>햇살 왕관 | <img src="docs/images/variants/gold.svg" width="56" alt="황금빛 색"><br>황금빛 색 | <img src="docs/images/necks/goldchain.svg" width="56" alt="황금 목걸이"><br>황금 목걸이 | <img src="docs/images/necks/diamond.svg" width="56" alt="다이아 목걸이"><br>다이아 목걸이 | <img src="docs/images/effects/flameaura.svg" width="56" alt="불꽃 오라"><br>불꽃 오라 | <img src="docs/images/effects/starlight.svg" width="56" alt="별빛 오라"><br>별빛 오라 |
+| <img src="docs/images/props/lantern.svg" width="56" alt="등불"><br>등불 | <img src="docs/images/props/dragonegg.svg" width="56" alt="용의 알"><br>용의 알 | <img src="docs/images/props/cloud.svg" width="56" alt="비구름"><br>비구름 | <img src="docs/images/props/crystalball.svg" width="56" alt="수정 구슬"><br>수정 구슬 |  |  |  |  |
 
 ## 업적과 도감
 

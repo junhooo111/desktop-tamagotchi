@@ -43,7 +43,17 @@ export type Accessory =
   | 'devil'
   | 'unicornhorn'
   | 'flamecrown'
-  | 'star';
+  | 'star'
+  // 2026-12 추가(뽑기 전용)
+  | 'strawhat'
+  | 'nightcap'
+  | 'sailor'
+  | 'graduation'
+  | 'tophat'
+  | 'viking'
+  | 'tiara'
+  | 'laurel'
+  | 'sunburst';
 
 export const ACCESSORIES: readonly Accessory[] = [
   'none',
@@ -75,6 +85,15 @@ export const ACCESSORIES: readonly Accessory[] = [
   'devil',
   'unicornhorn',
   'flamecrown',
+  'strawhat',
+  'nightcap',
+  'sailor',
+  'graduation',
+  'tophat',
+  'viking',
+  'tiara',
+  'laurel',
+  'sunburst',
 ];
 
 /** 장식별 색: X 주색, Y 보조색(안경의 Y 는 짙은 렌즈 색이라 선글라스로 보인다) */
@@ -108,6 +127,15 @@ export const ACCESSORY_COLORS: Record<Accessory, { X: string; Y: string }> = {
   devil: { X: '#e5484d', Y: '#7a1f2a' },
   unicornhorn: { X: '#ffffff', Y: '#ffd34a' },
   flamecrown: { X: '#ff9b2e', Y: '#ffd34a' },
+  strawhat: { X: '#e8c872', Y: '#c8453d' },
+  nightcap: { X: '#7a8be8', Y: '#fff3a0' },
+  sailor: { X: '#ffffff', Y: '#2b4f9a' },
+  graduation: { X: '#2b2b3a', Y: '#ffd34a' },
+  tophat: { X: '#2b2b3a', Y: '#c8453d' },
+  viking: { X: '#9aa5b4', Y: '#f2e6c8' },
+  tiara: { X: '#e8eef8', Y: '#ff6bd6' },
+  laurel: { X: '#5fb55f', Y: '#ffd34a' },
+  sunburst: { X: '#ffd34a', Y: '#ff7a2e' },
 };
 
 export interface HeadGeom {
@@ -293,6 +321,49 @@ export function drawHeadAccessory(g: Grid, acc: Accessory | undefined, head: Hea
     case 'flamecrown':
       // 불꽃 왕관
       placeOnHead(g, head, ['..Y...Y..', '.YXY.YXY.', 'XXXXXXXXX', 'XYXYXYXYX']);
+      break;
+    case 'strawhat':
+      // 밀짚모자: 둥근 봉우리와 빨간 띠, 넓은 챙
+      placeOnHead(g, head, ['..XXXXX..', '..XYYYX..', 'XXXXXXXXX']);
+      break;
+    case 'nightcap':
+      // 잠옷 모자: 한쪽으로 처져 내려오는 끝에 노란 방울
+      placeOnHead(g, head, ['......Y', '....XXY', '..XXXX.', 'XXXXXX.', 'XXXXXX.']);
+      break;
+    case 'sailor':
+      // 세일러 모자: 하얀 모자에 파란 띠
+      placeOnHead(g, head, ['.XXXXX.', 'XXXXXXX', 'YYYYYYY']);
+      break;
+    case 'graduation':
+      // 학사모: 납작한 사각 판과 늘어진 금빛 술
+      placeOnHead(g, head, ['XXXXXXXXX', '.XXXXXXXY', '..XXXXX.Y']);
+      break;
+    case 'tophat':
+      // 신사 모자: 높은 원통에 빨간 띠, 좁은 챙
+      placeOnHead(g, head, ['.XXXXX.', '.XXXXX.', '.XXXXX.', '.YYYYY.', 'XXXXXXX']);
+      break;
+    case 'viking':
+      // 바이킹 투구: 쇠 투구 양옆으로 솟은 뿔
+      placeOnHead(g, head, ['Y.....Y', 'YY...YY', '.XXXXX.', 'XXXXXXX']);
+      break;
+    case 'tiara':
+      // 티아라: 가는 은빛 관 가운데에 분홍 보석
+      placeOnHead(g, head, ['...XYX...', '.X.XXX.X.', 'XXXXXXXXX'], { overlap: 1 });
+      break;
+    case 'laurel': {
+      // 월계관: 머리 윗선을 따라 두른 잎사귀 띠와 금빛 열매
+      part(
+        g,
+        (t) => ringBlocks(t, head.cx, head.cy, Math.min(head.rx, head.ry) - 1.4, Math.max(head.rx, head.ry) + 0.6, 'X', (_x, y) => y + 1 < head.cy - head.ry * 0.2 && y + 1 > head.cy - head.ry - 2),
+        { outline: 'k' },
+      );
+      const ty = even(head.cy - head.ry);
+      for (const dx of [-0.7, 0, 0.7]) rect(g, even(head.cx + head.rx * dx), Math.max(0, ty - 2), 2, 2, 'Y');
+      break;
+    }
+    case 'sunburst':
+      // 햇살 왕관: 해처럼 사방으로 뻗는 빛줄기
+      placeOnHead(g, head, ['Y...Y...Y', '.Y.XXX.Y.', '..XXXXX..', 'XXXXXXXXX']);
       break;
     case 'glasses': {
       // 선글라스: 눈을 통째로 가리는 짙은 렌즈 하나(옆모습), 윗테의 반짝임, 귀 쪽으로 뻗는 다리

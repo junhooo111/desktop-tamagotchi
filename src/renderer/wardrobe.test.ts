@@ -62,8 +62,8 @@ describe('꾸미기 창', () => {
   it('색·장식을 모두 보여 주고 지금 입고 있는 것을 눌린 상태로 표시하며, 동물은 여기서 고르지 않는다(뽑기·컬렉션에서 꺼낸다)', async () => {
     await open(data(emptyGrowth(), { speciesId: 'dog' }));
     expect(document.getElementById('species')).toBeNull();
-    expect(buttons('variants')).toHaveLength(4);
-    expect(buttons('accessories')).toHaveLength(29);
+    expect(buttons('variants')).toHaveLength(8);
+    expect(buttons('accessories')).toHaveLength(38);
     const pressed = (id: string): string[] => buttons(id).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset['id'] ?? '');
     expect(pressed('variants')).toEqual(['default']);
     expect(pressed('accessories')).toEqual(['none']);

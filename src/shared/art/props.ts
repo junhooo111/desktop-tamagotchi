@@ -5,9 +5,27 @@
  */
 import { blank, ellipse, line, outline, px, rect, triangle, type Grid } from '../pixel.js';
 
-export type Prop = 'none' | 'ball' | 'bone' | 'fish' | 'balloon' | 'pot' | 'butterfly' | 'lantern' | 'dragonegg' | 'yarn' | 'kite' | 'snowman' | 'cloud';
+export type Prop =
+  | 'none'
+  | 'ball'
+  | 'bone'
+  | 'fish'
+  | 'balloon'
+  | 'pot'
+  | 'butterfly'
+  | 'lantern'
+  | 'dragonegg'
+  | 'yarn'
+  | 'kite'
+  | 'snowman'
+  | 'cloud'
+  | 'lollipop'
+  | 'umbrella'
+  | 'mushroom'
+  | 'trophy'
+  | 'crystalball';
 
-export const PROPS: readonly Prop[] = ['none', 'ball', 'bone', 'fish', 'balloon', 'pot', 'butterfly', 'lantern', 'dragonegg', 'yarn', 'kite', 'snowman', 'cloud'];
+export const PROPS: readonly Prop[] = ['none', 'ball', 'bone', 'fish', 'balloon', 'pot', 'butterfly', 'lantern', 'dragonegg', 'yarn', 'kite', 'snowman', 'cloud', 'lollipop', 'umbrella', 'mushroom', 'trophy', 'crystalball'];
 
 export const isProp = (v: unknown): v is Prop => typeof v === 'string' && (PROPS as readonly string[]).includes(v);
 
@@ -25,6 +43,11 @@ export const PROP_MOTION: Record<Exclude<Prop, 'none'>, 'ground' | 'float'> = {
   kite: 'float',
   snowman: 'ground',
   cloud: 'float',
+  lollipop: 'ground',
+  umbrella: 'float',
+  mushroom: 'ground',
+  trophy: 'ground',
+  crystalball: 'float',
 };
 
 /** 글자 a~d 의 색(k 는 윤곽선, w 는 하이라이트) */
@@ -41,6 +64,11 @@ export const PROP_COLORS: Record<Exclude<Prop, 'none'>, Record<string, string>> 
   kite: { a: '#4a9bff', b: '#ffd34a', w: '#ffffff', k: '#3b2f2f' },
   snowman: { a: '#ffffff', b: '#ff9b2e', w: '#e5484d', k: '#3b2f2f' },
   cloud: { a: '#e8f4ff', b: '#4a9bff', w: '#ffe14a', k: '#3b2f2f' },
+  lollipop: { a: '#ff6bb0', b: '#ffd0ea', w: '#ffffff', k: '#3b2f2f' },
+  umbrella: { a: '#ff6b8b', b: '#ffd34a', w: '#ffffff', k: '#3b2f2f' },
+  mushroom: { a: '#e5484d', b: '#f4e8d0', w: '#ffffff', k: '#3b2f2f' },
+  trophy: { a: '#ffd34a', b: '#c98a1a', w: '#fff6c8', k: '#3b2f2f' },
+  crystalball: { a: '#8a7bff', b: '#c9b8ff', w: '#ffffff', k: '#3b2f2f' },
 };
 
 /** 2장짜리 움직임: 0 과 1 을 번갈아 보여 준다(소품이 조금씩 움직인다). */
@@ -224,7 +252,69 @@ const DRAW: Record<Exclude<Prop, 'none'>, Draw> = {
     rect(g, 12, 10 + d, 1, 2, 'b');
     if (ph === 1) px(g, 8, 9, 'w');
   },
+  // 막대사탕: 소용돌이 무늬 사탕이 살짝 기울었다 돌아온다
+  lollipop: (g, ph) => {
+    const t = ph === 0 ? 0 : 1;
+    rect(g, 7, 9, 2, 6, 'w'); // 막대
+    ellipse(g, 7 + t, 5, 5, 5, 'a');
+    ellipse(g, 7 + t, 5, 3.2, 3.2, 'b');
+    ellipse(g, 7 + t, 5, 1.4, 1.4, 'a');
+    px(g, 4 + t, 3, 'w');
+  },
+  // 우산: 우산살 사이로 방울이 또르르(우산이 좌우로 살랑)
+  umbrella: (g, ph) => {
+    const s = ph === 0 ? 0 : 1;
+    ellipse(g, 7 + s, 5, 7, 5, 'a');
+    rect(g, 0 + s, 5, 15, 5, 'a');
+    rect(g, 4 + s, 1, 1, 8, 'b');
+    rect(g, 9 + s, 1, 1, 8, 'b');
+    rect(g, 7 + s, 0, 1, 1, 'b');
+    line(g, 7 + s, 9, 7 + s, 14, 'k');
+    px(g, 6 + s, 14, 'k');
+    px(g, 5 + s, 13, 'k');
+  },
+  // 버섯: 갓의 하얀 점이 반짝
+  mushroom: (g, ph) => {
+    ellipse(g, 7, 6, 7, 5, 'a');
+    rect(g, 0, 6, 15, 3, 'a');
+    rect(g, 5, 9, 5, 6, 'b'); // 대
+    rect(g, 3, 3, 3, 2, 'w');
+    rect(g, 9, 2, 3, 3, 'w');
+    rect(g, 11, 6, 2, 2, 'w');
+    if (ph === 1) px(g, 7, 2, 'w');
+  },
+  // 트로피: 금빛이 반짝
+  trophy: (g, ph) => {
+    rect(g, 3, 1, 9, 6, 'a'); // 잔
+    ellipse(g, 7, 7, 4.5, 3, 'a');
+    rect(g, 0, 2, 3, 3, 'a'); // 손잡이
+    rect(g, 12, 2, 3, 3, 'a');
+    rect(g, 6, 9, 3, 3, 'b'); // 기둥
+    rect(g, 3, 12, 9, 3, 'b'); // 받침
+    rect(g, 4, 2, 2, 4, 'w');
+    if (ph === 1) {
+      px(g, 2, 0, 'w');
+      px(g, 13, 7, 'w');
+    }
+  },
+  // 수정 구슬: 안에서 별이 일렁인다
+  crystalball: (g, ph) => {
+    ellipse(g, 7, 6, 6, 6, 'a');
+    ellipse(g, 7, 6, 4, 4, 'b');
+    rect(g, 3, 2, 2, 2, 'w');
+    rect(g, 4, 12, 7, 3, 'b'); // 받침
+    rect(g, 3, 14, 9, 1, 'a');
+    if (ph === 0) {
+      px(g, 6, 6, 'w');
+      px(g, 9, 5, 'w');
+    } else {
+      px(g, 7, 7, 'w');
+      px(g, 5, 5, 'w');
+      px(g, 9, 7, 'w');
+    }
+  },
 };
+
 
 const cache = new Map<Prop, string[][]>();
 

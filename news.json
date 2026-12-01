@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.25.0-more-cosmetics",
+      "date": "2026-12-01",
+      "title": "새 꾸미기 27가지가 왔어요",
+      "body": "모자 9, 목 장식 5, 효과 4, 소품 5, 색 4가지가 꾸미기 뽑기에 나와요. 월계관·티아라·햇살 왕관, 별빛 오라, 수정 구슬을 찾아보세요.",
+      "en": {
+        "title": "27 new cosmetics",
+        "body": "9 hats, 5 neck items, 4 effects, 5 props and 4 colors join the cosmetic gacha. Look for the laurel wreath, tiara, sunburst crown, starlight aura and crystal ball."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.25.0"
+    },
+    {
       "id": "v0.24.0-pokedex-last-pet",
       "date": "2026-12-01",
       "title": "도감은 남고, 마지막 한 마리도 팔 수 있어요",
@@ -318,17 +329,6 @@
         "body": "Hidden animals pass by as dark ??? silhouettes with a spinning rainbow aura, and legendary ones get an orange halo. High grades now stand out at once."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.13.1"
-    },
-    {
-      "id": "v0.13.0-friends-animals-roulette",
-      "date": "2026-11-28",
-      "title": "친구, 새 동물 11종, 뽑기 룰렛",
-      "body": "GitHub 친구를 맺고 친밀도를 쌓으면 둘 다 뽑기권을 받아요. 동물이 31종·6등급이 되고, 뽑기는 룰렛으로 돌아요. 꾸미기는 옷장 화면으로 바뀌었어요.",
-      "en": {
-        "title": "Friends, 11 new animals, gacha roulette",
-        "body": "Add friends on GitHub and both of you earn tickets as friendship grows. There are now 31 animals in 6 grades, gacha spins like a roulette, and Customize is a closet."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.13.0"
     }
   ]
 }

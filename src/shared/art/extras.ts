@@ -10,9 +10,9 @@
 import { part, rect, type Grid } from '../pixel.js';
 import { fineDetail } from './detail.js';
 
-export type Neck = 'none' | 'bell' | 'scarf' | 'bowtie' | 'pearl' | 'starpendant' | 'goldchain';
+export type Neck = 'none' | 'bell' | 'scarf' | 'bowtie' | 'pearl' | 'starpendant' | 'goldchain' | 'daisychain' | 'necktie' | 'medal' | 'rainbowscarf' | 'diamond';
 
-export const NECKS: readonly Neck[] = ['none', 'bell', 'scarf', 'bowtie', 'pearl', 'starpendant', 'goldchain'];
+export const NECKS: readonly Neck[] = ['none', 'bell', 'scarf', 'bowtie', 'pearl', 'starpendant', 'goldchain', 'daisychain', 'necktie', 'medal', 'rainbowscarf', 'diamond'];
 
 export const NECK_COLORS: Record<Neck, { N: string; M: string }> = {
   none: { N: '#ffffff', M: '#ffffff' },
@@ -22,11 +22,16 @@ export const NECK_COLORS: Record<Neck, { N: string; M: string }> = {
   pearl: { N: '#ffffff', M: '#cfd6e6' },
   starpendant: { N: '#ffe14a', M: '#8a6b1c' },
   goldchain: { N: '#ffd34a', M: '#c98a1a' },
+  daisychain: { N: '#ffffff', M: '#ffd34a' },
+  necktie: { N: '#3a5fc8', M: '#1f3a8a' },
+  medal: { N: '#e5484d', M: '#ffd34a' },
+  rainbowscarf: { N: '#ff6b8b', M: '#4a9bff' },
+  diamond: { N: '#9be8ff', M: '#4a9bff' },
 };
 
-export type Effect = 'none' | 'sparkles' | 'hearts' | 'notes' | 'snow' | 'flameaura';
+export type Effect = 'none' | 'sparkles' | 'hearts' | 'notes' | 'snow' | 'flameaura' | 'bubbles' | 'petals' | 'electric' | 'starlight';
 
-export const EFFECTS: readonly Effect[] = ['none', 'sparkles', 'hearts', 'notes', 'snow', 'flameaura'];
+export const EFFECTS: readonly Effect[] = ['none', 'sparkles', 'hearts', 'notes', 'snow', 'flameaura', 'bubbles', 'petals', 'electric', 'starlight'];
 
 export const EFFECT_COLORS: Record<Effect, { U: string; V: string }> = {
   none: { U: '#ffffff', V: '#ffffff' },
@@ -35,6 +40,10 @@ export const EFFECT_COLORS: Record<Effect, { U: string; V: string }> = {
   notes: { U: '#7a5cff', V: '#b8a8ff' },
   snow: { U: '#bfe3f7', V: '#ffffff' },
   flameaura: { U: '#ff9b2e', V: '#ffd34a' },
+  bubbles: { U: '#8fd8ff', V: '#ffffff' },
+  petals: { U: '#ffb3c8', V: '#ff6b8b' },
+  electric: { U: '#ffe14a', V: '#ffffff' },
+  starlight: { U: '#8a7bff', V: '#efe9ff' },
 };
 
 export const isNeck = (v: unknown): v is Neck => typeof v === 'string' && (NECKS as readonly string[]).includes(v);
@@ -64,6 +73,16 @@ const NECK_ROWS: Record<Exclude<Neck, 'none'>, readonly string[]> = {
   starpendant: ['MMMMMM', '..NN..', '.NNNN.', '..NN..'],
   // 굵은 황금 목걸이
   goldchain: ['NNNNNNN', 'MNMNMNM', '.MNNNM.', '..MNM..'],
+  // 데이지 꽃목걸이: 하얀 꽃과 노란 꽃술이 번갈아
+  daisychain: ['NMNMNM', '.NMNM.'],
+  // 넥타이: 매듭과 늘어진 끝
+  necktie: ['.MM.', '.NN.', '.NN.', '..N.'],
+  // 메달: 빨간 끈이 V 자로 모이고 금메달이 달린다
+  medal: ['N....N', '.N..N.', '..NN..', '.MMMM.', '.MMMM.'],
+  // 무지개 스카프: 분홍과 파랑 줄무늬
+  rainbowscarf: ['NNNNNNN', 'MMMMMMM', 'NNNMMMM', '..NM...'],
+  // 다이아 목걸이: 큰 보석 펜던트
+  diamond: ['MMMMMMM', '.MNNNM.', '..NNN..', '...N...'],
 };
 
 /** 목 장식. 머리 윗선이 아니라 턱 밑에 걸고, 머리를 그리기 전에 불러서 머리가 위를 덮게 한다. */
@@ -75,7 +94,7 @@ export function drawNeckAccessory(g: Grid, neck: Neck | undefined, head: { cx: n
   const y = even(head.cy + head.ry * 0.72);
   part(g, (t) => cells(t, x, y, rows), { outline: 'k' });
   // 특별·전설 목걸이는 1칸 도트로 반짝이는 면을 더한다
-  if (neck === 'starpendant' || neck === 'goldchain') fineDetail(g, x, y, rows, { hi: 'Q', sh: 'R' }, 'N', 'M');
+  if (neck === 'starpendant' || neck === 'goldchain' || neck === 'rainbowscarf' || neck === 'diamond') fineDetail(g, x, y, rows, { hi: 'Q', sh: 'R' }, 'N', 'M');
 }
 
 // ---- 효과 ----
@@ -136,7 +155,35 @@ export function applyEffect(rows: readonly string[], effect: Effect | undefined,
     put(24, 0 + fall, phase === 0 ? flake : star);
     put(0, 14 + fall, phase === 0 ? star : flake);
     put(26, 14 + fall, phase === 0 ? flake : star);
-  } else if (effect === 'flameaura') {
+  } else if (effect === 'bubbles') {
+    // 비눗방울: 속이 빈 동그라미가 한 칸씩 떠오른다(위로 올라가며 크기가 번갈아 달라진다)
+    const big = ['UUU', 'U.U', 'UUU'];
+    const small = ['VV', 'VV'];
+    put(2, 4 + rise, big);
+    put(24, 2 + rise, ['VVV', 'V.V', 'VVV']);
+    put(26, 16 + rise, phase === 0 ? big : small);
+    put(0, 16 + rise, phase === 0 ? small : big);
+  } else if (effect === 'petals') {
+    // 꽃잎: 벚꽃잎이 한 칸씩 흩날리며 내려온다
+    const petal = ['UU', 'UV', '.U'];
+    put(2, 2 + fall, petal);
+    put(24, 0 + fall, ['VU', 'UU', 'U.']);
+    put(0, 14 + fall, ['U.', 'UU', 'VU']);
+    put(26, 12 + fall, petal);
+  } else if (effect === 'electric') {
+    // 전기: 번개 모양 불꽃이 두 곳씩 번갈아 깜빡인다
+    const bolt = ['.UU', '.U.', 'UU.'];
+    const bolt2 = ['UU.', '.U.', '.UU'];
+    if (phase === 0) {
+      put(2, 2, bolt);
+      put(26, 14, bolt2);
+      put(0, 12, ['.V']);
+    } else {
+      put(24, 0, bolt2);
+      put(0, 12, bolt);
+      put(2, 2, ['V.']);
+    }
+  } else if (effect === 'flameaura' || effect === 'starlight') {
     // 그림 둘레 한 칸(2x2 블록 하나)을 주황·금빛으로 번갈아 두른다
     const filled = (bx: number, by: number): boolean => {
       const ch = rows[by * 2]?.[bx * 2];
@@ -152,7 +199,7 @@ export function applyEffect(rows: readonly string[], effect: Effect | undefined,
         for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) grid[by * 2 + dy]![bx * 2 + dx] = ch;
       }
     }
-    // 전설 효과: 오라 바깥으로 1칸짜리 불똥이 튄다(뭉치지 않은 점이라 오라보다 가늘고 또렷하다)
+    // 전설 효과: 오라 바깥으로 1칸짜리 불똥(별빛 오라는 별가루)이 튄다(뭉치지 않은 점이라 오라보다 가늘고 또렷하다)
     for (let by = 0; by < 16; by++) {
       for (let bx = 0; bx < 16; bx++) {
         if (grid[by * 2]?.[bx * 2] !== '.' || (bx * 7 + by * 13 + phase * 5) % 6 !== 0) continue;

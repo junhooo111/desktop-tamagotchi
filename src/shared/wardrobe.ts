@@ -38,16 +38,16 @@ export const ACCESSORY_UNLOCK: Partial<Record<Accessory, string>> = {
 /** 업적으로만 얻는 장식(꾸미기 뽑기에는 나오지 않는다) */
 export const ACHIEVEMENT_ONLY: readonly Accessory[] = ['headband', 'antenna', 'bunnyears', 'eyepatch', 'monocle', 'star'];
 /** 꾸미기 뽑기로만 얻는 장식(업적이 없다) */
-export const GACHA_ONLY: readonly Accessory[] = ['cap', 'witch', 'chef', 'santa', 'beret', 'beanie', 'bandana', 'cowboy', 'headphones', 'pirate', 'knight', 'devil', 'unicornhorn', 'flamecrown'];
+export const GACHA_ONLY: readonly Accessory[] = ['cap', 'witch', 'chef', 'santa', 'beret', 'beanie', 'bandana', 'cowboy', 'headphones', 'pirate', 'knight', 'devil', 'unicornhorn', 'flamecrown', 'strawhat', 'nightcap', 'sailor', 'graduation', 'tophat', 'viking', 'tiara', 'laurel', 'sunburst'];
 /** 꾸미기 뽑기에 나올 수 있는 장식(업적 전용은 뺀다) */
 export const GACHA_ACCESSORIES: readonly Accessory[] = ACCESSORIES.filter((a) => !ACHIEVEMENT_ONLY.includes(a));
 
-export const NECK_NAMES: Record<Neck, string> = { none: '없음', bell: '방울 목줄', scarf: '스카프', bowtie: '나비넥타이', pearl: '진주 목걸이', starpendant: '별 목걸이', goldchain: '황금 목걸이' };
-export const EFFECT_NAMES: Record<Effect, string> = { none: '없음', sparkles: '반짝이', hearts: '하트', notes: '음표', snow: '눈송이', flameaura: '불꽃 오라' };
+export const NECK_NAMES: Record<Neck, string> = { none: '없음', bell: '방울 목줄', scarf: '스카프', bowtie: '나비넥타이', pearl: '진주 목걸이', starpendant: '별 목걸이', goldchain: '황금 목걸이', daisychain: '데이지 꽃목걸이', necktie: '넥타이', medal: '메달', rainbowscarf: '무지개 스카프', diamond: '다이아 목걸이' };
+export const EFFECT_NAMES: Record<Effect, string> = { none: '없음', sparkles: '반짝이', hearts: '하트', notes: '음표', snow: '눈송이', flameaura: '불꽃 오라', bubbles: '비눗방울', petals: '꽃잎', electric: '전기', starlight: '별빛 오라' };
 
-export const PROP_NAMES: Record<Prop, string> = { none: '없음', ball: '공', bone: '뼈다귀', fish: '생선', balloon: '풍선', pot: '꽃 화분', butterfly: '나비', lantern: '등불', dragonegg: '용의 알', yarn: '털실뭉치', kite: '연', snowman: '눈사람', cloud: '비구름' };
+export const PROP_NAMES: Record<Prop, string> = { none: '없음', ball: '공', bone: '뼈다귀', fish: '생선', balloon: '풍선', pot: '꽃 화분', butterfly: '나비', lantern: '등불', dragonegg: '용의 알', yarn: '털실뭉치', kite: '연', snowman: '눈사람', cloud: '비구름', lollipop: '막대사탕', umbrella: '우산', mushroom: '버섯', trophy: '트로피', crystalball: '수정 구슬' };
 
-export const VARIANT_NAMES: Record<Variant, string> = { default: '기본', pastel: '파스텔', deep: '진하게', mono: '흑백' };
+export const VARIANT_NAMES: Record<Variant, string> = { default: '기본', pastel: '파스텔', deep: '진하게', mono: '흑백', sepia: '세피아', sakura: '벚꽃빛', ocean: '바다빛', gold: '황금빛' };
 export const ACCESSORY_NAMES: Record<Accessory, string> = {
   none: '없음',
   ribbon: '리본',
@@ -78,6 +78,15 @@ export const ACCESSORY_NAMES: Record<Accessory, string> = {
   devil: '악마 뿔',
   unicornhorn: '유니콘 뿔',
   flamecrown: '불꽃 왕관',
+  strawhat: '밀짚모자',
+  nightcap: '잠옷 모자',
+  sailor: '세일러 모자',
+  graduation: '학사모',
+  tophat: '신사 모자',
+  viking: '바이킹 투구',
+  tiara: '티아라',
+  laurel: '월계관',
+  sunburst: '햇살 왕관',
 };
 
 /** 뽑기로 얻은 것과 가진 동물(Collection 에서 뽑아 넘긴다). 없으면 업적으로 연 것만 쓸 수 있다. */

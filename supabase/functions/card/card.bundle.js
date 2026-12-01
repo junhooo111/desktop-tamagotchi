@@ -1106,6 +1106,34 @@ var COSMETIC_ITEMS = [
   P("kite", "rare"),
   P("snowman", "special"),
   P("cloud", "legend"),
+  // 2026-12 추가 27종(모두 뽑기 전용·거래 가능)
+  A("strawhat", "common"),
+  A("nightcap", "common"),
+  A("sailor", "uncommon"),
+  A("graduation", "uncommon"),
+  A("tophat", "rare"),
+  A("viking", "rare"),
+  A("tiara", "special"),
+  A("laurel", "special"),
+  A("sunburst", "legend"),
+  N("daisychain", "common"),
+  N("necktie", "uncommon"),
+  N("medal", "rare"),
+  N("rainbowscarf", "special"),
+  N("diamond", "legend"),
+  E("bubbles", "uncommon"),
+  E("petals", "rare"),
+  E("electric", "special"),
+  E("starlight", "legend"),
+  P("lollipop", "uncommon"),
+  P("umbrella", "rare"),
+  P("mushroom", "rare"),
+  P("trophy", "special"),
+  P("crystalball", "legend"),
+  V("sepia", "uncommon"),
+  V("sakura", "rare"),
+  V("ocean", "special"),
+  V("gold", "legend"),
   // 업적 전용(뽑기에는 나오지 않는다)
   A("headband", "rare", false),
   A("antenna", "rare", false),
@@ -1522,7 +1550,16 @@ var ACCESSORIES = [
   "knight",
   "devil",
   "unicornhorn",
-  "flamecrown"
+  "flamecrown",
+  "strawhat",
+  "nightcap",
+  "sailor",
+  "graduation",
+  "tophat",
+  "viking",
+  "tiara",
+  "laurel",
+  "sunburst"
 ];
 var ACCESSORY_COLORS = {
   none: { X: "#ffffff", Y: "#ffffff" },
@@ -1553,7 +1590,16 @@ var ACCESSORY_COLORS = {
   knight: { X: "#aeb8c4", Y: "#e5484d" },
   devil: { X: "#e5484d", Y: "#7a1f2a" },
   unicornhorn: { X: "#ffffff", Y: "#ffd34a" },
-  flamecrown: { X: "#ff9b2e", Y: "#ffd34a" }
+  flamecrown: { X: "#ff9b2e", Y: "#ffd34a" },
+  strawhat: { X: "#e8c872", Y: "#c8453d" },
+  nightcap: { X: "#7a8be8", Y: "#fff3a0" },
+  sailor: { X: "#ffffff", Y: "#2b4f9a" },
+  graduation: { X: "#2b2b3a", Y: "#ffd34a" },
+  tophat: { X: "#2b2b3a", Y: "#c8453d" },
+  viking: { X: "#9aa5b4", Y: "#f2e6c8" },
+  tiara: { X: "#e8eef8", Y: "#ff6bd6" },
+  laurel: { X: "#5fb55f", Y: "#ffd34a" },
+  sunburst: { X: "#ffd34a", Y: "#ff7a2e" }
 };
 var even = (n) => Math.round(n / 2) * 2;
 function cells(t, x, y, rows) {
@@ -1693,6 +1739,37 @@ function drawHeadAccessory(g, acc, head, eyes) {
     case "flamecrown":
       placeOnHead(g, head, ["..Y...Y..", ".YXY.YXY.", "XXXXXXXXX", "XYXYXYXYX"]);
       break;
+    case "strawhat":
+      placeOnHead(g, head, ["..XXXXX..", "..XYYYX..", "XXXXXXXXX"]);
+      break;
+    case "nightcap":
+      placeOnHead(g, head, ["......Y", "....XXY", "..XXXX.", "XXXXXX.", "XXXXXX."]);
+      break;
+    case "sailor":
+      placeOnHead(g, head, [".XXXXX.", "XXXXXXX", "YYYYYYY"]);
+      break;
+    case "graduation":
+      placeOnHead(g, head, ["XXXXXXXXX", ".XXXXXXXY", "..XXXXX.Y"]);
+      break;
+    case "tophat":
+      placeOnHead(g, head, [".XXXXX.", ".XXXXX.", ".XXXXX.", ".YYYYY.", "XXXXXXX"]);
+      break;
+    case "viking":
+      placeOnHead(g, head, ["Y.....Y", "YY...YY", ".XXXXX.", "XXXXXXX"]);
+      break;
+    case "tiara":
+      placeOnHead(g, head, ["...XYX...", ".X.XXX.X.", "XXXXXXXXX"], { overlap: 1 });
+      break;
+    case "laurel": {
+      part(g, (t) => ringBlocks(t, head.cx, head.cy, Math.min(head.rx, head.ry) - 1.4, Math.max(head.rx, head.ry) + 0.6, "X", (_x, y) => y + 1 < head.cy - head.ry * 0.2 && y + 1 > head.cy - head.ry - 2), { outline: "k" });
+      const ty = even(head.cy - head.ry);
+      for (const dx of [-0.7, 0, 0.7])
+        rect(g, even(head.cx + head.rx * dx), Math.max(0, ty - 2), 2, 2, "Y");
+      break;
+    }
+    case "sunburst":
+      placeOnHead(g, head, ["Y...Y...Y", ".Y.XXX.Y.", "..XXXXX..", "XXXXXXXXX"]);
+      break;
     case "glasses": {
       const e = eyes[0];
       if (!e)
@@ -1759,7 +1836,7 @@ function drawBackWings(g, acc, x, y, size) {
 }
 
 // dist/shared/art/extras.js
-var NECKS = ["none", "bell", "scarf", "bowtie", "pearl", "starpendant", "goldchain"];
+var NECKS = ["none", "bell", "scarf", "bowtie", "pearl", "starpendant", "goldchain", "daisychain", "necktie", "medal", "rainbowscarf", "diamond"];
 var NECK_COLORS = {
   none: { N: "#ffffff", M: "#ffffff" },
   bell: { N: "#e5484d", M: "#ffd34a" },
@@ -1767,16 +1844,25 @@ var NECK_COLORS = {
   bowtie: { N: "#e5484d", M: "#7a1f2a" },
   pearl: { N: "#ffffff", M: "#cfd6e6" },
   starpendant: { N: "#ffe14a", M: "#8a6b1c" },
-  goldchain: { N: "#ffd34a", M: "#c98a1a" }
+  goldchain: { N: "#ffd34a", M: "#c98a1a" },
+  daisychain: { N: "#ffffff", M: "#ffd34a" },
+  necktie: { N: "#3a5fc8", M: "#1f3a8a" },
+  medal: { N: "#e5484d", M: "#ffd34a" },
+  rainbowscarf: { N: "#ff6b8b", M: "#4a9bff" },
+  diamond: { N: "#9be8ff", M: "#4a9bff" }
 };
-var EFFECTS = ["none", "sparkles", "hearts", "notes", "snow", "flameaura"];
+var EFFECTS = ["none", "sparkles", "hearts", "notes", "snow", "flameaura", "bubbles", "petals", "electric", "starlight"];
 var EFFECT_COLORS = {
   none: { U: "#ffffff", V: "#ffffff" },
   sparkles: { U: "#ffe14a", V: "#ffffff" },
   hearts: { U: "#ff6b8b", V: "#ffb3c8" },
   notes: { U: "#7a5cff", V: "#b8a8ff" },
   snow: { U: "#bfe3f7", V: "#ffffff" },
-  flameaura: { U: "#ff9b2e", V: "#ffd34a" }
+  flameaura: { U: "#ff9b2e", V: "#ffd34a" },
+  bubbles: { U: "#8fd8ff", V: "#ffffff" },
+  petals: { U: "#ffb3c8", V: "#ff6b8b" },
+  electric: { U: "#ffe14a", V: "#ffffff" },
+  starlight: { U: "#8a7bff", V: "#efe9ff" }
 };
 var isNeck = (v) => typeof v === "string" && NECKS.includes(v);
 var isEffect = (v) => typeof v === "string" && EFFECTS.includes(v);
@@ -1801,7 +1887,17 @@ var NECK_ROWS = {
   // 별 펜던트
   starpendant: ["MMMMMM", "..NN..", ".NNNN.", "..NN.."],
   // 굵은 황금 목걸이
-  goldchain: ["NNNNNNN", "MNMNMNM", ".MNNNM.", "..MNM.."]
+  goldchain: ["NNNNNNN", "MNMNMNM", ".MNNNM.", "..MNM.."],
+  // 데이지 꽃목걸이: 하얀 꽃과 노란 꽃술이 번갈아
+  daisychain: ["NMNMNM", ".NMNM."],
+  // 넥타이: 매듭과 늘어진 끝
+  necktie: [".MM.", ".NN.", ".NN.", "..N."],
+  // 메달: 빨간 끈이 V 자로 모이고 금메달이 달린다
+  medal: ["N....N", ".N..N.", "..NN..", ".MMMM.", ".MMMM."],
+  // 무지개 스카프: 분홍과 파랑 줄무늬
+  rainbowscarf: ["NNNNNNN", "MMMMMMM", "NNNMMMM", "..NM..."],
+  // 다이아 목걸이: 큰 보석 펜던트
+  diamond: ["MMMMMMM", ".MNNNM.", "..NNN..", "...N..."]
 };
 function drawNeckAccessory(g, neck, head) {
   if (!neck || neck === "none")
@@ -1811,7 +1907,7 @@ function drawNeckAccessory(g, neck, head) {
   const x = even2(head.cx - head.rx * 0.2) - Math.round(width / 2);
   const y = even2(head.cy + head.ry * 0.72);
   part(g, (t) => cells2(t, x, y, rows), { outline: "k" });
-  if (neck === "starpendant" || neck === "goldchain")
+  if (neck === "starpendant" || neck === "goldchain" || neck === "rainbowscarf" || neck === "diamond")
     fineDetail(g, x, y, rows, { hi: "Q", sh: "R" }, "N", "M");
 }
 function applyEffect(rows, effect, phase = 0) {
@@ -1860,7 +1956,32 @@ function applyEffect(rows, effect, phase = 0) {
     put(24, 0 + fall, phase === 0 ? flake : star);
     put(0, 14 + fall, phase === 0 ? star : flake);
     put(26, 14 + fall, phase === 0 ? flake : star);
-  } else if (effect === "flameaura") {
+  } else if (effect === "bubbles") {
+    const big = ["UUU", "U.U", "UUU"];
+    const small = ["VV", "VV"];
+    put(2, 4 + rise, big);
+    put(24, 2 + rise, ["VVV", "V.V", "VVV"]);
+    put(26, 16 + rise, phase === 0 ? big : small);
+    put(0, 16 + rise, phase === 0 ? small : big);
+  } else if (effect === "petals") {
+    const petal = ["UU", "UV", ".U"];
+    put(2, 2 + fall, petal);
+    put(24, 0 + fall, ["VU", "UU", "U."]);
+    put(0, 14 + fall, ["U.", "UU", "VU"]);
+    put(26, 12 + fall, petal);
+  } else if (effect === "electric") {
+    const bolt = [".UU", ".U.", "UU."];
+    const bolt2 = ["UU.", ".U.", ".UU"];
+    if (phase === 0) {
+      put(2, 2, bolt);
+      put(26, 14, bolt2);
+      put(0, 12, [".V"]);
+    } else {
+      put(24, 0, bolt2);
+      put(0, 12, bolt);
+      put(2, 2, ["V."]);
+    }
+  } else if (effect === "flameaura" || effect === "starlight") {
     const filled = (bx, by) => {
       const ch = rows[by * 2]?.[bx * 2];
       return ch !== void 0 && ch !== ".";
@@ -1900,7 +2021,7 @@ function applyEffect(rows, effect, phase = 0) {
 }
 
 // dist/shared/art/style.js
-var VARIANTS = ["default", "pastel", "deep", "mono"];
+var VARIANTS = ["default", "pastel", "deep", "mono", "sepia", "sakura", "ocean", "gold"];
 var DEFAULT_STYLE = { variant: "default", accessory: "none" };
 var isVariant = (v) => typeof v === "string" && VARIANTS.includes(v);
 var isAccessory = (v) => typeof v === "string" && ACCESSORIES.includes(v);
@@ -1919,6 +2040,18 @@ function tintHex(hex, variant) {
     case "mono":
       return mix(gray(hex), hex, 0.12);
     // 거의 회색, 원래 색기만 살짝 남긴다
+    case "sepia":
+      return mix(gray(hex), "#b0824f", 0.5);
+    // 오래된 사진처럼 누르스름한 갈색
+    case "sakura":
+      return mix(mix(hex, "#ffffff", 0.2), "#ffa6c9", 0.45);
+    // 벚꽃빛 분홍
+    case "ocean":
+      return mix(mix(gray(hex), "#ffffff", 0.15), "#2f86e0", 0.62);
+    // 바다빛 파랑(밝기만 남기고 파랗게)
+    case "gold":
+      return mix(mix(hex, "#ffffff", 0.15), "#ffcf4a", 0.5);
+    // 황금빛
     default:
       return hex;
   }
@@ -3956,7 +4089,7 @@ var KANGAROO = {
 };
 
 // dist/shared/art/props.js
-var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud"];
+var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud", "lollipop", "umbrella", "mushroom", "trophy", "crystalball"];
 var isProp = (v) => typeof v === "string" && PROPS.includes(v);
 var PROP_MOTION = {
   ball: "ground",
@@ -3970,7 +4103,12 @@ var PROP_MOTION = {
   yarn: "ground",
   kite: "float",
   snowman: "ground",
-  cloud: "float"
+  cloud: "float",
+  lollipop: "ground",
+  umbrella: "float",
+  mushroom: "ground",
+  trophy: "ground",
+  crystalball: "float"
 };
 var PROP_COLORS = {
   ball: { a: "#e5484d", b: "#4a9bff", w: "#ffffff", k: "#3b2f2f" },
@@ -3984,7 +4122,12 @@ var PROP_COLORS = {
   yarn: { a: "#ff8bd0", b: "#ffc2e6", w: "#c2418f", k: "#3b2f2f" },
   kite: { a: "#4a9bff", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
   snowman: { a: "#ffffff", b: "#ff9b2e", w: "#e5484d", k: "#3b2f2f" },
-  cloud: { a: "#e8f4ff", b: "#4a9bff", w: "#ffe14a", k: "#3b2f2f" }
+  cloud: { a: "#e8f4ff", b: "#4a9bff", w: "#ffe14a", k: "#3b2f2f" },
+  lollipop: { a: "#ff6bb0", b: "#ffd0ea", w: "#ffffff", k: "#3b2f2f" },
+  umbrella: { a: "#ff6b8b", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
+  mushroom: { a: "#e5484d", b: "#f4e8d0", w: "#ffffff", k: "#3b2f2f" },
+  trophy: { a: "#ffd34a", b: "#c98a1a", w: "#fff6c8", k: "#3b2f2f" },
+  crystalball: { a: "#8a7bff", b: "#c9b8ff", w: "#ffffff", k: "#3b2f2f" }
 };
 var DRAW = {
   // 공: 둥근 모양과 살짝 찌그러진 모양이 번갈아(튀는 느낌), 줄무늬가 돈다
@@ -4160,6 +4303,68 @@ var DRAW = {
     rect(g, 12, 10 + d, 1, 2, "b");
     if (ph === 1)
       px(g, 8, 9, "w");
+  },
+  // 막대사탕: 소용돌이 무늬 사탕이 살짝 기울었다 돌아온다
+  lollipop: (g, ph) => {
+    const t = ph === 0 ? 0 : 1;
+    rect(g, 7, 9, 2, 6, "w");
+    ellipse(g, 7 + t, 5, 5, 5, "a");
+    ellipse(g, 7 + t, 5, 3.2, 3.2, "b");
+    ellipse(g, 7 + t, 5, 1.4, 1.4, "a");
+    px(g, 4 + t, 3, "w");
+  },
+  // 우산: 우산살 사이로 방울이 또르르(우산이 좌우로 살랑)
+  umbrella: (g, ph) => {
+    const s = ph === 0 ? 0 : 1;
+    ellipse(g, 7 + s, 5, 7, 5, "a");
+    rect(g, 0 + s, 5, 15, 5, "a");
+    rect(g, 4 + s, 1, 1, 8, "b");
+    rect(g, 9 + s, 1, 1, 8, "b");
+    rect(g, 7 + s, 0, 1, 1, "b");
+    line(g, 7 + s, 9, 7 + s, 14, "k");
+    px(g, 6 + s, 14, "k");
+    px(g, 5 + s, 13, "k");
+  },
+  // 버섯: 갓의 하얀 점이 반짝
+  mushroom: (g, ph) => {
+    ellipse(g, 7, 6, 7, 5, "a");
+    rect(g, 0, 6, 15, 3, "a");
+    rect(g, 5, 9, 5, 6, "b");
+    rect(g, 3, 3, 3, 2, "w");
+    rect(g, 9, 2, 3, 3, "w");
+    rect(g, 11, 6, 2, 2, "w");
+    if (ph === 1)
+      px(g, 7, 2, "w");
+  },
+  // 트로피: 금빛이 반짝
+  trophy: (g, ph) => {
+    rect(g, 3, 1, 9, 6, "a");
+    ellipse(g, 7, 7, 4.5, 3, "a");
+    rect(g, 0, 2, 3, 3, "a");
+    rect(g, 12, 2, 3, 3, "a");
+    rect(g, 6, 9, 3, 3, "b");
+    rect(g, 3, 12, 9, 3, "b");
+    rect(g, 4, 2, 2, 4, "w");
+    if (ph === 1) {
+      px(g, 2, 0, "w");
+      px(g, 13, 7, "w");
+    }
+  },
+  // 수정 구슬: 안에서 별이 일렁인다
+  crystalball: (g, ph) => {
+    ellipse(g, 7, 6, 6, 6, "a");
+    ellipse(g, 7, 6, 4, 4, "b");
+    rect(g, 3, 2, 2, 2, "w");
+    rect(g, 4, 12, 7, 3, "b");
+    rect(g, 3, 14, 9, 1, "a");
+    if (ph === 0) {
+      px(g, 6, 6, "w");
+      px(g, 9, 5, "w");
+    } else {
+      px(g, 7, 7, "w");
+      px(g, 5, 5, "w");
+      px(g, 9, 7, "w");
+    }
   }
 };
 var cache = /* @__PURE__ */ new Map();

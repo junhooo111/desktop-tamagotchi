@@ -7,9 +7,9 @@ import { ACCESSORIES, ACCESSORY_COLORS, type Accessory } from './accessory.js';
 import { EFFECT_COLORS, NECK_COLORS, type Effect, type Neck } from './extras.js';
 import type { Look } from './types.js';
 
-export type Variant = 'default' | 'pastel' | 'deep' | 'mono';
+export type Variant = 'default' | 'pastel' | 'deep' | 'mono' | 'sepia' | 'sakura' | 'ocean' | 'gold';
 
-export const VARIANTS: readonly Variant[] = ['default', 'pastel', 'deep', 'mono'];
+export const VARIANTS: readonly Variant[] = ['default', 'pastel', 'deep', 'mono', 'sepia', 'sakura', 'ocean', 'gold'];
 
 export interface PetStyle {
   variant: Variant;
@@ -43,6 +43,14 @@ export function tintHex(hex: string, variant: Variant): string {
       return mix(hex, '#2a1f33', 0.3);
     case 'mono':
       return mix(gray(hex), hex, 0.12); // 거의 회색, 원래 색기만 살짝 남긴다
+    case 'sepia':
+      return mix(gray(hex), '#b0824f', 0.5); // 오래된 사진처럼 누르스름한 갈색
+    case 'sakura':
+      return mix(mix(hex, '#ffffff', 0.2), '#ffa6c9', 0.45); // 벚꽃빛 분홍
+    case 'ocean':
+      return mix(mix(gray(hex), '#ffffff', 0.15), '#2f86e0', 0.62); // 바다빛 파랑(밝기만 남기고 파랗게)
+    case 'gold':
+      return mix(mix(hex, '#ffffff', 0.15), '#ffcf4a', 0.5); // 황금빛
     default:
       return hex;
   }

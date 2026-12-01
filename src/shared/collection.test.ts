@@ -246,12 +246,12 @@ describe('꾸미기 뽑기', () => {
     const high = pullCosmetic(c, gach, none, seq(0.999, 0));
     expect(high.result).toMatchObject({ ok: true, rarity: 'legend', item: { kind: 'accessory', id: 'wings' } });
     // 일반 구간(안 가진 것이 남은 5개 등급의 합 99 중 50)
-    expect(pullCosmetic(c, gach, none, seq(0.49, 0.99)).result).toMatchObject({ ok: true, rarity: 'common', item: { id: 'scarf' } }); // 일반의 마지막(장식 7 + 목 장식 2)
+    expect(pullCosmetic(c, gach, none, seq(0.49, 0.99)).result).toMatchObject({ ok: true, rarity: 'common', item: { id: 'daisychain' } }); // 일반의 마지막(장식 9 + 목 장식 3)
     expect(pullCosmetic(c, gach, none, seq(0.51, 0)).result).toMatchObject({ ok: true, rarity: 'uncommon' });
   });
 
   it('한 등급을 다 가졌으면 남은 등급끼리 다시 나눈다(이미 가진 것은 절대 다시 나오지 않는다)', () => {
-    const owned = { ...start(), tickets: 100, accessories: ['ribbon', 'sprout', 'flower', 'cap', 'beret', 'beanie', 'bandana'] as never[], necks: ['bell', 'scarf'] as never[] };
+    const owned = { ...start(), tickets: 100, accessories: ['ribbon', 'sprout', 'flower', 'cap', 'beret', 'beanie', 'bandana', 'strawhat', 'nightcap'] as never[], necks: ['bell', 'scarf', 'daisychain'] as never[] };
     const r = pullCosmetic(owned, { accessories: GACHA_ACCESSORIES, variants: VARIANTS, props: [] as never[] }, none, seq(0, 0));
     expect(r.result).toMatchObject({ ok: true, rarity: 'uncommon' }); // 일반이 다 모였으니 가장 낮은 남은 등급
   });
@@ -265,8 +265,15 @@ describe('꾸미기 뽑기', () => {
     expect(before.result).toMatchObject({ ok: true, rarity: 'common' });
     expect(before.collection.cosmeticPity).toBe(COSMETIC_PITY - 1);
     // 전설을 이미 가졌으면 천장이어도 다른 등급이 나온다
-    const hasWings = { ...near, accessories: ['wings', 'flamecrown'] as never[], necks: ['goldchain'] as never[], effects: ['flameaura'] as never[] };
-    expect(pullCosmetic(hasWings, { accessories: GACHA_ACCESSORIES, variants: VARIANTS, props: [] as never[] }, none, () => 0).result).toMatchObject({ ok: true, rarity: 'common' });
+    const hasLegends = {
+      ...near,
+      accessories: ['wings', 'flamecrown', 'sunburst'] as never[],
+      necks: ['goldchain', 'diamond'] as never[],
+      effects: ['flameaura', 'starlight'] as never[],
+      props: ['dragonegg', 'lantern', 'cloud', 'crystalball'] as never[],
+      variants: ['gold'] as never[],
+    };
+    expect(pullCosmetic(hasLegends, { accessories: GACHA_ACCESSORIES, variants: VARIANTS, props: [] as never[] }, none, () => 0).result).toMatchObject({ ok: true, rarity: 'common' });
   });
 
   it('소품도 뽑히고, 이미 가진 소품은 다시 나오지 않는다', () => {

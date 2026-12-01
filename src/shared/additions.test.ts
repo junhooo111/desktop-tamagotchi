@@ -8,6 +8,8 @@ import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, ACHIEVEMENT_ONLY, GACHA_ACCESSORIES,
 const NOW = new Date(2026, 10, 27, 12).getTime();
 const NEW_ANIMALS = ['panda', 'bear', 'pig', 'sheep', 'owl'] as const;
 const NEW_ACCESSORIES = ['cap', 'witch', 'chef', 'santa', 'headband', 'antenna', 'bunnyears', 'eyepatch', 'monocle', 'star'] as const;
+/** 2026-12 에 더한 머리 장식 9종(뽑기 전용) */
+const ACCESSORIES_202612 = ['strawhat', 'nightcap', 'sailor', 'graduation', 'tophat', 'viking', 'tiara', 'laurel', 'sunburst'] as const;
 /** 꾸미기 등급 도입 뒤에 더한 머리 장식(뽑기 전용) */
 const HEAD_ACCESSORIES = ['beret', 'beanie', 'bandana', 'cowboy', 'headphones', 'pirate', 'knight', 'devil', 'unicornhorn', 'flamecrown'] as const;
 
@@ -56,11 +58,11 @@ describe('희귀 동물 4종(수달·알파카·앵무새·너구리)', () => {
 
 describe('장식 10종 추가', () => {
   it('뽑기 전용 4종, 업적 전용 6종이고 서로 겹치지 않는다', () => {
-    expect([...GACHA_ONLY, ...ACHIEVEMENT_ONLY].sort()).toEqual([...NEW_ACCESSORIES, ...HEAD_ACCESSORIES].sort());
-    for (const a of [...NEW_ACCESSORIES, ...HEAD_ACCESSORIES]) expect(ACCESSORIES.includes(a), a).toBe(true);
-    expect(ACCESSORIES).toHaveLength(29);
-    expect(Object.keys(ACCESSORY_NAMES)).toHaveLength(29);
-    expect(GACHA_ONLY).toHaveLength(14); // 처음 4종 + 새 머리 장식 10종
+    expect([...GACHA_ONLY, ...ACHIEVEMENT_ONLY].sort()).toEqual([...NEW_ACCESSORIES, ...HEAD_ACCESSORIES, ...ACCESSORIES_202612].sort());
+    for (const a of [...NEW_ACCESSORIES, ...HEAD_ACCESSORIES, ...ACCESSORIES_202612]) expect(ACCESSORIES.includes(a), a).toBe(true);
+    expect(ACCESSORIES).toHaveLength(38);
+    expect(Object.keys(ACCESSORY_NAMES)).toHaveLength(38);
+    expect(GACHA_ONLY).toHaveLength(23); // 처음 4종 + 새 머리 장식 10종 + 2026-12 에 더한 9종
   });
 
   it('업적 전용 장식은 꾸미기 뽑기에 나오지 않고, 뽑기 전용 장식은 업적 없이 뽑아야만 열린다', () => {
@@ -92,7 +94,7 @@ describe('장식 10종 추가', () => {
     const c = { ...startCollection({ ...createPet('cat', NOW), xp: 300 }, NOW), tickets: 1_000 };
     const none = { accessories: new Set<never>(), variants: new Set<never>() };
     const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 4000; i++) {
       // 등급과 고르기가 같은 난수에 묶이지 않게, 시드마다 다른 수열을 쓴다
       let seed = Math.imul(i + 1, 2654435761) >>> 0;
       const rng = (): number => {
@@ -110,7 +112,7 @@ describe('장식 10종 추가', () => {
   });
 
   it('새 장식 10종 모두 모든 동물(새끼·성체)에서 그려지고 그림 밖으로 잘리지 않는다', () => {
-    for (const acc of [...NEW_ACCESSORIES, ...HEAD_ACCESSORIES]) {
+    for (const acc of [...NEW_ACCESSORIES, ...HEAD_ACCESSORIES, ...ACCESSORIES_202612]) {
       for (const s of SPECIES) {
         for (const stage of ['baby', 'adult'] as const) {
           const set = spriteSet(s.id, stage, { variant: 'default', accessory: acc });
