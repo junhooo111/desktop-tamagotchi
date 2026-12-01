@@ -85,7 +85,13 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 2. 내려받은 파일을 더블클릭합니다. 설치 창 없이 바로 설치되고, 끝나면 펫이 나타납니다. 관리자 권한은 필요 없고 시작 메뉴와 바탕화면에 바로가기가 생깁니다.
 3. **"Windows의 PC 보호" 경고가 뜨면**: 서명 인증서가 없는 개인 프로젝트라서 나오는 경고입니다. 파란 창의 **`추가 정보`** → **`실행`** 을 누르세요. 출처가 이 저장소의 릴리스인지만 확인하면 됩니다.
 
-Windows 설치 파일은 GitHub Actions 에서 빌드하며, [SignPath Foundation](https://signpath.org) 의 무료 오픈소스 코드 서명을 도입할 준비를 하고 있어요(승인되기 전까지는 서명이 없어서 위 경고가 뜹니다). 자세한 내용은 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). (신청 중이라 승인되기 전 버전은 서명이 없어서 위 경고가 뜹니다. Windows 설치 파일은 GitHub Actions 에서만 빌드해요.)
+
+- **Committers and reviewers / Approvers**: [@junhooo111](https://github.com/junhooo111) (저장소 관리자)
+- **Privacy policy**: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md#privacy-policy) — 로그인하지 않으면 이 프로그램은 사용자가 요청하지 않은 정보를 다른 네트워크 시스템으로 보내지 않아요. 자세한 내용은 아래 [개인정보와 안전](#개인정보와-안전).
+- 전체 정책: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)
 
 ### macOS (시험판)
 
