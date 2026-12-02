@@ -139,6 +139,8 @@ import {
   type Trigger,
 } from './behavior.js';
 import { FEED_PORT_DEFAULT, startFeedServer, type FeedServer } from './feed-server.js';
+import { COUPON_MAX_USE } from '../shared/fusion.js';
+import { traitsOf } from '../shared/traits.js';
 import { petTargetFor } from './inspect-target.js';
 import { loadGrowth, saveGrowth } from './growth-store.js';
 import { loadSettings, saveSettings } from './settings-store.js';
@@ -762,6 +764,8 @@ function stepContext(now: number, dtMs: number): StepContext {
     cursor,
     cursorIdleMs: now - lastCursorMoveAt,
     stage: stageOf(pet),
+    // 종마다 다른 걸음 빠르기·활동성·날기(지금 보이는 모습 기준: 전설 단계 날개는 보일 때부터 난다)
+    traits: traitsOf(pet.speciesId, effectiveStage(stageOf(pet), settings.displayStage)),
   };
 }
 
@@ -1997,7 +2001,7 @@ function collectionData() {
   const view = buildCollectionView(collection, cosmeticLeft());
   // 키우는 동물의 꾸미기는 설정이 가장 최신이다(개체에 저장되는 것은 동물을 바꿀 때)
   const pets = view.pets.map((p) => (p.active ? { ...p, look: lookFromSettings(settings) } : p));
-  return { ...view, pets, history };
+  return { ...view, pets, history, coupons: serverGame?.state?.xpCoupons ?? 0 };
 }
 
 /** 뽑을 때마다 뽑기 기록에 한 줄 남긴다(앱·웹 컬렉션의 "뽑기 기록"). */
@@ -2311,6 +2315,47 @@ async function doFuseCosmetics(items: unknown) {
   return { ok: true as const, message, result: { ...res, itemName: name }, view: await fusionData() };
 }
 
+/** 서버가 정한 경험치를 이 PC 의 동물에 반영한다(키우는 동물이면 살아 있는 상태에도). 키우지 않는 동물이 레벨이 올랐으면 그 마리의 레벨 보상도 받는다. */
+function applyTargetXp(target: string, targetXp: number): void {
+  const after = collection.pets[target];
+  if (after) {
+    if (after.pet.xp < targetXp) collection = { ...collection, pets: { ...collection.pets, [target]: { ...after, pet: { ...after.pet, xp: targetXp } } } };
+    if (target === collection.active) {
+      pet = { ...pet, xp: Math.max(pet.xp, targetXp) };
+      persist();
+    } else {
+      const reward = levelRewards(collection, target);
+      collection = reward.collection;
+      if (reward.tickets > 0 && !serverAward('level', reward.tickets, reward.tickets, `${target}:${reward.level}`, (g) => L(`레벨 ${reward.level} 보상! 뽑기권 +${g}장`, `Level ${reward.level} reward! +${g} ticket(s)`))) {
+        announceTickets(L(`레벨 ${reward.level} 보상! 뽑기권 +${reward.tickets}장`, `Level ${reward.level} reward! +${reward.tickets} ticket(s)`));
+      }
+    }
+    saveCollectionSafe();
+  }
+  refreshCollection();
+}
+
+/** 경험치 쿠폰을 내 동물 한 마리에게 쓴다(성장 창). 판정은 서버가 하고, 서버가 아는 경험치에 더하니 먼저 올려 둔다. */
+async function doUseCoupon(target: unknown, count: unknown) {
+  const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
+  if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
+  if (typeof target !== 'string' || !collection.pets[target]) return fail(L('경험치 먹이를 줄 동물을 골라 주세요', 'Pick an animal to give treats to'));
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > COUPON_MAX_USE) return fail(L('경험치 먹이는 한 번에 1~100개까지 줄 수 있어요', 'You can give 1-100 treats at a time'));
+  collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
+  const xp = Math.floor(collection.pets[target]!.pet.xp);
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target) && xp > 0) await serverGame.reportPetProgress({ [target]: xp });
+  const before = levelOf(collection.pets[target]!.pet.xp);
+  const r = await serverGame.useXpCoupon(target, count);
+  if (!r.ok) return fail(r.message);
+  await syncAfterPetChange();
+  applyTargetXp(target, r.result.target_xp);
+  const lv = levelOf(collection.pets[target]?.pet.xp ?? r.result.target_xp);
+  const name = collection.pets[target]?.name || (collection.pets[target] ? getSpecies(collection.pets[target]!.pet.speciesId).name : '');
+  const message = L(`${name}에게 경험치 먹이 ${r.result.used}개를 줬어요! 경험치 +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`, `Gave ${r.result.used} XP treat(s) to ${nameEn(name)}! XP +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`);
+  say(message);
+  return { ok: true as const, message, result: { ...r.result, level_before: before, level_after: lv }, view: collectionData() };
+}
+
 async function doFeedPet(target: unknown, foods: unknown) {
   const fail = async (message: string) => ({ ok: false as const, message, view: collectionData() });
   if (!serverOn() || !serverGame) return fail(NEED_LOGIN());
@@ -2331,24 +2376,7 @@ async function doFeedPet(target: unknown, foods: unknown) {
   const r = await serverGame.feedPet(target, foods as string[]);
   if (!r.ok) return fail(r.message);
   await syncAfterPetChange();
-  const after = collection.pets[target];
-  if (after) {
-    // 서버가 정한 경험치를 이 PC 의 동물에 반영한다(키우는 동물이면 살아 있는 상태에도)
-    if (after.pet.xp < r.result.target_xp) collection = { ...collection, pets: { ...collection.pets, [target]: { ...after, pet: { ...after.pet, xp: r.result.target_xp } } } };
-    if (target === collection.active) {
-      pet = { ...pet, xp: Math.max(pet.xp, r.result.target_xp) };
-      persist();
-    } else {
-      // 키우지 않는 동물이 레벨이 올랐으면 그 마리의 레벨 보상도 받는다
-      const reward = levelRewards(collection, target);
-      collection = reward.collection;
-      if (reward.tickets > 0 && !serverAward('level', reward.tickets, reward.tickets, `${target}:${reward.level}`, (g) => L(`레벨 ${reward.level} 보상! 뽑기권 +${g}장`, `Level ${reward.level} reward! +${g} ticket(s)`))) {
-        announceTickets(L(`레벨 ${reward.level} 보상! 뽑기권 +${reward.tickets}장`, `Level ${reward.level} reward! +${reward.tickets} ticket(s)`));
-      }
-    }
-    saveCollectionSafe();
-  }
-  refreshCollection();
+  applyTargetXp(target, r.result.target_xp);
   const lv = levelOf(collection.pets[target]?.pet.xp ?? r.result.target_xp);
   const name = collection.pets[target]?.name || (collection.pets[target] ? getSpecies(collection.pets[target]!.pet.speciesId).name : '');
   const message = L(`${name}에게 ${r.result.eaten}마리를 먹였어요! 경험치 +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`, `Fed ${r.result.eaten} animal(s) to ${nameEn(name)}! XP +${r.result.gained}${lv > before ? ` (Lv.${before} → Lv.${lv})` : ''}`);
@@ -2478,9 +2506,14 @@ const checkFriendHighlights = (): Promise<void> => notifier.checkFriendHighlight
 async function syncGithubCommits(announce: boolean, report = false): Promise<void> {
   if (!serverOn() || !serverGame) return;
   const r = await serverGame.syncCommits();
-  if (r && r.granted > 0) say(L(`GitHub 기여 덕분에 게임머니 +${r.granted}!`, `Game money +${r.granted} thanks to your GitHub contributions!`));
+  const coupons = r?.coupons ?? 0;
+  if (r && (r.granted > 0 || coupons > 0)) {
+    const parts = [r.granted > 0 ? L(`게임머니 +${r.granted}`, `game money +${r.granted}`) : '', coupons > 0 ? L(`경험치 먹이 +${coupons}개`, `XP treat +${coupons}`) : ''].filter(Boolean);
+    say(L(`GitHub 기여 덕분에 ${parts.join(', ')}!`, `Thanks to your GitHub contributions: ${parts.join(', ')}!`));
+    if (coupons > 0) refreshCollection();
+  }
   else if (announce && !r) say(L('GitHub 기여는 아직 읽지 못했어요. 나중에 다시 시도해요', 'Could not read GitHub contributions yet. I will try again later'));
-  else if (report && r) say(L('GitHub 기여를 확인했어요. 새로 받을 게임머니가 없어요(1건당 2, 하루 40까지)', 'Checked your GitHub contributions. No new game money (2 per contribution, up to 40 a day)'));
+  else if (report && r) say(L('GitHub 기여를 확인했어요. 새로 받을 보상이 없어요(1건당 게임머니 5·하루 100까지, 3건마다 경험치 먹이 1개·하루 10개까지)', 'Checked your GitHub contributions. Nothing new to receive (5 game money each up to 100 a day, and 1 XP treat per 3 contributions up to 10 a day)'));
 }
 
 /** 연결이 없어서 대기 중이던 뽑기권 획득을 다시 보낸다. */
@@ -3097,6 +3130,7 @@ function setupIpc(): void {
   ipcMain.handle('fusion:pets', (_event, ids: unknown) => doFusePets(ids));
   ipcMain.handle('fusion:cosmetics', (_event, items: unknown) => doFuseCosmetics(items));
   ipcMain.handle('fusion:feed', (_event, target: unknown, foods: unknown) => doFeedPet(target, foods));
+  ipcMain.handle('fusion:coupon', (_event, target: unknown, count: unknown) => doUseCoupon(target, count));
   ipcMain.handle('collection:rename', async (_event, id: unknown, name: unknown) => {
     if (typeof id !== 'string' || !collection.pets[id] || typeof name !== 'string') return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
     let clean = sanitizePetName(name);

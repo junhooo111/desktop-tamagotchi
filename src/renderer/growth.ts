@@ -5,7 +5,7 @@
  */
 import type { Lang } from '../shared/i18n.js';
 import type { CollectionView, PetEntry } from '../shared/collection.js';
-import { FEED_MAX, canFeed, feedGain, feedPreview, xpBar, type FeedOutcome } from '../shared/fusion.js';
+import { COMMITS_PER_COUPON, COUPON_MAX_USE, COUPON_XP, FEED_MAX, canFeed, couponPreview, feedGain, feedPreview, xpBar, type CouponOutcome, type FeedOutcome } from '../shared/fusion.js';
 import { describeStep, passiveOf } from '../shared/passive.js';
 import { RARITIES, RARITY_NAME, RARITY_NAME_EN, type Rarity } from '../shared/rarity.js';
 import { levelTier } from '../shared/pet.js';
@@ -16,6 +16,7 @@ interface GrowthApi {
   get(): Promise<CollectionView>;
   lang?(): Promise<Lang>;
   feed(target: string, foods: string[]): Promise<{ ok: boolean; message: string; result?: FeedOutcome; view: CollectionView }>;
+  useCoupon?(target: string, count: number): Promise<{ ok: boolean; message: string; result?: CouponOutcome; view: CollectionView }>;
   onRefresh(callback: () => void): void;
   close(): void;
 }
@@ -44,6 +45,13 @@ let notice = '';
 const pets = (): PetEntry[] => view?.pets ?? [];
 const main = (): PetEntry | undefined => pets().find((p) => p.petId === mainId);
 const foodEntries = (): PetEntry[] => pets().filter((p) => foods.has(p.petId));
+const coupons = (): number => view?.coupons ?? 0;
+/** 입력칸의 장수(1 이상 100 이하, 가진 수 이하로 맞춘다) */
+const couponCount = (): number => {
+  const raw = Math.floor(Number($<HTMLInputElement>('coupon-n').value));
+  return Math.max(1, Math.min(Number.isFinite(raw) ? raw : 1, COUPON_MAX_USE, Math.max(1, coupons())));
+};
+
 /** 키우는 펫의 레벨 패시브로 정해지는 먹이기 효율(%): 서버가 같은 표로 계산한다 */
 const feedPct = (): number => passiveOf(pets().find((p) => p.active)?.level ?? 0).feedPct;
 
@@ -153,6 +161,62 @@ function renderMainPicker(): void {
     });
     grid.append(card);
   }
+}
+
+// ---------------- 경험치 쿠폰 ----------------
+
+function renderCoupons(): void {
+  const have = coupons();
+  const m = main();
+  $('coupon-label').textContent = t(`🍖 경험치 먹이 ${num(have)}개 (1개 = 경험치 ${COUPON_XP})`, `🍖 XP treats: ${num(have)} (1 treat = ${COUPON_XP} XP)`);
+  $('coupon-n-label').textContent = t('줄 개수', 'How many');
+  $('coupon-all').textContent = t('모두', 'All');
+  $('coupon-use').textContent = t('먹이 주기', 'Give treats');
+  const input = $<HTMLInputElement>('coupon-n');
+  input.max = String(Math.max(1, Math.min(COUPON_MAX_USE, have)));
+  input.disabled = busy || have === 0;
+  $<HTMLButtonElement>('coupon-all').disabled = busy || have === 0;
+  $<HTMLButtonElement>('coupon-use').disabled = busy || have === 0 || !m;
+  const box = $('coupon-preview');
+  if (have === 0) {
+    box.textContent = t(`경험치 먹이는 GitHub 기여 ${COMMITS_PER_COUPON}건마다 1개씩 받아요 (하루 10개까지, GitHub 로그인 필요)`, `You get 1 treat per ${COMMITS_PER_COUPON} GitHub contributions (up to 10 a day, GitHub login needed)`);
+  } else if (m) {
+    const pv = couponPreview(m.xp, couponCount());
+    const after = xpBar(pv.after);
+    const before = xpBar(m.xp);
+    box.textContent = pv.used === 0
+      ? t('이 펫은 경험치가 가득 찼어요', 'This pet already has the maximum XP')
+      : after.level > before.level
+        ? t(`예상: Lv.${before.level} → Lv.${after.level} ✨ (경험치 +${num(pv.gain)})`, `Preview: Lv.${before.level} → Lv.${after.level} ✨ (XP +${num(pv.gain)})`)
+        : t(`예상: 경험치 +${num(pv.gain)} (다음 레벨까지 ${num(after.need - after.into)})`, `Preview: XP +${num(pv.gain)} (${num(after.need - after.into)} to next level)`);
+  } else box.textContent = '';
+}
+
+async function useCoupons(): Promise<void> {
+  const m = main();
+  const use = api().useCoupon;
+  if (busy || !m || !use) return;
+  const n = couponCount();
+  if (coupons() < n) return;
+  busy = true;
+  $('confirm').hidden = true;
+  $('result').textContent = t('먹이는 중…', 'Feeding…');
+  renderActions();
+  renderCoupons();
+  const before = m.xp;
+  const r = await use.call(api(), m.petId, n);
+  if (!r.ok || !r.result) {
+    busy = false;
+    notice = r.message || t('먹이를 주지 못했어요', 'Could not give the treats');
+    if (r.view) view = r.view;
+    render();
+    return;
+  }
+  await playGain(before, r.result);
+  view = r.view;
+  busy = false;
+  notice = r.message;
+  render();
 }
 
 // ---------------- 먹일 펫 ----------------
@@ -280,6 +344,7 @@ function renderActions(): void {
 function render(): void {
   renderPassive();
   renderMain();
+  renderCoupons();
   renderMainPicker();
   renderTray();
   renderChips();
@@ -358,7 +423,7 @@ async function countUp(el: HTMLElement, from: number, to: number, fmt: (n: numbe
   }
 }
 
-async function playGain(before: number, out: FeedOutcome): Promise<void> {
+async function playGain(before: number, out: Pick<FeedOutcome, 'target_xp'>): Promise<void> {
   const portrait = document.querySelector<HTMLElement>('.portrait');
   portrait?.classList.add('glow');
   // 막대를 새 경험치까지 채운다(레벨이 오르면 가득 찼다가 새 레벨에서 시작해 채워진다)
@@ -460,6 +525,12 @@ function bind(): void {
     $<HTMLButtonElement>('confirm-yes').focus();
   });
   $('confirm-yes').addEventListener('click', () => void run());
+  $('coupon-n').addEventListener('input', () => renderCoupons());
+  $('coupon-all').addEventListener('click', () => {
+    $<HTMLInputElement>('coupon-n').value = String(Math.min(COUPON_MAX_USE, Math.max(1, coupons())));
+    renderCoupons();
+  });
+  $('coupon-use').addEventListener('click', () => void useCoupons());
   $('confirm-no').addEventListener('click', () => {
     $('confirm').hidden = true;
   });

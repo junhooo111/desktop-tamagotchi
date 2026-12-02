@@ -32,6 +32,16 @@
         </div>
       </section>
 
+      <section class="coupon" aria-labelledby="coupon-label">
+        <span class="coupon-label" id="coupon-label"></span>
+        <label class="coupon-count"><span id="coupon-n-label"></span>
+          <input id="coupon-n" type="number" min="1" max="100" value="1" inputmode="numeric" />
+        </label>
+        <button id="coupon-all" type="button"></button>
+        <button id="coupon-use" class="primary" type="button" disabled></button>
+        <span class="coupon-preview" id="coupon-preview" role="status"></span>
+      </section>
+
       <section id="main-picker" class="picker" hidden aria-label="키울 펫 고르기">
         <p class="hint">경험치를 올릴 펫을 골라 주세요.</p>
         <div class="grid" id="main-grid"></div>

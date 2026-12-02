@@ -49,9 +49,9 @@ describe('종 목록', () => {
     expect(spriteSet('cat', 'legend')).toBe(spriteSet('cat', 'adult'));
   });
 
-  it('동작별 프레임이 34개 있다', () => {
-    expect(FRAME_NAMES).toHaveLength(34);
-    expect(new Set(FRAME_NAMES).size).toBe(34);
+  it('동작별 프레임이 36개 있다', () => {
+    expect(FRAME_NAMES).toHaveLength(36);
+    expect(new Set(FRAME_NAMES).size).toBe(36);
   });
 });
 

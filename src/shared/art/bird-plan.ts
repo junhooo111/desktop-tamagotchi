@@ -72,6 +72,9 @@ export function birdPlan(): Record<FrameName, Plan> {
     happyB: stand({ wing: 1, eyes: 'happy', mouth: 'none', crouch: -1, tailAngle: 50 }),
     eatA: stand({ headDx: 3, headDy: 6, crouch: 1, eyes: 'happy', mouth: 'open', tailAngle: 60 }),
     eatB: stand({ headDx: 3, headDy: 5, crouch: 1, eyes: 'happy', mouth: 'none', tailAngle: 40 }),
+    // 날기: 날개를 활짝 올렸다가 반쯤 내린다. 발은 접어 올린다.
+    flyA: stand({ dy: -2, wing: 2, eyes: 'happy', mouth: 'open', legs: { ff: leg(), fn: leg(1, 4), bf: leg(), bn: leg(-1, 4) }, tailAngle: 65 }),
+    flyB: stand({ dy: -1, wing: 1, eyes: 'happy', mouth: 'none', legs: { ff: leg(), fn: leg(1, 4), bf: leg(), bn: leg(-1, 4) }, tailAngle: 50 }),
   };
 }
 

@@ -109,6 +109,17 @@ export async function ticketMismatches(db: Db): Promise<{ user_id: string; ticke
   return res.rows;
 }
 
+/** 경험치 쿠폰(xp_coupons)과 원장의 쿠폰 합계가 어긋난 사용자 목록 */
+export async function couponMismatches(db: Db): Promise<{ user_id: string; xp_coupons: number; ledger: number }[]> {
+  const res = await db.query<{ user_id: string; xp_coupons: number; ledger: number }>(`
+    select p.user_id, p.xp_coupons, coalesce(sum(l.delta), 0)::int as ledger
+      from public.profiles p left join public.ledger l on l.user_id = p.user_id and l.currency = 'coupon'
+     group by p.user_id, p.xp_coupons
+    having p.xp_coupons <> coalesce(sum(l.delta), 0)
+  `);
+  return res.rows;
+}
+
 export async function ticketsOf(db: Db, userId: string): Promise<number> {
   const res = await db.query<{ tickets: number }>('select tickets from public.profiles where user_id = $1', [userId]);
   return res.rows[0]!.tickets;

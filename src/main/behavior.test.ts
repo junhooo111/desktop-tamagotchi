@@ -380,3 +380,76 @@ describe('집기·놓기·크기 변경·메뉴 실행', () => {
     expect(trigger(s, 'sleep', ctxOf({ stage: 'egg' }))).toBe(s);
   });
 });
+
+describe('종별 움직임 특성', () => {
+  const T = (over: Partial<NonNullable<StepContext['traits']>> = {}) => ({ walk: 1, run: 1, fly: 1, energy: 1, canFly: false, ...over });
+  const travel = (traits: StepContext['traits'], mode: 'walk' | 'run') => {
+    const s = base({ mode, x: 0, y: 100, targetX: 900, targetY: 100 });
+    return step(s, ctxOf({ dtMs: 1000, ...(traits ? { traits } : {}) })).x;
+  };
+
+  it('걷기·뛰기 속도에 종의 배율을 곱한다', () => {
+    expect(travel(undefined, 'walk')).toBeCloseTo(SPEED.walk, 5);
+    expect(travel(T({ walk: 0.35 }), 'walk')).toBeCloseTo(SPEED.walk * 0.35, 5);
+    expect(travel(T({ run: 2 }), 'run')).toBeCloseTo(SPEED.run * 2, 5);
+    expect(travel(T({ walk: 0.35 }), 'walk')).toBeLessThan(travel(T({ walk: 1.4 }), 'walk'));
+  });
+
+  it('날 수 있는 동물은 멀리 뛰어가야 할 때 날아가고, 날개 없는 동물은 뛴다', () => {
+    expect(goInspect(base({ x: 0, y: 0 }), ctxOf({ traits: T({ canFly: true }) }), 800, 600).mode).toBe('fly');
+    expect(goInspect(base({ x: 0, y: 0 }), ctxOf({ traits: T() }), 800, 600).mode).toBe('run');
+    expect(goInspect(base({ x: 0, y: 0 }), ctxOf({ traits: T({ canFly: true }) }), 50, 20).mode).toBe('run'); // 가까우면 뛴다
+  });
+
+  it('날아가는 속도는 기본 90px/s 에 종 배율을 곱하고, 도착하면 내려앉아 가만히 선다', () => {
+    const s = base({ mode: 'fly', x: 0, y: 100, targetX: 900, targetY: 100 });
+    expect(step(s, ctxOf({ dtMs: 1000, traits: T({ canFly: true, fly: 1.2 }) })).x).toBeCloseTo(SPEED.fly * 1.2, 5);
+    const near = base({ mode: 'fly', x: 880, y: 100, targetX: 900, targetY: 100 });
+    expect(step(near, ctxOf({ dtMs: 1000, traits: T({ canFly: true }) })).mode).toBe('idle');
+  });
+
+  it('쉬고 있을 때 날 수 있는 동물만 날기를 고른다', () => {
+    const roll = (traits: StepContext['traits'], r: number) => step(base({ mode: 'idle', until: 0 }), ctxOf({ rng: seq(r, 0.1, 0.5, 0.5, 0.5, 0.5), ...(traits ? { traits } : {}) })).mode;
+    let flew = 0;
+    for (let i = 0; i < 100; i++) if (roll(T({ canFly: true }), i / 100) === 'fly') flew++;
+    expect(flew).toBeGreaterThan(5);
+    for (let i = 0; i < 100; i++) expect(roll(T(), i / 100)).not.toBe('fly');
+  });
+
+  it('활동성이 높으면 더 많이 움직이고, 낮으면 가만히 앉거나 존다', () => {
+    const moves = (energy: number): number => {
+      let n = 0;
+      for (let i = 0; i < 200; i++) {
+        const m = step(base({ mode: 'idle', until: 0 }), ctxOf({ rng: seq(i / 200, 0.5, 0.5, 0.5), traits: T({ energy }) })).mode;
+        if (m === 'walk' || m === 'run' || m === 'play') n++;
+      }
+      return n;
+    };
+    expect(moves(1.6)).toBeGreaterThan(moves(1));
+    expect(moves(1)).toBeGreaterThan(moves(0.4));
+  });
+
+  it('느긋한 동물은 쉬는 시간이 더 길다', () => {
+    const idleFor = (energy: number) => {
+      const r = step(base({ mode: 'walk', x: 99, y: 100, targetX: 100, targetY: 100 }), ctxOf({ rng: () => 0.5, traits: T({ energy }) }));
+      return r.until - r.since;
+    };
+    expect(idleFor(0.5)).toBeGreaterThan(idleFor(1));
+    expect(idleFor(2)).toBeLessThan(idleFor(1));
+  });
+
+  it('날 수 있는 동물은 높은 데서 떨어져도 천천히 내려와 기절하지 않는다', () => {
+    let s = base({ mode: 'fall', x: 100, y: 0, vy: 0, fallFrom: 0 });
+    const ctx = ctxOf({ dtMs: 33, traits: T({ canFly: true }) });
+    let maxVy = 0;
+    for (let i = 0; i < 400 && s.mode === 'fall'; i++) {
+      s = step(s, ctx);
+      maxVy = Math.max(maxVy, s.vy);
+    }
+    expect(maxVy).toBeLessThanOrEqual(140);
+    expect(s.mode).toBe('idle');
+    let t = base({ mode: 'fall', x: 100, y: 0, vy: 0, fallFrom: 0 });
+    for (let i = 0; i < 400 && t.mode === 'fall'; i++) t = step(t, ctxOf({ dtMs: 33 }));
+    expect(t.mode).toBe('dizzy');
+  });
+});

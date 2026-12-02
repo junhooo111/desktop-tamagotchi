@@ -156,6 +156,14 @@ export interface FuseResult {
   rarity?: string | null;
 }
 
+/** 경험치 쿠폰을 쓴 결과(서버가 정한 값) */
+export interface CouponResult {
+  target_xp: number;
+  gained: number;
+  used: number;
+  xp_coupons: number;
+}
+
 export interface FeedResult {
   target_xp: number;
   gained: number;
@@ -178,6 +186,8 @@ export interface ServerState {
   tickets: number;
   /** 게임머니(경매장에서 쓰는 재화) */
   coins: number;
+  /** 경험치 쿠폰(성장 창에서 동물에게 쓴다). 옛 서버에는 없다. */
+  xpCoupons?: number;
   /** 이 계정이 로컬 진행을 이미 서버로 가져왔는가(가져온 뒤에는 서버가 가진 동물이 기준이다) */
   imported: boolean;
   pity: number;
@@ -229,6 +239,8 @@ export function friendlyError(message: string): string {
   if (/github_unavailable/.test(message)) return 'GitHub 에서 기여 수를 읽지 못했어요. 잠시 뒤에 다시 시도해요';
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
+  if (/insufficient_coupons/.test(message)) return '경험치 먹이가 모자라요';
+  if (/xp_full/.test(message)) return '이 동물은 경험치가 이미 가득 찼어요';
   if (/invalid_count/.test(message)) return '1~1,000 사이의 정수로 써 주세요';
   if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
   if (/need_three/.test(message)) return '서로 다른 3개를 골라 주세요';
@@ -364,7 +376,7 @@ export class ServerGame {
   /** 서버의 내 상태를 읽는다. */
   async refresh(): Promise<{ ok: boolean; message?: string }> {
     const [profile, allPets, cos, imp, seenRows] = await Promise.all([
-      this.rpc.select<{ user_id: string; tickets: number; coins: number; pity: number; equipped_pet_id: string | null }>('profiles', 'user_id, tickets, coins, pity, equipped_pet_id'),
+      this.rpc.select<{ user_id: string; tickets: number; coins: number; xp_coupons?: number; pity: number; equipped_pet_id: string | null }>('profiles', 'user_id, tickets, coins, xp_coupons, pity, equipped_pet_id'),
       // 주의: 서버의 읽기 규칙(pets_read)은 "내 펫 + 경매장에 올라온 남의 펫"을 모두 보여 준다. 그래서 owner_id 로 내 것만 걸러야 한다.
       this.selectPets(),
       this.rpc.select<{ kind: string; item_id: string }>('cosmetics', 'kind, item_id'),
@@ -387,6 +399,7 @@ export class ServerGame {
     this.state = {
       tickets: p.tickets,
       coins: p.coins,
+      xpCoupons: typeof p.xp_coupons === 'number' ? p.xp_coupons : 0,
       imported: (imp.data ?? []).length > 0,
       pity: p.pity,
       equippedSpecies: equipped,
@@ -494,14 +507,22 @@ export class ServerGame {
     return r.data;
   }
 
-  /** GitHub 기여 수를 서버가 읽어 게임머니로 바꾼다(기여 1건 = 2, 하루 40). 서버가 준비되지 않았거나 닿지 않으면 null. */
-  async syncCommits(): Promise<{ granted: number; coins: number } | null> {
+  /** GitHub 기여 수를 서버가 읽어 게임머니와 경험치 먹이로 바꾼다(기여 1건 = 5, 하루 100 · 3건마다 먹이 1개, 하루 10개). 서버가 준비되지 않았거나 닿지 않으면 null. */
+  async syncCommits(): Promise<{ granted: number; coins: number; coupons?: number; xp_coupons?: number } | null> {
     if (!this.rpc.invoke) return null;
-    const r = await this.rpc.invoke<{ granted: number; coins: number }>('commits');
+    const r = await this.rpc.invoke<{ granted: number; coins: number; coupons?: number; xp_coupons?: number }>('commits');
     if (r.error) console.error('GitHub 기여 동기화 실패', r.error.message);
     if (r.error || !r.data || typeof r.data.granted !== 'number') return null;
-    if (this.state) this.state = { ...this.state, coins: r.data.coins };
+    if (this.state) this.state = { ...this.state, coins: r.data.coins, ...(typeof r.data.xp_coupons === 'number' ? { xpCoupons: r.data.xp_coupons } : {}) };
     return r.data;
+  }
+
+  /** 경험치 먹이를 한 마리에게 준다(1장 = 경험치 100). 서버가 아는 경험치에 더하니 먼저 reportPetProgress 로 맞춰 둔다. */
+  async useXpCoupon(target: string, count: number): Promise<{ ok: true; result: CouponResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<CouponResult>('use_xp_coupon', { p_target: target, p_count: count });
+    if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
+    if (this.state && typeof r.data.xp_coupons === 'number') this.state = { ...this.state, xpCoupons: r.data.xp_coupons };
+    return { ok: true, result: r.data };
   }
 
   /** 프로필 카드에 그릴 "보여 주기용" 값(색·장식·이름·연속일 등)을 서버에 올린다. 서버가 허용 목록·범위로 다시 거른다. */

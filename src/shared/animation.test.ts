@@ -129,3 +129,21 @@ describe('resolvePose: 놀기', () => {
     expect([0, 600, 1_200].map(flip)).toEqual([false, true, false]);
   });
 });
+
+describe('resolvePose: 날기', () => {
+  it('날 때는 날개를 퍼덕이는 두 프레임을 번갈아 쓰고 위아래로 출렁인다', () => {
+    expect(frames(view({ mode: 'fly' }), [0, 110, 220])).toEqual(['flyA', 'flyB', 'flyA']);
+    const dys = [0, 300, 700, 1000].map((t) => resolvePose(view({ mode: 'fly' }), t).dy);
+    expect(new Set(dys).size).toBeGreaterThan(1);
+    expect(Math.max(...dys)).toBeLessThanOrEqual(0);
+  });
+
+  it('왼쪽으로 날면 뒤집어서 그린다', () => {
+    expect(resolvePose(view({ mode: 'fly', dir: 'left' }), 0).orientation.flip).toBe(true);
+  });
+
+  it('떨어질 때 날 수 있으면 날개를 퍼덕이고, 못 날면 허둥댄다', () => {
+    expect(frames(view({ mode: 'fall', flies: true }), [0, 90])).toEqual(['flyA', 'flyB']);
+    expect(resolvePose(view({ mode: 'fall' }), 0).frame).toBe('fall');
+  });
+});

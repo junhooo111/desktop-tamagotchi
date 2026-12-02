@@ -1,5 +1,6 @@
 /** 펫 화면: 캔버스에 픽셀 스프라이트를 그리고 마우스 입력을 메인으로 넘긴다. */
 import { resolvePose } from '../shared/animation.js';
+import { canFly } from '../shared/traits.js';
 import { BUBBLE_GAP, WINDOW, drawScale, petPixelSize } from '../shared/layout.js';
 import { boundsOf, orientRows } from '../shared/pixel.js';
 import { SIGN_PALETTE, signRows } from '../shared/art/sign.js';
@@ -234,7 +235,7 @@ function draw(now: number): void {
   }
   const scale = drawScale(view.stage, view.scale);
   const rect = petRect(view);
-  const pose = resolvePose(view, now);
+  const pose = resolvePose({ ...view, flies: canFly(view.speciesId, view.stage) }, now);
   const phase = effectPhaseAt(now);
   const rows = rowsFor(view, pose.frame, pose.eyesClosed, pose.orientation.flip, pose.orientation.quarter, phase);
   const sheet = sheetOf(view, phase);

@@ -15,8 +15,9 @@
   ];
   const view = () => ({
     tickets: 3, cost: { species: 3, cosmetic: 2 }, pulls: 0, untilPity: 50, active: 'cat', activePetId: pets.find((p) => p.active)?.petId ?? '',
-    entries: [], pets: pets.map((p) => ({ ...p })), ownedCount: 0, total: 31, cosmeticLeft: 5, chances: [],
+    entries: [], pets: pets.map((p) => ({ ...p })), ownedCount: 0, total: 31, cosmeticLeft: 5, chances: [], coupons,
   });
+  let coupons = 7;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   window.collectionApi = {
     get: async () => view(),
@@ -32,6 +33,16 @@
       t.stage = t.level >= 5 ? 'adult' : 'baby';
       pets = pets.filter((p) => !foods.includes(p.petId));
       return { ok: true, message: `${t.name || t.speciesName}에게 ${fed.length}마리를 먹였어요! 경험치 +${gained}`, result: { target_xp: t.xp, gained, eaten: fed.length, level_before: before, level_after: t.level }, view: view() };
+    },
+    useCoupon: async (target, count) => {
+      await wait(300);
+      const t = pets.find((p) => p.petId === target);
+      const n = Math.min(count, coupons);
+      const before = levelOf(t.xp);
+      t.xp += n * 100;
+      t.level = levelOf(t.xp);
+      coupons -= n;
+      return { ok: true, message: `${t.name || t.speciesName}에게 경험치 먹이 ${n}개를 줬어요! 경험치 +${n * 100}`, result: { target_xp: t.xp, gained: n * 100, used: n, xp_coupons: coupons, level_before: before, level_after: t.level }, view: view() };
     },
     onRefresh() {},
     close() {},

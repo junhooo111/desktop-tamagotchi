@@ -377,3 +377,43 @@ describe('성장 창', () => {
     expect(el('count').textContent).toContain('20/20');
   });
 });
+
+describe('성장 창: 경험치 먹이', () => {
+  async function openWith(coupons: number, useCoupon = vi.fn()) {
+    document.body.innerHTML = pageBody('growth.html');
+    const current = { ...view([pet('main', { active: true, name: '나비', xp: 160, level: 5 })]), coupons } as CollectionView;
+    const api = { get: vi.fn(async () => current), feed: vi.fn(), useCoupon, onRefresh: vi.fn(), close: vi.fn() };
+    (window as unknown as { collectionApi: typeof api }).collectionApi = api;
+    vi.resetModules();
+    await import('./growth.js');
+    await flush();
+    return { api, current };
+  }
+
+  it('가진 개수와 예상 경험치를 보여 주고, 개수를 바꾸면 예상이 바뀐다', async () => {
+    await openWith(5);
+    expect(el('coupon-label').textContent).toContain('경험치 먹이 5개');
+    expect(el('coupon-preview').textContent).toContain('+100');
+    el<HTMLInputElement>('coupon-n').value = '5';
+    el('coupon-n').dispatchEvent(new Event('input'));
+    expect(el('coupon-preview').textContent).toContain('+500');
+    expect(el<HTMLButtonElement>('coupon-use').disabled).toBe(false);
+  });
+
+  it('없으면 쓸 수 없고 받는 방법을 알려 준다', async () => {
+    await openWith(0);
+    expect(el<HTMLButtonElement>('coupon-use').disabled).toBe(true);
+    expect(el('coupon-preview').textContent).toContain('GitHub');
+  });
+
+  it('쓰면 키우는 펫과 개수를 보내고 결과 안내를 보여 준다', async () => {
+    const useCoupon = vi.fn(async () => ({ ok: true, message: '나비에게 경험치 먹이 2개를 줬어요! 경험치 +200', result: { target_xp: 360, gained: 200, used: 2, xp_coupons: 3, level_before: 5, level_after: 5 }, view: { ...view([pet('main', { active: true, name: '나비', xp: 360, level: 5 })]), coupons: 3 } }));
+    await openWith(5, useCoupon);
+    el<HTMLInputElement>('coupon-n').value = '2';
+    el('coupon-use').click();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(useCoupon).toHaveBeenCalledWith('main', 2);
+    expect(el('result').textContent).toContain('경험치 +200');
+    expect(el('coupon-label').textContent).toContain('3개');
+  });
+});

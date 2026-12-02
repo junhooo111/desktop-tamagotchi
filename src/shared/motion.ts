@@ -29,7 +29,9 @@ export type Mode =
   /** 씻는다(거품이 떠오른다) */
   | 'wash'
   /** 응가를 한다(웅크려서 끙끙) */
-  | 'poop';
+  | 'poop'
+  /** 날아서 움직인다(날 수 있는 종만) */
+  | 'fly';
 export type PlayKind = 'hop' | 'roll' | 'look';
 
 /** 원본 그림(오른쪽을 보고 서 있음)을 먼저 좌우로 뒤집고, 시계 방향으로 quarter 번 돌린다. */

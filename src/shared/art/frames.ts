@@ -17,6 +17,7 @@
  *   alertA/B       문제를 찾아 알리기: 눈이 커지고 통통 뛴다
  *   happyA/B       쓰다듬을 때 좋아하기
  *   eatA/B         먹기: 오물오물
+ *   flyA/B         날기: 날개를 퍼덕이며 떠 있다(날 수 있는 종만 쓴다. 날개가 없는 몸이면 점프 자세를 닮은 떠 있는 모습)
  */
 export const FRAME_NAMES = [
   'idleA',
@@ -53,6 +54,8 @@ export const FRAME_NAMES = [
   'happyB',
   'eatA',
   'eatB',
+  'flyA',
+  'flyB',
 ] as const;
 
 export type FrameName = (typeof FRAME_NAMES)[number];

@@ -477,6 +477,8 @@ export interface CollectionView {
   cosmeticLeft: number;
   /** 최근 뽑기 기록(최근 것이 앞). 메인이 이름을 채워서 넘긴다. */
   history?: HistoryRow[];
+  /** 가진 경험치 쿠폰 수(서버가 알려 준다. 로그인하지 않았거나 모르면 0) */
+  coupons?: number;
   /** 등급별 확률: 동물이 있는 등급만, 낮은 등급부터 */
   chances: Array<{ rarity: Rarity; count: number; each: number; total: number }>;
 }

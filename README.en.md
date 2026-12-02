@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.29.1** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.30.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -55,7 +55,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 
 | | |
 |---|---|
-| What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult |
+| What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult. Each animal moves at its own pace (a turtle is slow and laid-back, a horse is fast), and birds and winged animals really fly (peacocks, penguins and chicks cannot) |
 | Collecting | Collect 39 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
 | Dressing up | 37 accessories, 12 neck items, 9 effects, 22 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
 | Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |
@@ -242,7 +242,7 @@ When logged in you can buy and sell pets with other players. Right-click → **`
 - **How to earn it** (amounts and daily caps are set by the server):
   - Care: 5 per 10 care actions (up to 100 a day)
   - Achievements: 30 each (up to 300 a day)
-  - **GitHub contributions**: 2 each (up to 40 a day)
+  - **GitHub contributions**: 5 each (up to 100 a day), plus 🍖 1 XP treat per 3 contributions (up to 10 a day; give it to any pet in the Growth window for 100 XP each)
   - **Learning**: card confirmation 10, quiz bonus 5, fixing a problem 20, reading an FE tip 2 (up to 150 a day)
 - **Buying**: pets for sale are listed cheapest first; buying makes it yours immediately.
 - **Selling**: list a pet from the `Sell my pets` tab at a price from 1 to 1,000,000. When it sells you receive the **full price with no fee**. You can remove a listing with `Remove`. You can sell even your last pet (you will have no pet to raise, but it stays in your codex, and you can meet it again through gacha or the auction house).

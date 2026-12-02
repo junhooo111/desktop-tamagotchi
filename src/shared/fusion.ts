@@ -30,6 +30,16 @@ export const FEED_MAX = 20;
 /** 경험치 상한(서버와 같다) */
 export const XP_CAP = 2_000_000;
 
+/** 경험치 쿠폰 1장이 올려 주는 경험치(서버 use_xp_coupon 과 같다) */
+export const COUPON_XP = 100;
+/** 쿠폰을 한 번에 쓸 수 있는 최대 장수 */
+export const COUPON_MAX_USE = 100;
+/** GitHub 기여 보상(서버 grant_commit_coins 와 같다): 기여 1건당 게임머니와 하루 상한, 쿠폰 1장에 필요한 기여 수와 하루 상한 */
+export const COMMIT_COINS_EACH = 5;
+export const COMMIT_COINS_DAY_CAP = 100;
+export const COMMITS_PER_COUPON = 3;
+export const COUPON_DAY_CAP = 10;
+
 export const nextRarity = (r: Rarity): Rarity | null => {
   const i = RARITIES.indexOf(r);
   return i >= 0 && i < RARITIES.length - 1 ? RARITIES[i + 1]! : null;
@@ -43,6 +53,15 @@ export function feedPreview(targetXp: number, foods: readonly Pick<PetEntry, 'xp
   const gain = foods.reduce((n, f) => n + feedGain(f.xp, f.rarity, pct), 0);
   const after = Math.min(XP_CAP, targetXp + gain);
   return { gain: after - targetXp, after };
+}
+
+/** 쿠폰 count 장을 썼을 때 실제로 쓰는 장수와 받는 경험치, 쓴 뒤 경험치(상한을 넘기지 않는 만큼만 쓴다) */
+export function couponPreview(targetXp: number, count: number): { used: number; gain: number; after: number } {
+  const xp = Math.max(0, Math.floor(targetXp));
+  const room = Math.ceil((XP_CAP - xp) / COUPON_XP);
+  const used = Math.max(0, Math.min(Math.floor(count), COUPON_MAX_USE, room));
+  const after = Math.min(XP_CAP, xp + used * COUPON_XP);
+  return { used, gain: after - xp, after };
 }
 
 /** 한 등급이 연속으로 몇 번 더 실패해도 되는가(확정까지 남은 실패 횟수). fails 는 지금까지 연속 실패한 횟수. */
@@ -97,6 +116,18 @@ export interface FuseOutcome {
   item_id?: string | null;
   itemName?: string | null;
   rarity?: string | null;
+}
+
+/** 경험치 쿠폰 쓰기 결과 */
+export interface CouponOutcome {
+  /** 대상이 쓴 뒤 가진 경험치(서버가 정한 값) */
+  target_xp: number;
+  gained: number;
+  used: number;
+  /** 쓰고 남은 쿠폰 */
+  xp_coupons: number;
+  level_before: number;
+  level_after: number;
 }
 
 /** 경험치 먹이기 결과 */

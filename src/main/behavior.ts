@@ -7,6 +7,7 @@
  */
 import type { Dir, Mode, PlayKind, Surface } from '../shared/motion.js';
 import type { Stage } from '../shared/pet.js';
+import { DEFAULT_TRAITS, type MoveTraits } from '../shared/traits.js';
 
 export interface Rect {
   x: number;
@@ -62,10 +63,25 @@ export interface StepContext {
   /** 마우스가 가만히 있은 시간(ms) */
   cursorIdleMs: number;
   stage: Stage;
+  /** 이 종의 움직임 특성(속도 배율·활동성·날 수 있는지). 없으면 모두 평균이다. */
+  traits?: MoveTraits;
 }
 
 /** 초당 이동 픽셀 */
-export const SPEED = { walk: 35, run: 100, climb: 28, slip: 100, roll: 32 } as const;
+export const SPEED = { walk: 35, run: 100, climb: 28, slip: 100, roll: 32, fly: 90 } as const;
+/** 날 때 이 높이(px)보다 느리게 떨어진다: 날 수 있는 동물이 떨어질 때의 최대 낙하 속도 */
+export const GLIDE_VY = 140;
+/** 이 거리(펫 크기 배수)보다 멀리 뛰어가야 하면 날 수 있는 동물은 날아간다 */
+const FLY_FROM = 3;
+
+const traitsOf = (ctx: StepContext): MoveTraits => ctx.traits ?? DEFAULT_TRAITS;
+/** 활동성은 너무 극단적이지 않게 묶는다 */
+const energyOf = (ctx: StepContext): number => Math.min(2.5, Math.max(0.25, traitsOf(ctx).energy));
+/** 이동 방식별 초당 이동 픽셀(종별 배율을 곱한다) */
+const travelSpeed = (mode: 'walk' | 'run' | 'fly', ctx: StepContext): number => {
+  const t = traitsOf(ctx);
+  return mode === 'fly' ? SPEED.fly * t.fly : mode === 'run' ? SPEED.run * t.run : SPEED.walk * t.walk;
+};
 export const GRAVITY = 1800;
 /** 마우스를 이 시간 이상 가만히 두면 펫이 매달리러 온다 */
 export const HANG_AFTER_MS = 10_000;
@@ -179,13 +195,14 @@ const areaContains = (a: Rect, x: number, y: number): boolean => x >= a.x && x <
 // ---- 상태 전환 도우미 ----
 
 function toIdle(s: BehaviorState, ctx: StepContext, minMs: number, maxMs: number, dir?: Dir): BehaviorState {
+  const lazy = 1 / energyOf(ctx); // 느긋한 동물은 오래 쉬고 부산한 동물은 금방 다시 움직인다
   return {
     ...s,
     mode: 'idle',
     surface: 'floor',
     dir: dir ?? horizontal(s.dir),
     since: ctx.now,
-    until: ctx.now + rand(ctx.rng, minMs, maxMs),
+    until: ctx.now + rand(ctx.rng, minMs, maxMs) * lazy,
     then: 'none',
     vy: 0,
   };
@@ -194,15 +211,18 @@ function toIdle(s: BehaviorState, ctx: StepContext, minMs: number, maxMs: number
 function startTravel(
   s: BehaviorState,
   ctx: StepContext,
-  mode: 'walk' | 'run',
+  mode: 'walk' | 'run' | 'fly',
   tx: number,
   ty: number,
   then: Then,
   side: Side = s.side,
 ): BehaviorState {
+  // 날 수 있는 동물은 멀리 뛰어가는 대신 날아간다
+  const far = Math.hypot(tx - s.x, ty - s.y) > ctx.size * FLY_FROM;
+  const how = mode === 'run' && traitsOf(ctx).canFly && far ? 'fly' : mode;
   return {
     ...s,
-    mode,
+    mode: how,
     surface: 'floor',
     dir: tx >= s.x ? 'right' : 'left',
     since: ctx.now,
@@ -223,7 +243,7 @@ function randomPlay(rng: () => number, egg: boolean): PlayKind {
   return r < 0.4 ? 'hop' : r < 0.75 ? 'roll' : 'look';
 }
 
-function startRoute(s: BehaviorState, ctx: StepContext, mode: 'walk' | 'run'): BehaviorState {
+function startRoute(s: BehaviorState, ctx: StepContext, mode: 'walk' | 'run' | 'fly'): BehaviorState {
   const spot = pickSpot(ctx.areas, ctx.size, ctx.rng, s.home);
   return spot ? startTravel(s, ctx, mode, spot.x, spot.y, 'none') : toIdle(s, ctx, 2_000, 4_000);
 }
@@ -298,7 +318,7 @@ export function clampToAreas(
 export function canInspect(s: BehaviorState, stage: Stage): boolean {
   // 혼자 놀게 두는 중에는 문제 자리로 달려가지 않는다.
   if (stage === 'egg' || s.then !== 'none' || s.home) return false;
-  return s.mode === 'idle' || s.mode === 'walk' || s.mode === 'run' || s.mode === 'play' || s.mode === 'sit';
+  return s.mode === 'idle' || s.mode === 'walk' || s.mode === 'run' || s.mode === 'fly' || s.mode === 'play' || s.mode === 'sit';
 }
 
 /** 지금 하는 동작이 끝나기 전에는 새 돌봄(쓰다듬기·밥·놀기·씻기)을 받지 않는다. */
@@ -328,7 +348,7 @@ export function startStroll(s: BehaviorState, ctx: StepContext): BehaviorState {
  */
 export function cancelStroll(s: BehaviorState, now: number): BehaviorState {
   if (s.strollUntil <= now) return s;
-  const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'sit', 'doze', 'sleep'];
+  const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'fly', 'sit', 'doze', 'sleep'];
   if (!FOLLOWING.includes(s.mode) || s.then !== 'none') return { ...s, strollUntil: 0 };
   return { ...s, strollUntil: 0, mode: 'idle', surface: 'floor', since: now, until: now + 1_500, then: 'none' };
 }
@@ -452,6 +472,7 @@ export function step(s: BehaviorState, ctx: StepContext): BehaviorState {
       return stepIdle(s, ctx);
     case 'walk':
     case 'run':
+    case 'fly':
       return stepTravel(s, ctx);
     case 'doze':
       if (ctx.now < s.until) return s;
@@ -497,7 +518,7 @@ function stepStroll(s: BehaviorState, ctx: StepContext): BehaviorState | null {
   if (ctx.now >= s.strollUntil) {
     return { ...s, strollUntil: 0, restUntil: ctx.now + REST_MS, mode: 'sit', surface: 'floor', since: ctx.now, until: ctx.now + 8_000, then: 'none' };
   }
-  const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'sit', 'doze', 'sleep'];
+  const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'fly', 'sit', 'doze', 'sleep'];
   if (!FOLLOWING.includes(s.mode) || s.then !== 'none') return null;
   const left = ctx.cursor.x >= s.x + ctx.size / 2; // 마우스가 오른쪽에 있으면 그 왼쪽에, 아니면 오른쪽에 선다
   const tx = ctx.cursor.x - ctx.size / 2 + (left ? -1 : 1) * ctx.size * FOLLOW_GAP;
@@ -508,8 +529,8 @@ function stepStroll(s: BehaviorState, ctx: StepContext): BehaviorState | null {
   const dist = Math.hypot(dx, dy);
   const facing: Dir = ctx.cursor.x >= s.x + ctx.size / 2 ? 'right' : 'left';
   if (dist <= ctx.size * 0.35) return { ...s, mode: 'idle', surface: 'floor', dir: facing, since: s.mode === 'idle' ? s.since : ctx.now, until: ctx.now + 400 };
-  const mode = dist > ctx.size * 4 ? 'run' : 'walk';
-  const stepPx = Math.min(dist, (SPEED[mode] * ctx.dtMs) / 1000);
+  const mode = dist > ctx.size * 4 ? (traitsOf(ctx).canFly ? 'fly' : 'run') : 'walk';
+  const stepPx = Math.min(dist, (travelSpeed(mode, ctx) * ctx.dtMs) / 1000);
   return {
     ...s,
     mode,
@@ -534,12 +555,26 @@ function stepIdle(s: BehaviorState, ctx: StepContext): BehaviorState {
     if (r < 0.8) return startPlay(s, ctx, 'hop');
     return toIdle(s, ctx, 2_000, 6_000);
   }
-  if (r < 0.3) return startRoute(s, ctx, 'walk');
-  if (r < 0.4) return startRoute(s, ctx, 'run');
-  if (r < 0.5) return { ...s, mode: 'sit', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 4_000, 9_000) };
-  if (r < 0.58) return { ...s, mode: 'doze', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 3_000, 7_000) };
-  if (r < 0.72) return startPlay(s, ctx, randomPlay(ctx.rng, false));
-  if (r < 0.85) return startWallRoute(s, ctx);
+  // 활동성이 높으면 걷고 뛰고 놀 무게가, 낮으면 앉고 졸고 가만히 있을 무게가 커진다(평균 1 이면 예전과 같은 비율이다).
+  const e = energyOf(ctx);
+  const flies = traitsOf(ctx).canFly;
+  const choices: Array<[number, () => BehaviorState]> = [
+    [30 * e, () => startRoute(s, ctx, 'walk')],
+    [10 * e, () => startRoute(s, ctx, 'run')],
+    [10 / e, () => ({ ...s, mode: 'sit', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 4_000, 9_000) / e })],
+    [8 / e, () => ({ ...s, mode: 'doze', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 3_000, 7_000) })],
+    [14 * e, () => startPlay(s, ctx, randomPlay(ctx.rng, false))],
+    // 날 수 있는 동물은 벽을 기어오르는 대신 날아다닌다
+    [(flies ? 3 : 13) * e, () => startWallRoute(s, ctx)],
+    [flies ? 14 * e : 0, () => startRoute(s, ctx, 'fly')],
+    [15 / e, () => toIdle(s, ctx, 2_000, 6_000)],
+  ];
+  const total = choices.reduce((n, [w]) => n + w, 0);
+  let roll = r * total;
+  for (const [w, act] of choices) {
+    roll -= w;
+    if (roll < 0) return act();
+  }
   return toIdle(s, ctx, 2_000, 6_000);
 }
 
@@ -554,7 +589,7 @@ function stepTravel(s: BehaviorState, ctx: StepContext): BehaviorState {
   const dx = targetX - s.x;
   const dy = targetY - s.y;
   const dist = Math.hypot(dx, dy);
-  const stepPx = (SPEED[s.mode === 'run' ? 'run' : 'walk'] * ctx.dtMs) / 1000;
+  const stepPx = (travelSpeed(s.mode === 'run' || s.mode === 'fly' ? s.mode : 'walk', ctx) * ctx.dtMs) / 1000;
 
   if (dist <= stepPx) {
     const arrived = { ...s, x: targetX, y: targetY, targetX, targetY };
@@ -583,7 +618,7 @@ function inwardDir(side: Side): Dir {
 
 function stepClimb(s: BehaviorState, ctx: StepContext): BehaviorState {
   const dy = s.targetY - s.y;
-  const stepPx = (SPEED.climb * ctx.dtMs) / 1000;
+  const stepPx = (SPEED.climb * traitsOf(ctx).walk * ctx.dtMs) / 1000;
   if (Math.abs(dy) <= stepPx) return toIdle({ ...s, y: s.targetY }, ctx, 1_000, 3_000, inwardDir(s.side));
   if (ctx.rng() < (SLIP_PER_SEC * ctx.dtMs) / 1000) {
     return { ...s, mode: 'slip', dir: 'down', since: ctx.now, until: ctx.now + rand(ctx.rng, 700, 1_400) };
@@ -607,7 +642,7 @@ function stepPlay(s: BehaviorState, ctx: StepContext): BehaviorState {
   if (s.play !== 'roll') return s;
   const area = currentArea(s, ctx);
   const dirSign = s.dir === 'left' ? -1 : 1;
-  let x = s.x + (dirSign * SPEED.roll * ctx.dtMs) / 1000;
+  let x = s.x + (dirSign * SPEED.roll * traitsOf(ctx).walk * ctx.dtMs) / 1000;
   if (area) x = Math.min(Math.max(x, area.x), area.x + area.width - ctx.size);
   return { ...s, x };
 }
@@ -623,11 +658,13 @@ function stepFall(s: BehaviorState, ctx: StepContext): BehaviorState {
   const area = currentArea(s, ctx);
   if (!area) return toIdle(s, ctx, 1_000, 2_500);
   const ground = area.y + area.height - ctx.size;
-  const vy = s.vy + (GRAVITY * ctx.dtMs) / 1000;
+  // 날 수 있는 동물은 날개를 펴서 천천히 내려오고, 아무리 높아도 기절하지 않는다.
+  const glide = traitsOf(ctx).canFly;
+  const vy = glide ? Math.min(GLIDE_VY, s.vy + (GRAVITY * ctx.dtMs) / 1000) : s.vy + (GRAVITY * ctx.dtMs) / 1000;
   const y = s.y + (vy * ctx.dtMs) / 1000;
   if (y >= ground) {
     // 높은 데서 떨어졌으면 기절해서 헤롱헤롱한다.
-    if (ground - s.fallFrom >= FAINT_FALL_PX) {
+    if (!glide && ground - s.fallFrom >= FAINT_FALL_PX) {
       return { ...s, y: ground, vy: 0, mode: 'dizzy', surface: 'floor', since: ctx.now, until: ctx.now + DIZZY_MS, then: 'none' };
     }
     return toIdle({ ...s, y: ground }, ctx, 1_000, 2_500);

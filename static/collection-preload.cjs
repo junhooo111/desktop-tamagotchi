@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('collectionApi', {
   fusePets: (ids) => ipcRenderer.invoke('fusion:pets', ids),
   fuseCosmetics: (items) => ipcRenderer.invoke('fusion:cosmetics', items),
   feed: (target, foods) => ipcRenderer.invoke('fusion:feed', target, foods),
+  useCoupon: (target, count) => ipcRenderer.invoke('fusion:coupon', target, count),
   onRefresh: (callback) => ipcRenderer.on('collection:refresh', () => callback()),
   close: () => ipcRenderer.send('collection:close'),
 });

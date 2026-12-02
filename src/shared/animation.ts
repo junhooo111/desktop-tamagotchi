@@ -13,6 +13,8 @@ export interface MotionView {
   play: PlayKind;
   /** 이 동작이 시작된 시각(ms) */
   since: number;
+  /** 날 수 있는 모습인가(날개 달린 종). 떨어질 때 허둥대지 않고 날개를 펴서 내려온다. */
+  flies?: boolean;
 }
 
 export interface Pose {
@@ -50,6 +52,7 @@ const STRUGGLE: readonly FrameName[] = ['hangB', 'hangA'];
 const ALERT: readonly FrameName[] = ['alertA', 'alertB'];
 const HAPPY: readonly FrameName[] = ['happyA', 'happyB'];
 const EAT: readonly FrameName[] = ['eatA', 'eatB'];
+const FLY: readonly FrameName[] = ['flyA', 'flyB'];
 
 /** 점프 한 번에 걸리는 시간과, 정점까지 올라가는 그림 픽셀 높이 */
 export const HOP_MS = 1_000;
@@ -107,7 +110,11 @@ export function resolvePose(v: MotionView, now: number): Pose {
     case 'carried':
       return make(pick(STRUGGLE, now, 120), { orientation: FRONT });
     case 'fall':
-      return make('fall');
+      // 날 수 있는 동물은 날개를 퍼덕이며 내려온다
+      return v.flies ? make(pick(FLY, now, 90), { dy: -1 }) : make('fall');
+    case 'fly':
+      // 날개를 퍼덕이며 위아래로 살짝 출렁인다
+      return make(pick(FLY, now, 110), { dy: Math.round(Math.sin(now / 230) * 1.5) - 1 });
     case 'alert':
       return make(pick(ALERT, now, 300), { alert: true });
     case 'happy':

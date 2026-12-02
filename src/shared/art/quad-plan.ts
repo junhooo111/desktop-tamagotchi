@@ -102,6 +102,9 @@ export function quadPlan(gait: Gait): Record<FrameName, Plan> {
     happyB: stand({ eyes: 'happy', mouth: 'smile', tailAngle: 50, crouch: -1 }),
     eatA: stand({ crouch: 1, headDx: 3, headDy: 5, eyes: 'happy', mouth: 'chew', ears: 'back', tailAngle: 35 }),
     eatB: stand({ crouch: 1, headDx: 3, headDy: 3, eyes: 'happy', mouth: 'none', ears: 'back', tailAngle: 50 }),
+    // 날기: 날개 달린 동물(용·전설 단계)이 떠 있는 모습. 다리를 모으고 몸을 쭉 편다.
+    flyA: stand({ dy: -2, stretch: 0.5, legs: { ff: leg(3, 4), fn: leg(3, 4), bf: leg(-3, 4), bn: leg(-3, 4) }, eyes: 'happy', mouth: 'open', ears: 'back', tailAngle: 30 }),
+    flyB: stand({ dy: -1, stretch: 0.7, legs: { ff: leg(4, 3), fn: leg(4, 3), bf: leg(-4, 3), bn: leg(-4, 3) }, eyes: 'happy', mouth: 'smile', ears: 'back', tailAngle: 20 }),
   };
   return plan;
 }

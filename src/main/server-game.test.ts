@@ -71,6 +71,7 @@ describe('ServerGame.refresh / activate', () => {
     expect(g.state).toEqual({
       tickets: 15,
       coins: 230,
+      xpCoupons: 0,
       imported: true,
       pity: 7,
       equippedSpecies: 'dragon',
@@ -489,6 +490,14 @@ describe('조합과 먹이기 서버 호출', () => {
     expect(calls[0]).toMatchObject({ fn: 'pet_feed', args: { p_target: 't', p_food: ['a', 'b', 'c'] } });
   });
 
+  it('쓰면 대상과 개수를 보내고 남은 수를 상태에 반영하며, 모자라면 안내한다', async () => {
+    const { g, calls } = game({ use_xp_coupon: () => ok({ target_xp: 330, gained: 300, used: 3, xp_coupons: 2 }) });
+    expect(await g.useXpCoupon('t', 3)).toEqual({ ok: true, result: { target_xp: 330, gained: 300, used: 3, xp_coupons: 2 } });
+    expect(calls[0]).toMatchObject({ fn: 'use_xp_coupon', args: { p_target: 't', p_count: 3 } });
+    const bad = game({ use_xp_coupon: () => fail('insufficient_coupons') });
+    expect(await bad.g.useXpCoupon('t', 9)).toMatchObject({ ok: false, message: expect.stringContaining('모자라') });
+  });
+
   it('조합 현황은 서버에 함수가 없으면 null 이다', async () => {
     expect(await game({}).g.fusionState()).toBeNull();
     const rows = [{ kind: 'pet', tier: 'common', chance: 0.8, fails: 0 }];
@@ -594,4 +603,15 @@ describe('펫 맡아주기 서버 호출', () => {
     const { g } = game({ sitting_cancel: () => fail('not_requested') });
     expect(await g.sittingCancel('x')).toMatchObject({ ok: false, message: '이미 답했거나 만료된 요청이에요' });
   });
+});
+
+describe('경험치 먹이(쿠폰)', () => {
+  it('기여 동기화 결과의 쿠폰 수를 상태에 반영한다', async () => {
+    const base = fakeRpc({}, profileTables).rpc;
+    const g = new ServerGame({ ...base, invoke: async <T,>() => ok({ granted: 10, coins: 120, coupons: 1, xp_coupons: 4 }) as RpcResult<T> }, tmpDir());
+    await g.refresh();
+    expect((await g.syncCommits())?.coupons).toBe(1);
+    expect(g.state?.xpCoupons).toBe(4);
+  });
+
 });

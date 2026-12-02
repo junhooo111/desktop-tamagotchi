@@ -7,9 +7,11 @@ import {
   FUSION_CHANCE,
   FUSION_MAX_TRIES,
   FUSION_SURE_AFTER,
+  COUPON_XP,
   XP_CAP,
   canFeed,
   checkPetFusion,
+  couponPreview,
   feedGain,
   feedPreview,
   nextRarity,
@@ -98,5 +100,22 @@ describe('조합 확인(화면 안내용)', () => {
     expect(canFeed(pet('a'))).toBe(true);
     expect(canFeed(pet('a', { active: true }))).toBe(true); // 키우는 동물도 먹이가 된다(0046)
     expect(canFeed(pet('a', { locked: true }))).toBe(false);
+  });
+});
+
+describe('경험치 먹이(쿠폰)', () => {
+  it('1개에 경험치 100, 개수만큼 더한다', () => {
+    expect(COUPON_XP).toBe(100);
+    expect(couponPreview(30, 3)).toEqual({ used: 3, gain: 300, after: 330 });
+    expect(couponPreview(0, 0)).toEqual({ used: 0, gain: 0, after: 0 });
+  });
+
+  it('상한(2,000,000)을 넘기지 않고 필요한 개수만 쓴다', () => {
+    expect(couponPreview(XP_CAP - 50, 4)).toEqual({ used: 1, gain: 50, after: XP_CAP });
+    expect(couponPreview(XP_CAP, 5)).toEqual({ used: 0, gain: 0, after: XP_CAP });
+  });
+
+  it('한 번에 100개까지만 센다', () => {
+    expect(couponPreview(0, 500).used).toBe(100);
   });
 });
