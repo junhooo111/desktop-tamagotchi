@@ -16,7 +16,7 @@ import { LEGEND_SPECIES, SPECIES, isSpeciesId, speciesOf } from './species.js';
 import { HATCH_XP, createPet, levelOf, stageOf, type PetState, type Stage } from './pet.js';
 import { sanitizePetName } from './settings.js';
 import { VERSION_PATTERN, isNewerVersion } from './version.js';
-import { sameLook, sanitizeLook, type PetLook } from './pet-look.js';
+import { NO_LOOK, sameLook, sanitizeLook, type PetLook } from './pet-look.js';
 import { sanitizeHistory, type HistoryRow, type PullRecord } from './pull-history.js';
 
 // ---- 규칙 값 ----
@@ -452,6 +452,8 @@ export interface PetEntry {
   active: boolean;
   locked: boolean;
   obtainedAt: number;
+  /** 이 개체가 입고 있는 꾸미기(목록 초상화에 그대로 그린다) */
+  look: PetLook;
 }
 
 export interface CollectionView {
@@ -516,6 +518,7 @@ export function buildCollectionView(c: Collection, cosmeticLeft: number): Collec
       active: o.id === c.active,
       locked: o.locked,
       obtainedAt: o.obtainedAt,
+      look: o.look ?? NO_LOOK,
     };
   });
   return {

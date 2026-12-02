@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.29.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.29.1** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -226,6 +226,8 @@ Every animal has a **grade**, and each grade has its own odds; animals inside th
 ### My pets window
 
 Right-click → **`My pets…`**. Every animal you own gets **its own row** (even within the same species): **the one you are raising comes first**, then the rest in your chosen order, each with level, stage, XP, nickname, and a grade tag. You can **search** by name or species, **filter** by grade and lock state, and **sort** by level, XP, grade, date obtained, name or species. **`✏ Name`** changes that one animal's nickname (up to 12 characters; saved per animal and synced to the server, so other PCs show it too). **`🔒 Lock`** keeps an animal out of the auction house (and out of the upcoming fusion and feeding); the server enforces it. Level-up ticket rewards are given once **per animal**. **`Take out`** saves the current animal's state and puts it to rest. Names are set in [Customize](#customize). **Pull history** (in the gacha window) shows your last 100 pulls, and each animal's best level and stage are synced to the server every 5 minutes so the website stays current.
+
+Each animal's portrait shows **the cosmetics it is wearing**, and every card moves: standing still, sitting, sleeping, eating or playing.
 
 ### Gift box
 

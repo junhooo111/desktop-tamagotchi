@@ -1994,7 +1994,10 @@ function collectionData() {
     const [kind = '', item = ''] = r.id.split(':');
     return ['accessory', 'variant', 'neck', 'effect', 'prop'].includes(kind) ? cosmeticName(kind as CosmeticKind, item) : null;
   });
-  return { ...buildCollectionView(collection, cosmeticLeft()), history };
+  const view = buildCollectionView(collection, cosmeticLeft());
+  // 키우는 동물의 꾸미기는 설정이 가장 최신이다(개체에 저장되는 것은 동물을 바꿀 때)
+  const pets = view.pets.map((p) => (p.active ? { ...p, look: lookFromSettings(settings) } : p));
+  return { ...view, pets, history };
 }
 
 /** 뽑을 때마다 뽑기 기록에 한 줄 남긴다(앱·웹 컬렉션의 "뽑기 기록"). */

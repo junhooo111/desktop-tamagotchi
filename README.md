@@ -18,7 +18,7 @@
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="알, 새끼, 성체, 전설로 자라는 모습" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="뽑기 룰렛이 돌다가 멈추는 모습" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="꾸미기를 하나씩 입는 모습" /></p>
 
-> 🐣 **v0.29.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.29.1** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
@@ -211,6 +211,8 @@ xattr -cr "/Applications/Desktop Tamagotchi.app"
 ## 동물 모으기: 뽑기와 내 펫
 
 우클릭 → **`🎟 뽑기…`**(뽑기만 하는 창)과 **`내 펫…`**(가진 동물을 보고 바꾸는 창)이 따로 있어요. 동물은 **뽑기로만** 얻어요. 뽑은 동물은 `내 펫`에 모이고, 그중 **한 마리만 꺼내서** 키웁니다. 동물마다 레벨·상태·이름이 따로 저장되고, 꺼내 두지 않은 동물은 시간이 멈춰 있어요. 아직 못 만난 동물은 `도감·기록…` 에서 볼 수 있어요.
+
+내 펫 목록의 초상화는 그 동물이 **입고 있는 꾸미기 그대로** 보여요. 카드마다 가만히 서 있거나, 앉아 쉬거나, 자거나, 밥을 먹거나, 노는 모습으로 움직입니다.
 
 ### 뽑는 연출 (룰렛)
 

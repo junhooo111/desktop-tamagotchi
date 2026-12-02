@@ -10,7 +10,9 @@ import { COSMETIC_ITEMS, cosmeticRarity, type CosmeticKind } from '../shared/cos
 import { cosmeticName } from '../shared/cosmetic-names.js';
 import type { Effect, Neck } from '../shared/art/extras.js';
 import type { Prop } from '../shared/art/props.js';
-import { paintProp } from './prop-draw.js';
+import { drawPropHalf, paintProp } from './prop-draw.js';
+import { bounceOffset, pickHold, pickState, portraitFrame, statesFor, type PortraitState } from '../shared/portrait.js';
+import { DEFAULT_STYLE } from '../shared/art/style.js';
 import { PROP_COLORS, propRows } from '../shared/art/props.js';
 
 /** 소품 그림을 32x32 칸 가운데(바닥 쪽)에 놓는다(룰렛 칸은 펫과 같은 크기의 그림을 쓴다). */
@@ -80,7 +82,7 @@ let busy = false;
 let refreshAfterPull = false;
 
 /** 도트 그림(문자 격자)을 canvas 에 그린다. silhouette 면 한 색으로 칠해 실루엣만 보인다. */
-function drawSprite(canvas: HTMLCanvasElement, rows: readonly string[], palette: Readonly<Record<string, string>>, scale: number, silhouette?: string): void {
+function drawSprite(canvas: HTMLCanvasElement, rows: readonly string[], palette: Readonly<Record<string, string>>, scale: number, silhouette?: string, dy = 0): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -89,7 +91,7 @@ function drawSprite(canvas: HTMLCanvasElement, rows: readonly string[], palette:
       const color = ch === '.' ? undefined : (silhouette ?? palette[ch]);
       if (!color) return;
       ctx.fillStyle = color;
-      ctx.fillRect(x * scale, y * scale, scale, scale);
+      ctx.fillRect(x * scale, (y + dy) * scale, scale, scale);
     });
   });
 }
@@ -249,6 +251,64 @@ const iga = (word: string): string => {
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '이' : '가';
 };
 
+/** 목록 초상화: 개체가 입은 꾸미기 그대로, 자고·먹고·놀고·가만히 있는 모습을 번갈아 보여 준다. */
+interface Portrait {
+  canvas: HTMLCanvasElement;
+  entry: PetEntry;
+  state: PortraitState;
+  /** 이 상태를 바꿀 틱 */
+  until: number;
+}
+let portraits: Portrait[] = [];
+let portraitTick = 0;
+let portraitTimer: ReturnType<typeof setInterval> | undefined;
+
+function paintPortrait(p: Portrait): void {
+  const e = p.entry;
+  const stage = e.stage === 'egg' ? 'baby' : e.stage;
+  const phase: 0 | 1 = portraitTick % 2 === 0 ? 0 : 1;
+  const set = spriteSet(e.id, stage, { ...DEFAULT_STYLE, variant: e.look.variant, accessory: e.look.accessory, neck: e.look.neck, effect: e.look.effect, effectPhase: phase });
+  const rows = set.frames[portraitFrame(p.state, portraitTick)];
+  drawSprite(p.canvas, rows, set.palette, 2, undefined, bounceOffset(p.state, portraitTick)); // 놀 때는 한 칸씩 통통
+  const ctx = p.canvas.getContext('2d');
+  if (!ctx) return;
+  if (e.look.prop !== 'none') drawPropHalf(ctx, e.look.prop, 46, 46, 2, phase);
+  if (p.state === 'sleep') {
+    // 자는 동안 떠오르는 z (글꼴 없이 칸으로 그린다)
+    ctx.fillStyle = '#6a7fd8';
+    const z = (x: number, y: number): void => {
+      for (const [dx, dy] of Z_CELLS) ctx.fillRect(x + dx * 2, y + dy * 2, 2, 2);
+    };
+    z(48, 6 + (phase === 0 ? 0 : 2));
+  }
+}
+
+const Z_CELLS: ReadonlyArray<readonly [number, number]> = [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]];
+
+function registerPortrait(canvas: HTMLCanvasElement, entry: PetEntry): void {
+  const allowed = statesFor(entry.stage);
+  const first = allowed.length === 1 ? allowed[0]! : pickState(Math.random);
+  const p: Portrait = { canvas, entry, state: first, until: portraitTick + pickHold(Math.random) };
+  portraits.push(p);
+  paintPortrait(p);
+}
+
+/** 0.5초마다 모든 초상화의 프레임을 넘기고, 때가 되면 다른 행동으로 바꾼다. 닫힌 카드(화면에서 사라진 것)는 정리한다. */
+function startPortraitLoop(): void {
+  if (portraitTimer !== undefined) return;
+  portraitTimer = setInterval(() => {
+    portraitTick += 1;
+    portraits = portraits.filter((p) => p.canvas.isConnected);
+    for (const p of portraits) {
+      if (statesFor(p.entry.stage).length > 1 && portraitTick >= p.until) {
+        p.state = pickState(Math.random, p.state);
+        p.until = portraitTick + pickHold(Math.random);
+      }
+      paintPortrait(p);
+    }
+  }, 500);
+}
+
 function petCard(e: PetEntry): HTMLElement {
   const box = document.createElement('div');
   box.className = 'pet' + (e.hidden ? ' hidden-pet' : '') + (e.active ? ' active' : '') + (e.locked ? ' locked' : '') + ` rarity-${e.rarity}`;
@@ -258,9 +318,7 @@ function petCard(e: PetEntry): HTMLElement {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
-  const stage = e.stage === 'egg' ? 'baby' : e.stage;
-  const set = spriteSet(e.id, stage);
-  drawSprite(canvas, set.frames.idleA, set.palette, 2);
+  registerPortrait(canvas, e);
 
   const name = document.createElement('div');
   name.className = 'name';
@@ -354,6 +412,8 @@ function renderPets(): void {
   if (!has('grid')) return;
   const grid = $('grid');
   grid.textContent = '';
+  portraits = [];
+  startPortraitLoop();
   // 같은 종도 마리마다 한 줄이다. 키우는 동물은 어떤 정렬이든 맨 앞에 둔다.
   const shown = listPets(data.pets, listOptions);
   for (const e of shown) grid.append(petCard(e));
