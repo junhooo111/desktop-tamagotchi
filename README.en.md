@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.28.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.29.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -57,7 +57,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 |---|---|
 | What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult |
 | Collecting | Collect 39 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
-| Dressing up | 37 accessories, 11 neck items, 9 effects, 17 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
+| Dressing up | 37 accessories, 12 neck items, 9 effects, 22 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
 | Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |
 | Platforms | **Windows 10/11 (64-bit)**, macOS (preview) |
 | Requirements | Just install it (no admin rights, no Node.js) |
@@ -381,6 +381,10 @@ Right-click → **`My pet` tab → `Customize…`**. The **preview and name fiel
 - **Neck items** (11): Bell collar, Scarf, Bow tie, Pearl necklace, Star necklace, Gold chain, Daisy chain, Necktie, Medal, Rainbow scarf, Diamond necklace.
 - **Effects** (9): Sparkles, Hearts, Music notes, Snowflakes, Flame aura, Bubbles, Petals, Electric sparks, Starlight aura. They **move** in two steps every 0.45 seconds (snow and petals drift down, hearts and bubbles float up). The flame aura and the starlight aura wrap around your pet's outline.
 - **Props** (17): Ball, Bone, Fish, Balloon, Flower pot, Butterfly, Lantern, Dragon egg, Ball of yarn, Kite, Snowman, Rain cloud, Lollipop, Umbrella, Mushroom, Trophy, Crystal ball. Pull-only and tradable. Ground props bounce in front of your pet; the others float at head height. They hide while your pet climbs a wall or hangs from the mouse.
+
+### 🎄 Christmas event (Dec 2, noon KST – Dec 26)
+
+Log in during the event and you automatically receive **one limited cosmetic per day**: Christmas tree, gift box, Rudolph, Santa Claus and Christmas snowman (5 props) plus the Christmas scarf (neck item). All 6 come only from the event, with no gacha or trading.
 
 ### Cosmetic gacha and grades
 

@@ -42,10 +42,13 @@ export const GACHA_ONLY: readonly Accessory[] = ['cap', 'witch', 'chef', 'santa'
 /** 꾸미기 뽑기에 나올 수 있는 장식(업적 전용은 뺀다) */
 export const GACHA_ACCESSORIES: readonly Accessory[] = ACCESSORIES.filter((a) => !ACHIEVEMENT_ONLY.includes(a));
 
-export const NECK_NAMES: Record<Neck, string> = { none: '없음', bell: '방울 목줄', scarf: '스카프', bowtie: '나비넥타이', pearl: '진주 목걸이', starpendant: '별 목걸이', goldchain: '황금 목걸이', daisychain: '데이지 꽃목걸이', necktie: '넥타이', medal: '메달', rainbowscarf: '무지개 스카프', diamond: '다이아 목걸이' };
+/** 기간 한정 이벤트에서만 받는 꾸미기(뽑기·거래 없음) */
+export const EVENT_ONLY_IDS: readonly string[] = ['xmastree', 'giftbox', 'candycane', 'rudolf', 'santaclaus', 'xmassnowman'];
+
+export const NECK_NAMES: Record<Neck, string> = { none: '없음', bell: '방울 목줄', scarf: '스카프', bowtie: '나비넥타이', pearl: '진주 목걸이', starpendant: '별 목걸이', goldchain: '황금 목걸이', daisychain: '데이지 꽃목걸이', necktie: '넥타이', medal: '메달', rainbowscarf: '무지개 스카프', diamond: '다이아 목걸이', candycane: '크리스마스 목도리' };
 export const EFFECT_NAMES: Record<Effect, string> = { none: '없음', sparkles: '반짝이', hearts: '하트', notes: '음표', snow: '눈송이', flameaura: '불꽃 오라', bubbles: '비눗방울', petals: '꽃잎', electric: '전기', starlight: '별빛 오라' };
 
-export const PROP_NAMES: Record<Prop, string> = { none: '없음', ball: '공', bone: '뼈다귀', fish: '생선', balloon: '풍선', pot: '꽃 화분', butterfly: '나비', lantern: '등불', dragonegg: '용의 알', yarn: '털실뭉치', kite: '연', snowman: '눈사람', cloud: '비구름', lollipop: '막대사탕', umbrella: '우산', mushroom: '버섯', trophy: '트로피', crystalball: '수정 구슬' };
+export const PROP_NAMES: Record<Prop, string> = { none: '없음', ball: '공', bone: '뼈다귀', fish: '생선', balloon: '풍선', pot: '꽃 화분', butterfly: '나비', lantern: '등불', dragonegg: '용의 알', yarn: '털실뭉치', kite: '연', snowman: '눈사람', cloud: '비구름', lollipop: '막대사탕', umbrella: '우산', mushroom: '버섯', trophy: '트로피', crystalball: '수정 구슬', xmastree: '크리스마스 트리', giftbox: '선물 상자', rudolf: '루돌프', santaclaus: '산타 할아버지', xmassnowman: '크리스마스 눈사람' };
 
 export const VARIANT_NAMES: Record<Variant, string> = { default: '기본', pastel: '파스텔', deep: '진하게', mono: '흑백', sepia: '세피아', sakura: '벚꽃빛', ocean: '바다빛', gold: '황금빛' };
 export const ACCESSORY_NAMES: Record<Accessory, string> = {
@@ -162,6 +165,9 @@ export function cosmeticCollection(g: Growth, extra: Extra = NO_EXTRA): Cosmetic
 }
 
 /** 목 장식과 효과는 뽑아야만 열린다("없음"은 늘 쓴다) */
+/** 기간 한정 이벤트로만 받는 꾸미기의 안내 문구(뽑기에는 나오지 않는다). 해당 없으면 undefined */
+export const eventHint = (id: string): string | undefined => (EVENT_ONLY_IDS.includes(id) ? '크리스마스 이벤트(12월 2일 낮 12시~26일)에 접속하면 받을 수 있어요' : undefined);
+
 export const neckUnlocked = (n: Neck, extra: Extra = NO_EXTRA): boolean => n === 'none' || (extra.necks ?? []).includes(n);
 export const effectUnlocked = (e: Effect, extra: Extra = NO_EXTRA): boolean => e === 'none' || (extra.effects ?? []).includes(e);
 
@@ -208,9 +214,9 @@ export function buildWardrobe(
     }),
     variants: (Object.keys(VARIANT_NAMES) as Variant[]).map((v) => entry(v, VARIANT_NAMES[v], variantUnlocked(g, v, extra), VARIANT_UNLOCK[v] === undefined ? (FREE_VARIANTS.includes(v) ? '' : '꾸미기 뽑기로만 얻을 수 있어요') : hintOf(VARIANT_UNLOCK[v]))),
     accessories: (Object.keys(ACCESSORY_NAMES) as Accessory[]).map((a) => entry(a, ACCESSORY_NAMES[a], accessoryUnlocked(g, a, extra), accessoryHint(a))),
-    necks: (Object.keys(NECK_NAMES) as Neck[]).map((n) => entry(n, NECK_NAMES[n], neckUnlocked(n, extra), '꾸미기 뽑기로만 얻을 수 있어요')),
+    necks: (Object.keys(NECK_NAMES) as Neck[]).map((n) => entry(n, NECK_NAMES[n], neckUnlocked(n, extra), eventHint(n) ?? '꾸미기 뽑기로만 얻을 수 있어요')),
     effects: (Object.keys(EFFECT_NAMES) as Effect[]).map((e) => entry(e, EFFECT_NAMES[e], effectUnlocked(e, extra), '꾸미기 뽑기로만 얻을 수 있어요')),
-    props: (Object.keys(PROP_NAMES) as Prop[]).map((q) => entry(q, PROP_NAMES[q], propUnlocked(q, extra), '꾸미기 뽑기로만 얻을 수 있어요')),
+    props: (Object.keys(PROP_NAMES) as Prop[]).map((q) => entry(q, PROP_NAMES[q], propUnlocked(q, extra), eventHint(q) ?? '꾸미기 뽑기로만 얻을 수 있어요')),
   };
 }
 

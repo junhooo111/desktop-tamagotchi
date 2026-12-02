@@ -749,3 +749,10 @@
 - 설계(docs/adventure-design.md) 중 패시브만 만들었다(사용자 결정). 키우는 펫 레벨 10·20·30·40·50 단계에 먹이기 효율 +2%p, 조합 성공 +2%p, 선물 상자 뽑기권 +3%p 등이 누적된다(README "패시브"). 모험·진화는 보류.
 - 서버: `_passive_of`·`_my_passive`·`passive_state`, `pet_feed`(효율)·`pet_fuse`·`cosmetic_fuse`·`fusion_state`(확률)에 적용. 앱: `passive.ts`, 먹이기 미리보기·카드의 받는 경험치가 패시브 효율을 따르고, 성장 창 맨 위에 패시브 줄, 조합 창 확률 옆에 `(패시브 +N%p)`, 선물 상자 확률(`rollGift`).
 - 화면(테스트 사이트)으로 성장 창의 패시브 줄을 눈으로 확인했다.
+
+## 2026-12-02 — 크리스마스 이벤트(0052), 모험 취소
+
+- 사용자 결정: 모험 기능은 취소("없던 걸로"), 다음은 크리스마스 이벤트.
+- 이벤트: 한국 시간 12-02 12:00 ~ 12-27 00:00(game_events 'christmas-2026', 한 번만). 접속하면 하루 1개, 안 가진 한정 꾸미기 3종(크리스마스 트리·선물 상자 소품, 캔디케인 목도리) 중 하나를 받는다. 뽑기·거래 없음(gacha=false, tradable=false).
+- 서버 0052: cosmetic_items 3행, event_gift_claims, claim_event_gift(), set_card_extras 허용 목록(pg_get_functiondef 로 목록만 늘림). 앱: refreshEvents 가 이벤트가 열려 있으면 알아서 받고 말풍선으로 알린다(claimChristmasGift).
+- 시험: supabase/tests/christmas-event.test.ts, 그림 지문 스냅샷 갱신. 아직 커밋·배포 전(배포 때 0052 적용 + 카드 함수 재배포 필요).

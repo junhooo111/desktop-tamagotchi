@@ -10,9 +10,9 @@
 import { part, rect, type Grid } from '../pixel.js';
 import { fineDetail } from './detail.js';
 
-export type Neck = 'none' | 'bell' | 'scarf' | 'bowtie' | 'pearl' | 'starpendant' | 'goldchain' | 'daisychain' | 'necktie' | 'medal' | 'rainbowscarf' | 'diamond';
+export type Neck = 'none' | 'bell' | 'scarf' | 'bowtie' | 'pearl' | 'starpendant' | 'goldchain' | 'daisychain' | 'necktie' | 'medal' | 'rainbowscarf' | 'diamond' | 'candycane';
 
-export const NECKS: readonly Neck[] = ['none', 'bell', 'scarf', 'bowtie', 'pearl', 'starpendant', 'goldchain', 'daisychain', 'necktie', 'medal', 'rainbowscarf', 'diamond'];
+export const NECKS: readonly Neck[] = ['none', 'bell', 'scarf', 'bowtie', 'pearl', 'starpendant', 'goldchain', 'daisychain', 'necktie', 'medal', 'rainbowscarf', 'diamond', 'candycane'];
 
 export const NECK_COLORS: Record<Neck, { N: string; M: string }> = {
   none: { N: '#ffffff', M: '#ffffff' },
@@ -27,6 +27,7 @@ export const NECK_COLORS: Record<Neck, { N: string; M: string }> = {
   medal: { N: '#e5484d', M: '#ffd34a' },
   rainbowscarf: { N: '#ff6b8b', M: '#4a9bff' },
   diamond: { N: '#9be8ff', M: '#4a9bff' },
+  candycane: { N: '#d63a3f', M: '#fff6ee' },
 };
 
 export type Effect = 'none' | 'sparkles' | 'hearts' | 'notes' | 'snow' | 'flameaura' | 'bubbles' | 'petals' | 'electric' | 'starlight';
@@ -83,6 +84,8 @@ const NECK_ROWS: Record<Exclude<Neck, 'none'>, readonly string[]> = {
   rainbowscarf: ['NNNNNNN', 'MMMMMMM', 'NNNMMMM', '..NM...'],
   // 다이아 목걸이: 큰 보석 펜던트
   diamond: ['MMMMMMM', '.MNNNM.', '..NNN..', '...N...'],
+  // 크리스마스 목도리: 하얀 털 칼라에 빨간 망토 (크리스마스 한정)
+  candycane: ['MMMMMMM', 'NNNNNNN', '..NN...'],
 };
 
 /** 목 장식. 머리 윗선이 아니라 턱 밑에 걸고, 머리를 그리기 전에 불러서 머리가 위를 덮게 한다. */

@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.29.0-christmas",
+      "date": "2026-12-02",
+      "title": "크리스마스 이벤트가 열렸어요",
+      "body": "12월 26일까지 접속하면 하루에 하나씩 기간 한정 꾸미기를 받아요. 트리, 선물 상자, 루돌프, 산타 할아버지, 눈사람, 크리스마스 목도리 6종이에요.",
+      "en": {
+        "title": "The Christmas event is open",
+        "body": "Log in until Dec 26 to get one limited cosmetic a day: tree, gift box, Rudolph, Santa, snowman and a Christmas scarf."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.29.0"
+    },
+    {
       "id": "v0.28.0-passives",
       "date": "2026-12-01",
       "title": "키우는 펫 레벨이 패시브가 돼요",
@@ -318,17 +329,6 @@
         "body": "Finish 4 daily missions for a ticket, with streak bonuses. Your pet tells you when a friend gets a Legendary or Hidden, and the friend pet's prop shows too."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.18.0"
-    },
-    {
-      "id": "v0.17.0-walk-together",
-      "date": "2026-11-28",
-      "title": "친구와 함께 걷기, 살아 움직이는 소품",
-      "body": "소품이 굴러다니고 바람에 흔들려요. 친구 펫이 인사하고 같이 졸아요. 함께 다닌 시간이 친구 카드에 쌓이고 업적도 3개 생겼어요.",
-      "en": {
-        "title": "Walking with friends, lively props",
-        "body": "Props roll around and sway in the wind. Your friend's pet says hi and naps with you. Time walked together shows on the friend card, with 3 new achievements."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.17.0"
     }
   ]
 }

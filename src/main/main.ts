@@ -2448,7 +2448,25 @@ const notifier = createNotifier({
 let activeEvents: GameEvent[] = [];
 const refreshEvents = async (): Promise<void> => {
   activeEvents = await notifier.checkEvents();
+  if (activeEvents.some((e) => e.id === 'christmas-2026')) await claimChristmasGift();
 };
+
+/** 크리스마스 이벤트 선물(하루 1개): 접속해 있으면 알아서 받아 내 꾸미기에 넣고 알려 준다. */
+async function claimChristmasGift(): Promise<void> {
+  if (!auth?.user || !serverGame || !serverGame.ready) return;
+  const r = await serverGame.claimEventGift();
+  if (!r || !r.granted || !r.kind || !r.itemId) return;
+  const id = r.itemId as never;
+  collection = {
+    ...collection,
+    necks: r.kind === 'neck' && !collection.necks.includes(id) ? [...collection.necks, id] : collection.necks,
+    props: r.kind === 'prop' && !collection.props.includes(id) ? [...collection.props, id] : collection.props,
+  };
+  saveCollectionSafe();
+  refreshWardrobe();
+  const name = cosmeticName(r.kind as CosmeticKind, r.itemId);
+  say(L(`🎄 크리스마스 선물이 도착했어요: ${name}! 이벤트 기간에는 하루에 하나씩 받아요`, `🎄 A Christmas gift arrived: ${nameEn(name)}! You get one a day during the event`));
+}
 const checkSales = (): Promise<void> => notifier.checkSales();
 const checkCosmeticTrades = (): Promise<void> => notifier.checkCosmeticTrades();
 const checkFriendHighlights = (): Promise<void> => notifier.checkFriendHighlights();

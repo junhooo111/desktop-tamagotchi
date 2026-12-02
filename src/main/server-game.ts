@@ -445,6 +445,21 @@ export class ServerGame {
     return { ok: true, result: { kind: r.data.kind, itemId: r.data.item_id, ...(r.data.rarity ? { rarity: r.data.rarity } : {}), tickets: r.data.tickets } };
   }
 
+  /** 기간 한정 이벤트 선물(하루 1개). 받았으면 그 꾸미기를, 받을 게 없으면 reason 을 돌려준다. 서버가 오래된 버전이면 null. */
+  async claimEventGift(): Promise<{ granted: boolean; kind?: string; itemId?: string; reason?: string } | null> {
+    const r = await this.rpc.call<{ granted: boolean; kind?: string; item_id?: string; reason?: string }>('claim_event_gift');
+    if (r.error || !r.data) return null;
+    if (r.data.granted && r.data.item_id && this.state) {
+      const s = this.state;
+      this.state = {
+        ...s,
+        necks: r.data.kind === 'neck' ? [...(s.necks ?? []), r.data.item_id] : s.necks,
+        props: r.data.kind === 'prop' ? [...(s.props ?? []), r.data.item_id] : s.props,
+      };
+    }
+    return { granted: r.data.granted, ...(r.data.kind ? { kind: r.data.kind } : {}), ...(r.data.item_id ? { itemId: r.data.item_id } : {}), ...(r.data.reason ? { reason: r.data.reason } : {}) };
+  }
+
   /** 출석 뽑기권(하루 1장). */
   async claimDaily(): Promise<{ granted: number; tickets: number } | null> {
     const r = await this.rpc.call<{ granted: number; tickets: number }>('claim_daily_ticket');

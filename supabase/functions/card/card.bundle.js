@@ -1135,6 +1135,13 @@ var COSMETIC_ITEMS = [
   // 벚꽃빛은 누구나 처음부터 쓰는 기본 제공 색이다(뽑기·거래 없음)
   V("ocean", "special"),
   V("gold", "legend"),
+  // 기간 한정 이벤트 전용(2026 크리스마스): 뽑기·거래에 나오지 않고 이벤트 기간에 접속하면 받는다
+  { kind: "prop", id: "xmastree", rarity: "special", gacha: false },
+  { kind: "prop", id: "giftbox", rarity: "special", gacha: false },
+  { kind: "neck", id: "candycane", rarity: "special", gacha: false },
+  { kind: "prop", id: "rudolf", rarity: "special", gacha: false },
+  { kind: "prop", id: "santaclaus", rarity: "special", gacha: false },
+  { kind: "prop", id: "xmassnowman", rarity: "special", gacha: false },
   // 업적 전용(뽑기에는 나오지 않는다)
   A("headband", "rare", false),
   A("antenna", "rare", false),
@@ -1837,7 +1844,7 @@ function drawBackWings(g, acc, x, y, size) {
 }
 
 // dist/shared/art/extras.js
-var NECKS = ["none", "bell", "scarf", "bowtie", "pearl", "starpendant", "goldchain", "daisychain", "necktie", "medal", "rainbowscarf", "diamond"];
+var NECKS = ["none", "bell", "scarf", "bowtie", "pearl", "starpendant", "goldchain", "daisychain", "necktie", "medal", "rainbowscarf", "diamond", "candycane"];
 var NECK_COLORS = {
   none: { N: "#ffffff", M: "#ffffff" },
   bell: { N: "#e5484d", M: "#ffd34a" },
@@ -1850,7 +1857,8 @@ var NECK_COLORS = {
   necktie: { N: "#3a5fc8", M: "#1f3a8a" },
   medal: { N: "#e5484d", M: "#ffd34a" },
   rainbowscarf: { N: "#ff6b8b", M: "#4a9bff" },
-  diamond: { N: "#9be8ff", M: "#4a9bff" }
+  diamond: { N: "#9be8ff", M: "#4a9bff" },
+  candycane: { N: "#d63a3f", M: "#fff6ee" }
 };
 var EFFECTS = ["none", "sparkles", "hearts", "notes", "snow", "flameaura", "bubbles", "petals", "electric", "starlight"];
 var EFFECT_COLORS = {
@@ -1898,7 +1906,9 @@ var NECK_ROWS = {
   // 무지개 스카프: 분홍과 파랑 줄무늬
   rainbowscarf: ["NNNNNNN", "MMMMMMM", "NNNMMMM", "..NM..."],
   // 다이아 목걸이: 큰 보석 펜던트
-  diamond: ["MMMMMMM", ".MNNNM.", "..NNN..", "...N..."]
+  diamond: ["MMMMMMM", ".MNNNM.", "..NNN..", "...N..."],
+  // 크리스마스 목도리: 하얀 털 칼라에 빨간 망토 (크리스마스 한정)
+  candycane: ["MMMMMMM", "NNNNNNN", "..NN..."]
 };
 function drawNeckAccessory(g, neck, head) {
   if (!neck || neck === "none")
@@ -4090,7 +4100,7 @@ var KANGAROO = {
 };
 
 // dist/shared/art/props.js
-var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud", "lollipop", "umbrella", "mushroom", "trophy", "crystalball"];
+var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud", "lollipop", "umbrella", "mushroom", "trophy", "crystalball", "xmastree", "giftbox", "rudolf", "santaclaus", "xmassnowman"];
 var isProp = (v) => typeof v === "string" && PROPS.includes(v);
 var PROP_MOTION = {
   ball: "ground",
@@ -4109,7 +4119,12 @@ var PROP_MOTION = {
   umbrella: "float",
   mushroom: "ground",
   trophy: "ground",
-  crystalball: "float"
+  crystalball: "float",
+  xmastree: "ground",
+  giftbox: "ground",
+  rudolf: "ground",
+  santaclaus: "ground",
+  xmassnowman: "ground"
 };
 var PROP_COLORS = {
   ball: { a: "#e5484d", b: "#4a9bff", w: "#ffffff", k: "#3b2f2f" },
@@ -4128,6 +4143,11 @@ var PROP_COLORS = {
   umbrella: { a: "#ff6b8b", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
   mushroom: { a: "#e5484d", b: "#f4e8d0", w: "#ffffff", k: "#3b2f2f" },
   trophy: { a: "#ffd34a", b: "#c98a1a", w: "#fff6c8", k: "#3b2f2f" },
+  xmastree: { a: "#2f9e4f", b: "#8a5a2b", w: "#ffd34a", k: "#3b2f2f" },
+  giftbox: { a: "#e5484d", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
+  rudolf: { a: "#a0643a", b: "#e8d2a0", w: "#ff3b3b", k: "#3b2f2f" },
+  santaclaus: { a: "#e5484d", b: "#ffd2a8", w: "#ffffff", k: "#3b2f2f" },
+  xmassnowman: { a: "#ffffff", b: "#e5484d", w: "#ff9b2e", k: "#3b2f2f" },
   crystalball: { a: "#8a7bff", b: "#c9b8ff", w: "#ffffff", k: "#3b2f2f" }
 };
 var DRAW = {
@@ -4350,6 +4370,88 @@ var DRAW = {
       px(g, 2, 0, "w");
       px(g, 13, 7, "w");
     }
+  },
+  // 크리스마스 트리: 꼭대기 별과 장식 불빛이 번갈아 반짝
+  xmastree: (g, ph) => {
+    triangle(g, 7, 2, 3, 6, 11, 6, "a");
+    triangle(g, 7, 5, 2, 10, 12, 10, "a");
+    triangle(g, 7, 8, 1, 13, 13, 13, "a");
+    rect(g, 6, 13, 3, 2, "b");
+    px(g, 7, 0, "w");
+    px(g, 6, 1, "w");
+    px(g, 8, 1, "w");
+    px(g, 7, 1, "w");
+    px(g, ph === 0 ? 5 : 9, 7, "w");
+    px(g, ph === 0 ? 9 : 4, 11, "w");
+    px(g, ph === 0 ? 6 : 8, 10, "w");
+  },
+  // 선물 상자: 리본이 살짝 들썩
+  giftbox: (g, ph) => {
+    const t = ph === 0 ? 0 : 1;
+    rect(g, 2, 7 - t, 11, 3, "a");
+    rect(g, 3, 10 - t, 9, 5 + t, "a");
+    rect(g, 7, 7 - t, 1, 8 + t, "b");
+    rect(g, 2, 9 - t, 11, 1, "b");
+    px(g, 5, 6 - t, "b");
+    px(g, 6, 5 - t, "b");
+    px(g, 9, 6 - t, "b");
+    px(g, 8, 5 - t, "b");
+    px(g, 4, 11, "w");
+  },
+  // 루돌프: 빨간 코가 깜빡
+  rudolf: (g, ph) => {
+    line(g, 4, 0, 4, 3, "b");
+    line(g, 4, 1, 2, 0, "b");
+    line(g, 11, 0, 11, 3, "b");
+    line(g, 11, 1, 13, 0, "b");
+    ellipse(g, 7.5, 5.5, 3.8, 3.2, "a");
+    px(g, 6, 4, "k");
+    px(g, 9, 4, "k");
+    px(g, 7, 7, "w");
+    px(g, 8, 7, "w");
+    if (ph === 1) {
+      px(g, 7, 6, "w");
+      px(g, 8, 6, "w");
+    }
+    ellipse(g, 7.5, 11, 4.5, 2.6, "a");
+    rect(g, 5, 11, 5, 2, "b");
+    rect(g, 4, 13, 2, 2, "a");
+    rect(g, 10, 13, 2, 2, "a");
+  },
+  // 산타 할아버지: 한 팔을 흔든다
+  santaclaus: (g, ph) => {
+    triangle(g, 7, 0, 4, 4, 10, 4, "a");
+    px(g, ph === 0 ? 10 : 9, 1, "w");
+    rect(g, 4, 4, 7, 1, "w");
+    rect(g, 5, 5, 5, 2, "b");
+    px(g, 6, 5, "k");
+    px(g, 9, 5, "k");
+    ellipse(g, 7.5, 8, 3, 2, "w");
+    rect(g, 4, 9, 7, 4, "a");
+    rect(g, 4, 11, 7, 1, "k");
+    rect(g, 2, 10, 2, 3, "a");
+    rect(g, 11, ph === 0 ? 10 : 8, 2, 3, "a");
+    rect(g, 4, 13, 3, 2, "k");
+    rect(g, 8, 13, 3, 2, "k");
+  },
+  // 크리스마스 눈사람: 산타 모자와 빨간 목도리, 팔이 까딱
+  xmassnowman: (g, ph) => {
+    ellipse(g, 7, 11, 5, 4.2, "a");
+    ellipse(g, 7, 5.5, 3.4, 3.2, "a");
+    triangle(g, 7, 0, 4, 3, 10, 3, "b");
+    px(g, 7, 0, "a");
+    rect(g, 4, 3, 7, 1, "a");
+    rect(g, 4, 8, 7, 1, "b");
+    rect(g, 9, 9, 2, 3, "b");
+    px(g, 6, 5, "k");
+    px(g, 9, 5, "k");
+    px(g, 7, 6, "w");
+    px(g, 8, 6, "w");
+    px(g, 7, 11, "k");
+    px(g, 7, 13, "k");
+    const a = ph === 0 ? 0 : 1;
+    line(g, 2, 10 - a, 0, 8 - a, "k");
+    line(g, 12, 10 + a, 14, 8 + a, "k");
   },
   // 수정 구슬: 안에서 별이 일렁인다
   crystalball: (g, ph) => {

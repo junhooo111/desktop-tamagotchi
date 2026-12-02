@@ -110,6 +110,13 @@ export const COSMETIC_ITEMS: readonly CosmeticItem[] = [
   { kind: 'variant', id: 'sakura', rarity: 'rare', gacha: false }, // 벚꽃빛은 누구나 처음부터 쓰는 기본 제공 색이다(뽑기·거래 없음)
   V('ocean', 'special'),
   V('gold', 'legend'),
+  // 기간 한정 이벤트 전용(2026 크리스마스): 뽑기·거래에 나오지 않고 이벤트 기간에 접속하면 받는다
+  { kind: 'prop', id: 'xmastree', rarity: 'special', gacha: false },
+  { kind: 'prop', id: 'giftbox', rarity: 'special', gacha: false },
+  { kind: 'neck', id: 'candycane', rarity: 'special', gacha: false },
+  { kind: 'prop', id: 'rudolf', rarity: 'special', gacha: false },
+  { kind: 'prop', id: 'santaclaus', rarity: 'special', gacha: false },
+  { kind: 'prop', id: 'xmassnowman', rarity: 'special', gacha: false },
   // 업적 전용(뽑기에는 나오지 않는다)
   A('headband', 'rare', false),
   A('antenna', 'rare', false),
