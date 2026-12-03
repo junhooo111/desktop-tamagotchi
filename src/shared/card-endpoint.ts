@@ -7,6 +7,7 @@
  * 서버가 한 번 걸러서 저장하지만, 여기서도 다시 허용 목록·범위로 걸러서 쓴다(두 겹).
  */
 import { renderProfileCard } from './card.js';
+import { DEFAULT_BACKGROUND, isCardBackground, type CardBackground } from './card-scenes.js';
 import { ACHIEVEMENTS, buildCodex, emptyGrowth, localDay, type CodexView } from './growth.js';
 import { RULE_IDS } from './lessons.js';
 import { createPet, type Stage } from './pet.js';
@@ -45,6 +46,7 @@ export interface CardExtras {
   prop?: Prop;
   name: string;
   stage?: Stage;
+  background: CardBackground;
   codex: CodexView;
 }
 
@@ -79,7 +81,8 @@ export function readExtras(raw: unknown, speciesId: string | null, now: number):
   });
   const codex = buildCodex(g, { tipsSeen: num(e['tips'], 1000) }, now);
   const prop = isProp(e['prop']) && e['prop'] !== 'none' ? e['prop'] : undefined;
-  return { style, name, ...(prop ? { prop } : {}), ...(stage ? { stage } : {}), codex };
+  const background = isCardBackground(e['background']) ? e['background'] : DEFAULT_BACKGROUND;
+  return { style, name, background, ...(prop ? { prop } : {}), ...(stage ? { stage } : {}), codex };
 }
 
 export function renderCardFromRow(row: CardRow | null | undefined, now = Date.now()): { svg: string; status: CardStatus } {
@@ -91,6 +94,7 @@ export function renderCardFromRow(row: CardRow | null | undefined, now = Date.no
   const svg = renderProfileCard({
     pet,
     style: extras?.style ?? DEFAULT_STYLE,
+    background: extras?.background ?? DEFAULT_BACKGROUND,
     ...(extras?.prop ? { prop: extras.prop } : {}),
     ...(extras ? { codex: extras.codex, ...(extras.name ? { name: extras.name } : {}), ...(extras.stage ? { stage: extras.stage } : {}) } : {}),
   });

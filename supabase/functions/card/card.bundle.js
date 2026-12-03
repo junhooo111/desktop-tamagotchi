@@ -1404,6 +1404,10 @@ function shift(g, dx, dy) {
   }));
   return out;
 }
+function shiftWithoutCrop(g, dx, dy) {
+  const top = g.findIndex((row) => row.some((c) => c !== "."));
+  return shift(g, dx, dy < 0 && top >= 0 ? Math.max(dy, -top) : dy);
+}
 function toRows(g) {
   return g.map((row) => row.join(""));
 }
@@ -2453,26 +2457,29 @@ function drawHorns(g, kind, head) {
   }, { outline: "k" });
 }
 function drawBackWings(g, acc, x, y, size) {
-  if (acc !== "wings" && acc !== "natural")
+  if (acc !== "wings" && acc !== "natural" && acc !== "sweep")
     return;
-  const X = acc === "wings" ? "X" : "p";
-  const Y = acc === "wings" ? "Y" : "P";
-  const s = Math.max(0.7, size) * 1.05;
   const bx = even(x);
   const by = even(y);
   if (acc === "wings") {
     drawFineWings(g, bx, by, size);
     return;
   }
-  part(g, (t) => {
-    line(t, bx, by, bx - 9 * s, by - 3 * s, X, 3 * s);
-    line(t, bx, by, bx - 7 * s, by - 8 * s, X, 3 * s);
-    line(t, bx, by, bx - 2 * s, by - 11 * s, X, 3 * s);
-    px(t, Math.round(bx - 9 * s), Math.round(by - 3 * s), Y);
-    px(t, Math.round(bx - 7 * s), Math.round(by - 8 * s), Y);
-    px(t, Math.round(bx - 2 * s), Math.round(by - 11 * s), Y);
-    triangle(t, bx + 1, by + 1, bx - 4 * s, by + 1, bx - 1, by - 3 * s, X);
-  }, { outline: "k" });
+  if (acc === "sweep") {
+    const sw = ["kPkP......", "kppkppk...", ".kpPkpPkk.", "..kppkpppk", "...kpPpppk", "....kkppk."];
+    const sx = Math.max(0, bx - 10);
+    const sy = Math.max(0, by - 8);
+    sw.forEach((row, ry) => [...row].forEach((ch, rx) => ch !== "." && rect(g, sx + rx * 2, sy + ry * 2, 2, 2, ch)));
+    return;
+  }
+  const rows = ["kP........", "kppkP.....", "kpPpkP.k..", "kpppkpPkp.", ".kpPpkppPk", "..kpppkpPk", "...kpPpkpk", "....kpppkk", ".....kpppk"];
+  const ox = Math.max(0, bx - rows[0].length * 2 + 4);
+  const oy = Math.max(0, by - rows.length * 2 + 4);
+  rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+    if (ch === ".")
+      return;
+    rect(g, ox + rx * 2, oy + ry * 2, 2, 2, ch === "k" ? "k" : ch);
+  }));
 }
 
 // dist/shared/art/extras.js
@@ -3107,12 +3114,32 @@ function drawTail(g, r2, cx, cy, up, fan = 1) {
     drawFan(g, r2, cx, cy, fan);
     return;
   }
+  if (r2.spec.plume) {
+    const pk = r2.size * Math.max(0.6, fan);
+    const feathers = [
+      [-5, -9 - up],
+      [-1, -11.5 - up],
+      [-8, -3.8]
+    ];
+    for (const [dx, dy] of feathers) {
+      const ex = cx + dx * pk;
+      const ey = cy + dy * pk;
+      part(g, (t) => line(t, cx + 1.5 * pk, cy + 0.4 * pk, ex, ey, "a", 3.2 * pk), { outline: "k", shade: SHADE });
+      line(g, cx + 0.5 * pk, cy + 0.4 * pk, ex + 1.2 * pk, ey, "f", 1.4 * pk);
+      rect(g, ex - 1, ey - 1.4, 3 * pk, 3 * pk, "b");
+    }
+    return;
+  }
   part(g, (t) => {
     if (duck)
       triangle(t, cx + 2 * k, cy - 1.8 * k, cx + 2 * k, cy + 4.6 * k, cx - 3.6 * k, cy - (2.6 + up) * k, "f");
     else
       triangle(t, cx + 2 * k, cy - 1.2 * k, cx + 2 * k, cy + 4.4 * k, cx - 3.4 * k, cy - (1.2 + up) * k, "f");
   }, { outline: "k", shade: SHADE });
+}
+function birdWing(spec) {
+  const k = wingKind(spec);
+  return k === "natural" ? "sweep" : k;
 }
 function standing(r2, pose) {
   const g = blank();
@@ -3122,9 +3149,9 @@ function standing(r2, pose) {
   drawTail(g, rb, rb.X(5.4), rb.Y(duck ? 19.8 : 18.6), pose.tailAngle > 60 ? 2 : 0);
   drawBody(g, rb, rb.X(14.2), rb.Y(21.4), (duck ? 9.8 : 9.2) * r2.size * (r2.baby ? 0.95 : 1), (duck ? 6.9 : 7.4) * r2.size * (r2.baby ? 0.95 : 1));
   drawWing(g, rb, pose, rb.X(12.2), rb.Y(21.4));
-  drawBackWings(g, wingKind(r2.spec), rb.X(11), rb.Y(21.4) - 7 * r2.size, r2.size);
+  drawBackWings(g, birdWing(r2.spec), rb.X(11), rb.Y(21.4) - 7 * r2.size, r2.size);
   drawHead(g, rb, pose);
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 function sitting(r2, pose) {
   const g = blank();
@@ -3133,7 +3160,7 @@ function sitting(r2, pose) {
   drawTail(g, rb, rb.X(5.2), rb.Y(24), pose.tailAngle > 60 ? 2 : 0);
   drawBody(g, rb, rb.X(14.4), rb.Y(24.6), (duck ? 10.2 : 9.8) * r2.size, (duck ? 5.6 : 6) * r2.size);
   drawWing(g, rb, { ...pose, wing: 0 }, rb.X(12.4), rb.Y(24.6));
-  drawBackWings(g, wingKind(r2.spec), rb.X(11), rb.Y(24.6) - 6 * r2.size, r2.size);
+  drawBackWings(g, birdWing(r2.spec), rb.X(11), rb.Y(24.6) - 6 * r2.size, r2.size);
   const lowerPose = { ...pose, headDy: pose.headDy + 3 };
   drawHead(g, rb, lowerPose);
   return g;
@@ -3145,7 +3172,7 @@ function lying(r2, pose) {
   drawTail(g, r2, r2.X(5), r2.Y(26), 0, 0.5);
   drawBody(g, r2, r2.X(14.8), r2.Y(25.4 - breath * 0.4), (10.2 + breath * 0.4) * r2.size, (5.8 + breath * 0.5) * r2.size);
   drawWing(g, r2, { ...pose, wing: 0 }, r2.X(12.6), r2.Y(25.2));
-  drawBackWings(g, wingKind(r2.spec), r2.X(11), r2.Y(25.4) - 5.5 * r2.size, r2.size);
+  drawBackWings(g, birdWing(r2.spec), r2.X(11), r2.Y(25.4) - 5.5 * r2.size, r2.size);
   const head = { cx: r2.X(22), cy: r2.Y(24), rx: 5.4 * r2.size * r2.headMod, ry: 4.8 * r2.size * r2.headMod };
   part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r2)), { outline: "k", shade: SHADE });
   const ex = Math.round(head.cx + head.rx * 0.2);
@@ -3164,7 +3191,7 @@ function curled(r2, pose) {
     markEllipse(t, r2.X(15), r2.Y(26), 6 * r2.size, 3.4 * r2.size, "b");
   }, { outline: "k", shade: SHADE });
   drawWing(g, r2, { ...pose, wing: 0 }, r2.X(11.8), r2.Y(22));
-  drawBackWings(g, wingKind(r2.spec), r2.X(12.5), r2.Y(21.6) - 8 * r2.size + 2, r2.size);
+  drawBackWings(g, birdWing(r2.spec), r2.X(12.5), r2.Y(21.6) - 8 * r2.size + 2, r2.size);
   const head = { cx: r2.X(19.8), cy: r2.Y(16.4), rx: 6.3 * r2.size * r2.headMod, ry: 5.7 * r2.size * r2.headMod };
   part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r2)), { outline: "k", shade: SHADE });
   drawFace(g, r2, { ...pose, mouth: "none" }, head);
@@ -3198,13 +3225,13 @@ function hanging(r2, pose) {
     }
   }
   const ey = Math.round(hy - hry * 0.25);
-  drawEye(g, Math.round(hx - 4.6 * k * 0.9), ey, pose.eyes);
-  drawEye(g, Math.round(hx + 1.8 * k * 0.9), ey, pose.eyes);
+  drawEye(g, hx - 4, ey, pose.eyes);
+  drawEye(g, hx + 2, ey, pose.eyes);
   part(g, (t) => ellipse(t, hx, Math.round(hy + hry * 0.3), 2.4 * Math.max(sz, 0.85), 1.6 * Math.max(sz, 0.85), "p"), { outline: "k", shade: SHADE });
   drawNeckAccessory(g, r2.spec.neck, { cx: hx, cy: hy, rx: hrx, ry: hry });
   drawHeadAccessory(g, r2.spec.accessory, { cx: hx, cy: hy, rx: hrx, ry: hry }, [
-    { x: Math.round(hx - 4.6 * k * 0.9), y: ey },
-    { x: Math.round(hx + 1.8 * k * 0.9), y: ey }
+    { x: hx - 4, y: ey },
+    { x: hx + 2, y: ey }
   ]);
   return g;
 }
@@ -3362,6 +3389,7 @@ var PENGUIN = {
 var PHOENIX = {
   kind: "chick",
   tuft: true,
+  plume: true,
   look: makeLook({
     fur: "#ff5a36",
     outline: "#4a1f1a",
@@ -3579,20 +3607,23 @@ function drawStreamers(g, noseX, noseY) {
 }
 
 // dist/shared/art/quadruped.js
+var ADULT_FIT = { size: 0.86, shift: 1 };
+var NO_FIT = { size: 1, shift: 0 };
 var GROUND2 = 30;
 var CX2 = 16;
 var DEFAULT_HEAD = { cx: 21.2, cy: 13.6, rx: 6.6, ry: 6.1 };
 var BODY2 = { cx: 12.5, cy: 20.5, rx: 8.4, ry: 5.2 };
 function makeRig2(spec, stage) {
   const baby = stage === "baby";
-  const size = baby ? 0.64 : 1;
+  const fit = spec.fit ?? (baby ? NO_FIT : ADULT_FIT);
+  const size = (baby ? 0.64 : 1) * fit.size;
   return {
     spec,
     baby,
     size,
     headMod: baby ? 1.22 : 1,
     legMod: baby ? 0.8 : 1,
-    X: (x) => CX2 + (x - CX2) * size,
+    X: (x) => CX2 + fit.shift + (x - CX2) * size,
     Y: (y) => GROUND2 - (GROUND2 - y) * size
   };
 }
@@ -3636,6 +3667,27 @@ function drawTailOne(g, r2, pose, root) {
   const ry = r2.Y(root.y);
   if (tail === "rabbit") {
     part(g, (t) => ellipse(t, rx - 1, ry + 1, 3 * r2.size + 0.5, 3 * r2.size, "h"), { outline: "k" });
+    return;
+  }
+  if (tail === "snake") {
+    const s = Math.max(r2.size, 0.7);
+    const pts2 = [
+      [rx + 0.6, ry + 0.6],
+      [rx - 1.4 * s, ry - 2.4 * s],
+      [rx - 1.6 * s, ry - 6.2 * s],
+      [rx - 0.2 * s, ry - 9.2 * s],
+      [rx + 2.2 * s, ry - 11 * s]
+    ];
+    part(g, (t) => {
+      for (let i = 0; i < pts2.length - 1; i++)
+        line(t, pts2[i][0], pts2[i][1], pts2[i + 1][0], pts2[i + 1][1], "f", 2.4 * s);
+      const head2 = pts2[pts2.length - 1];
+      ellipse(t, head2[0] - 0.4, head2[1], 2.4 * s, 1.9 * s, "f");
+    }, { outline: "k", shade: SHADE });
+    for (let i = 1; i < pts2.length - 1; i++)
+      paintFur(g, pts2[i][0] - 1, pts2[i][1] - 1, 2, 2, "a");
+    const head = pts2[pts2.length - 1];
+    paintFur(g, head[0] - 1.6, head[1] - 0.8, 1, 1, "e");
     return;
   }
   if (tail === "turtle") {
@@ -3902,7 +3954,7 @@ function standing2(r2, pose) {
   }
   const h = headOf(spec);
   drawHead2(g, rb, pose, { ...h, cx: h.cx + s * 1.2 });
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 function sitting2(r2, pose) {
   if (r2.spec.shell)
@@ -3927,7 +3979,7 @@ function sitting2(r2, pose) {
   part(g, (t) => rect(t, r2.X(18.2), r2.Y(21.5), Math.max(2, 3 * r2.size), GROUND2 - r2.Y(21.5), "f"), { outline: "k", shade: SHADE });
   const h = headOf(spec);
   drawHead2(g, r2, pose, { ...h, cx: h.cx - 2, cy: h.cy - 1.4 });
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 function lying2(r2, pose) {
   const g = blank();
@@ -3987,7 +4039,7 @@ function hanging2(r2, pose) {
   const { spec } = r2;
   const k = r2.size * r2.headMod;
   const sz = r2.size;
-  const X = (x) => CX2 + (x - CX2) * sz;
+  const X2 = (x) => CX2 + (x - CX2) * sz;
   const drop = r2.baby ? 3 : 0;
   const Yh = (y) => y * sz + drop;
   const hx = CX2;
@@ -4000,7 +4052,7 @@ function hanging2(r2, pose) {
     part(g, (t) => ellipse(t, hx, Yh(21), 4 * sz, 3 * sz, "A"), { outline: null });
   }
   for (const [dx, d] of [[-2.6, swing], [2.6, -swing]]) {
-    part(g, (t) => ellipse(t, X(CX2 + dx * 1.2 + d * 0.6), Yh(28), 2.2 * sz, 2.4 * sz, spec.shell ? "f" : "f"), { outline: "k", shade: SHADE });
+    part(g, (t) => ellipse(t, X2(CX2 + dx * 1.2 + d * 0.6), Yh(28), 2.2 * sz, 2.4 * sz, spec.shell ? "f" : "f"), { outline: "k", shade: SHADE });
   }
   if (!spec.shell) {
     part(g, (t) => {
@@ -4099,10 +4151,11 @@ function walkAndRun(gait) {
     legs: trotLegs(i / 4, 5, 5),
     crouch: i % 2 === 0 ? 0 : -1,
     dy: i % 2 === 0 ? 0 : -1,
-    stretch: i % 2 === 0 ? 0.8 : 0.3,
+    stretch: i % 2 === 0 ? 0.5 : 0.3,
     ears: "back",
     mouth: "smile",
-    tailAngle: 15,
+    // 꼬리가 수평으로 길게 뻗으면 틀 왼쪽 밖으로 나가 잘려 보이므로 조금 들어 올린다
+    tailAngle: 52,
     tailCurl: 10
   });
   return { walk1: walk(0), walk2: walk(1), walk3: walk(2), walk4: walk(3), run1: run(0), run2: run(1), run3: run(2), run4: run(3) };
@@ -4126,8 +4179,8 @@ function quadPlan(gait) {
     dozeB: { shape: "sit", pose: P3({ headDy: 4, eyes: "closed", ears: "down", tailAngle: 20 }) },
     sleepA: { shape: "lie", pose: P3({ eyes: "closed", ears: "down", stretch: 0 }) },
     sleepB: { shape: "lie", pose: P3({ eyes: "closed", ears: "down", stretch: 1 }) },
-    jumpCrouch: stand2({ crouch: 3, stretch: -0.6, legs: { ff: leg(1, 0), fn: leg(1, 0), bf: leg(-1, 0), bn: leg(-1, 0) }, ears: "back", tailAngle: 25 }),
-    jumpUp: stand2({ dy: -1, stretch: 0.9, legs: { ff: leg(4, 3), fn: leg(4, 2), bf: leg(-4, 2), bn: leg(-4, 1) }, ears: "back", mouth: "open", tailAngle: 20 }),
+    jumpCrouch: stand2({ crouch: 3, stretch: -0.6, legs: { ff: leg(1, 0), fn: leg(1, 0), bf: leg(-1, 0), bn: leg(-1, 0) }, ears: "back", tailAngle: 50 }),
+    jumpUp: stand2({ dy: -1, stretch: 0.9, legs: { ff: leg(4, 3), fn: leg(4, 2), bf: leg(-4, 2), bn: leg(-4, 1) }, ears: "back", mouth: "open", tailAngle: 45 }),
     jumpPeak: stand2({ dy: -2, stretch: 0.2, legs: { ff: leg(2, 4), fn: leg(2, 4), bf: leg(-2, 4), bn: leg(-2, 4) }, eyes: "happy", mouth: "open", tailAngle: 80 }),
     jumpDown: stand2({ dy: -1, stretch: 0.4, legs: { ff: leg(3, 2), fn: leg(3, 1), bf: leg(-1, 3), bn: leg(-1, 3) }, ears: "back", mouth: "open", tailAngle: 60 }),
     curl: { shape: "curl", pose: P3({ eyes: "happy", ears: "up" }) },
@@ -4221,7 +4274,9 @@ var RABBIT = {
   shell: false,
   haunch: true,
   socks: false,
-  head: { cx: 21.2, cy: 15, rx: 6.4, ry: 5.8 }
+  head: { cx: 21.2, cy: 15, rx: 6.4, ry: 5.8 },
+  // 깡충 걷는 토끼는 뛰어도 몸이 늘어나지 않아 줄이지 않는다(앉아서 숨쉬는 1칸 차이가 줄이면 사라진다)
+  fit: { size: 1, shift: 0 }
 };
 var TURTLE = {
   look: makeLook({
@@ -4437,7 +4492,10 @@ var AZURE = {
   crest: "fin",
   streamers: true,
   head: { cx: 20.8, cy: 14, rx: 7, ry: 6.2 },
-  bodyScale: { rx: 1.04, ry: 0.9 }
+  bodyScale: { rx: 1.04, ry: 0.9 },
+  tailScale: 1.5,
+  ringTail: "tip",
+  tailBend: { angle: 10, curl: 8 }
 };
 var WHITETIGER = {
   look: makeLook({
@@ -4462,7 +4520,8 @@ var WHITETIGER = {
   mane: "ruff",
   head: { cx: 20.6, cy: 13.4, rx: 7.8, ry: 6.8 },
   eyeAt: 0.1,
-  bodyScale: { rx: 1, ry: 1.04 }
+  bodyScale: { rx: 1, ry: 1.04 },
+  ringTail: true
 };
 var TORTOISE = {
   look: makeLook({
@@ -4475,7 +4534,7 @@ var TORTOISE = {
     eye: "#d83a3a"
   }),
   ears: "none",
-  tail: "turtle",
+  tail: "snake",
   snout: false,
   whiskers: false,
   stripes: false,
@@ -4502,13 +4561,15 @@ var QILIN = {
   snout: true,
   whiskers: false,
   stripes: false,
-  patch: true,
+  patch: false,
   shell: false,
   haunch: false,
   socks: false,
   horns: "single",
   mane: "flame",
   hooves: true,
+  ringTail: "tip",
+  tailScale: 1.2,
   legScale: 1.1
 };
 var OTTER = {
@@ -4654,7 +4715,7 @@ var ARCTICFOX = {
   head: { cx: 20.6, cy: 13.8, rx: 6.8, ry: 6 },
   bodyScale: { rx: 0.96, ry: 0.94 },
   ringTail: "tip",
-  tailScale: 1.1
+  tailScale: 0.9
 };
 var UNICORN = {
   look: makeLook({
@@ -5519,7 +5580,9 @@ var LEGEND_SPECIES = speciesOf("legend");
 var HIDDEN_SPECIES = speciesOf("hidden");
 var rarityOf = (id) => SPECIES.find((s) => s.id === id)?.rarity ?? "common";
 var hasLegendForm = (id) => hasLegendFormRarity(rarityOf(id));
-function legendDesign(d) {
+function legendDesign(d, id) {
+  if (id === "whitetiger" && d.kind === "quad")
+    return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone("#8fd4ff"), accent: tone("#10131f") }, mane: "flame" } };
   if (d.kind === "bird")
     return { ...d, spec: { ...d.spec, bodyWings: true } };
   return { ...d, spec: { ...d.spec, look: { ...d.spec.look, beak: d.spec.bodyWings || d.spec.horns ? d.spec.look.beak : tone("#ffd34a") }, bodyWings: true, mane: d.spec.mane ?? "flame" } };
@@ -5538,7 +5601,7 @@ function spriteSet(id, stage, style = DEFAULT_STYLE) {
     made = { palette: paletteOf(EGG_LOOK), frames: chunkAll(eggFrames()), skin: "" };
   } else {
     const legend = stage === "legend" && hasLegendForm(id);
-    const d = legend ? legendDesign(DESIGNS[id]) : DESIGNS[id];
+    const d = legend ? legendDesign(DESIGNS[id], id) : DESIGNS[id];
     const artStage = stage === "baby" ? "baby" : "adult";
     const look = tintLook(d.spec.look, style.variant);
     const frames = d.kind === "quad" ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage);
@@ -5594,43 +5657,158 @@ function createPet(speciesId, now) {
   return { speciesId, xp: 0, hunger: 80, happiness: 80, lastTickAt: now, lastTouchAt: 0, clean: 100 };
 }
 
-// dist/shared/card.js
-function xpProgress(xp) {
-  const level = levelOf(xp);
-  const base = xpForLevel(level);
-  const next = xpForLevel(level + 1);
-  return { level, into: Math.max(0, xp - base), need: next - base };
+// dist/shared/signatures.js
+var SIGNATURES = {
+  rabbit: ["bound"],
+  // 깡충깡충
+  cat: ["pounce"],
+  // 웅크렸다 덮치기
+  dog: ["spin", "shake"],
+  // 꼬리 잡으려 빙글빙글, 몸 털기
+  turtle: ["hide"],
+  // 등딱지 속으로 쏙
+  chick: ["call"],
+  // 삐약
+  duck: ["float", "call"],
+  // 물에 둥둥, 꽥꽥
+  fox: ["pounce"],
+  // 눈밭 사냥처럼 덮치기
+  hamster: ["munch"],
+  // 열매 오물오물
+  bear: ["shake", "munch"],
+  pig: ["wallow"],
+  // 뒹굴뒹굴
+  squirrel: ["munch"],
+  // 도토리 먹기
+  mouse: ["munch", "hide"],
+  // 치즈 갉아먹기, 몸을 동그랗게 말고 숨기
+  goat: ["bound", "leaf"],
+  // 바위 위 도약하듯 껑충, 풀 먹기
+  tiger: ["pounce", "call"],
+  // 숨어 있다 덮치기, 어흥
+  hedgehog: ["hide"],
+  // 가시 공으로 말기
+  deer: ["bound", "leaf"],
+  // 우아한 도약, 풀 먹기
+  cow: ["call", "leaf"],
+  // 음메, 되새김
+  owl: ["call"],
+  // 부엉부엉
+  sheep: ["leaf", "shake"],
+  otter: ["float"],
+  // 누워서 둥둥
+  alpaca: ["leaf"],
+  parrot: ["call"],
+  // 노래하기
+  raccoon: ["munch"],
+  // 먹이 씻어 먹기
+  wolf: ["call"],
+  // 하울링
+  horse: ["bound", "shake"],
+  // 껑충, 갈기 털기
+  panda: ["leaf"],
+  // 대나무 먹방
+  penguin: ["slide"],
+  // 빙판 배 미끄러지기
+  redpanda: ["leaf"],
+  arcticfox: ["pounce"],
+  // 눈 속 다이빙 덮치기
+  peacock: ["display"],
+  // 깃 뽐내기
+  lion: ["call"],
+  // 어흥
+  koala: ["leaf"],
+  // 유칼립투스
+  kangaroo: ["bound"],
+  // 캥거루 점프
+  dragon: ["display"],
+  unicorn: ["display", "bound"],
+  kumiho: ["display", "pounce"],
+  griffin: ["display", "call"],
+  azure: ["display", "float"],
+  whitetiger: ["pounce", "call"],
+  tortoise: ["hide"],
+  phoenix: ["display", "call"],
+  qilin: ["display", "bound"]
+};
+function signaturesOf(id, stage) {
+  return stage === "egg" ? [] : SIGNATURES[id];
 }
+
+// dist/shared/card-signature.js
+var B = (frames, from, to, extra = {}) => ({ frames, from, to, ...extra });
+function signaturePlan(kind) {
+  switch (kind) {
+    case "call":
+      return { kind, sec: 3, beats: [B(["sitA", "sitB"], 0, 1, { fx: "notes" })] };
+    case "slide":
+      return { kind, sec: 3, beats: [B(["idleA"], 0, 0.2), B(["sleepA"], 0.2, 0.8, { move: { dx0: 0, dy0: 0, dx1: 60, dy1: 0 }, fx: "dust" }), B(["idleA"], 0.8, 1, { move: { dx0: 60, dy0: 0, dx1: 60, dy1: 0 } })] };
+    case "pounce":
+      return {
+        kind,
+        sec: 3,
+        beats: [
+          B(["jumpCrouch"], 0, 0.45),
+          B(["jumpPeak"], 0.45, 0.6, { move: { dx0: 0, dy0: 0, dx1: 12, dy1: -12 } }),
+          B(["jumpPeak"], 0.6, 0.75, { move: { dx0: 12, dy0: -12, dx1: 24, dy1: 0 } }),
+          B(["happyA", "happyB"], 0.75, 1, { move: { dx0: 24, dy0: 0, dx1: 24, dy1: 0 } })
+        ]
+      };
+    case "bound":
+      return {
+        kind,
+        sec: 3,
+        beats: [
+          B(["jumpPeak"], 0, 0.17, { move: { dx0: 0, dy0: 0, dx1: 9, dy1: -14 } }),
+          B(["jumpPeak"], 0.17, 0.34, { move: { dx0: 9, dy0: -14, dx1: 18, dy1: 0 } }),
+          B(["jumpPeak"], 0.34, 0.51, { move: { dx0: 18, dy0: 0, dx1: 27, dy1: -14 } }),
+          B(["jumpPeak"], 0.51, 0.68, { move: { dx0: 27, dy0: -14, dx1: 36, dy1: 0 } }),
+          B(["happyA", "happyB"], 0.68, 1, { move: { dx0: 36, dy0: 0, dx1: 36, dy1: 0 } })
+        ]
+      };
+    case "spin":
+      return {
+        kind,
+        sec: 3,
+        beats: [0, 1, 2, 3, 4, 5].map((i) => B(["happyA"], i / 6, (i + 1) / 6, { flip: i % 2 === 1 }))
+      };
+    case "shake":
+      return { kind, sec: 3, beats: [B(["idleA"], 0, 0.3), B(["idleA"], 0.3, 0.8, { shake: true }), B(["happyB"], 0.8, 1)] };
+    case "munch":
+      return { kind, sec: 3, beats: [B(["eatA", "eatB"], 0, 1, { fx: "berry" })] };
+    case "leaf":
+      return { kind, sec: 3, beats: [B(["eatA", "eatB"], 0, 1, { fx: "leaf" })] };
+    case "float":
+      return { kind, sec: 3, beats: [B(["sleepA", "sleepB"], 0, 1, { bob: true, fx: "waves" })] };
+    case "display":
+      return { kind, sec: 3, beats: [B(["happyA", "happyB"], 0, 1, { fx: "sparkle" })] };
+    case "hide":
+      return { kind, sec: 3, beats: [B(["idleA"], 0, 0.2), B(["curl"], 0.2, 0.85), B(["idleA"], 0.85, 1)] };
+    case "wallow":
+      return { kind, sec: 3, beats: [0, 1, 2, 3].map((i) => B(["sleepA", "sleepB"], i / 4, (i + 1) / 4, { flip: i % 2 === 1 })) };
+    default:
+      return { kind, sec: 3, beats: [B(["happyA", "happyB"], 0, 1, { fx: "sparkle" })] };
+  }
+}
+
+// dist/shared/card-scenes.js
 var W = 420;
 var H = 190;
 var CELL = 32;
 var GROUND3 = 100;
-var TOP = GROUND3 - 31;
-var MARGIN = 14;
 var STRIP_Y = 120;
-var SPEED = 45;
-var COLORS = {
-  bg: "#232640",
-  line: "#6d28d9",
-  accent: "#ffd166",
-  violet: "#a78bfa",
-  ground: "#2a2e52",
-  grass: "#3b4a7a",
-  mute: "#9aa0c8",
-  stone: "#3a3f6e",
-  stoneTop: "#5a66b0",
-  wall: "#4a4f86",
-  roof: "#8b3a4a",
-  roofTop: "#b0505f",
-  door: "#2a1f3d",
-  windowOff: "#2e3256",
-  windowOn: "#ffd166",
-  chip: "#2b2f55",
-  white: "#e8eaff"
-};
-var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var MARGIN = 14;
+var START_X = MARGIN;
+var CARD_BACKGROUNDS = ["night", "city", "christmas", "forest"];
+var DEFAULT_BACKGROUND = "night";
+function isCardBackground(v) {
+  return typeof v === "string" && CARD_BACKGROUNDS.includes(v);
+}
+var rect2 = (x, y, w, h, fill, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
+var circle = (cx, cy, r2, fill, extra = "") => `<circle cx="${cx}" cy="${cy}" r="${r2}" fill="${fill}"${extra}/>`;
+var zText = (x, y, color) => `<g><text class="zz" x="${x}" y="${y}" font-size="11" font-weight="700" fill="${color}">Z</text><text class="zz zz2" x="${x + 8}" y="${y - 8}" font-size="9" font-weight="700" fill="${color}">z</text></g>`;
 function spriteRects(rows, palette) {
-  const out = [];
+  const byColor = /* @__PURE__ */ new Map();
   rows.forEach((row, y) => {
     let x = 0;
     while (x < row.length) {
@@ -5639,16 +5817,279 @@ function spriteRects(rows, palette) {
       while (end < row.length && row[end] === ch)
         end++;
       const color = ch === "." ? void 0 : palette[ch];
-      if (color)
-        out.push(`<rect x="${x}" y="${y}" width="${end - x}" height="1" fill="${color}"/>`);
+      if (color) {
+        const list = byColor.get(color) ?? [];
+        list.push(`M${x} ${y}h${end - x}v1h-${end - x}z`);
+        byColor.set(color, list);
+      }
       x = end;
     }
   });
-  return out.join("");
+  return [...byColor].map(([color, d]) => `<path fill="${color}" d="${d.join("")}"/>`).join("");
 }
+function propArt(prop, x, base, scale) {
+  const frames = propFrames(prop);
+  const h = frames[0]?.length ?? 0;
+  const pal = PROP_COLORS[prop];
+  return `<g transform="translate(${x},${base - h * scale}) scale(${scale})"><g class="pa0">${spriteRects(frames[0] ?? [], pal)}</g><g class="pa1" opacity="0">${spriteRects(frames[1] ?? frames[0] ?? [], pal)}</g></g>`;
+}
+var doorX = (doorCenter) => doorCenter - CELL / 2;
+var N2 = { violet: "#a78bfa", accent: "#ffd166", ground: "#2a2e52", grass: "#3b4a7a", stone: "#3a3f6e", stoneTop: "#5a66b0", wall: "#4a4f86", roof: "#8b3a4a", roofTop: "#b0505f", door: "#2a1f3d", windowOff: "#2e3256", windowOn: "#ffd166", bg: "#232640" };
+function nightScene() {
+  const stars = [[40, 18], [88, 34], [150, 14], [212, 26], [268, 12], [310, 30], [366, 16], [400, 40]].map(([x, y]) => rect2(x, y, 2, 2, N2.violet)).join("");
+  const moon = `<circle cx="${W - 44}" cy="26" r="9" fill="${N2.accent}"/><circle cx="${W - 40}" cy="23" r="8" fill="${N2.bg}"/>`;
+  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, N2.ground);
+  const grass = Array.from({ length: 22 }, (_, i) => rect2(MARGIN + i * 19, GROUND3 + 6, 9, 3, N2.grass)).join("");
+  const blocks = [[130, 8], [146, 16], [162, 24], [178, 32], [242, 24], [258, 16], [274, 8]];
+  const stairs = blocks.map(([x, h]) => rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, h, N2.stone) + rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, 2, N2.stoneTop)).join("");
+  const hx = 326;
+  const hw = 72;
+  const roofRows = Array.from({ length: 8 }, (_, i) => rect2(hx - 6 + i * 5, GROUND3 - 40 - (i + 1) * 4 + 1, hw + 12 - i * 10, 4, i === 7 ? N2.roofTop : N2.roof)).join("");
+  const house = [
+    rect2(hx + 46, GROUND3 - 66, 8, 20, N2.wall),
+    rect2(hx, GROUND3 - 40 + 1, hw, 40, N2.wall),
+    roofRows,
+    rect2(339 + 8, GROUND3 - 26 + 1, 16, 26, N2.door),
+    rect2(339 + 20, GROUND3 - 14, 2, 2, N2.accent),
+    rect2(hx + 48, GROUND3 - 32, 14, 14, N2.windowOff)
+  ].join("");
+  const lit = [rect2(hx + 48, GROUND3 - 32, 14, 14, N2.windowOn), rect2(hx + 54, GROUND3 - 32, 2, 14, N2.wall), rect2(hx + 48, GROUND3 - 26, 14, 2, N2.wall)].join("");
+  return {
+    id: "night",
+    bg: N2.bg,
+    label: "walking around its house",
+    art: [stars, moon, ground, grass, stairs, house].join(""),
+    css: "",
+    steps: [
+      { k: "sig", i: 0, at: [START_X, 0], dir: 1 },
+      { k: "walk", pts: [[START_X, 0], [106, 0], [170, 32], [194, 32]] },
+      { k: "sit", at: [194, 32], sec: 3 },
+      { k: "walk", pts: [[194, 32], [218, 32], [282, 0], [339, 0]] },
+      { k: "hide", at: [339, 0], sec: 4, tag: "house" },
+      { k: "walk", pts: [[339, 0], [282, 0], [218, 32], [194, 32], [170, 32], [106, 0], [START_X, 0]] },
+      { k: "sig", i: 1, at: [START_X, 0], dir: 1 },
+      { k: "sleep", at: [START_X, 0], sec: 3, flip: true }
+    ],
+    overlays: [
+      { from: "house", to: "house", svg: lit },
+      { from: "house", to: "house", svg: zText(hx + 52, GROUND3 - 36, N2.violet) }
+    ]
+  };
+}
+var C = { bg: "#1c2340", far: "#262c52", win: "#323a66", winOn: "#ffd166", side: "#3a4170", road: "#22264a", stripe: "#8d93c4", pole: "#555b8c", wood: "#7a5a3a", shop: "#3b4272", door: "#2a1f3d" };
+function cityScene() {
+  const stars = [[24, 10], [120, 8], [200, 14], [300, 9], [380, 12]].map(([x, y]) => rect2(x, y, 2, 2, "#8d93c4")).join("");
+  const towers = [[0, 30, 48], [30, 26, 64], [56, 34, 40], [92, 28, 72], [120, 36, 52], [156, 30, 66], [186, 32, 44], [218, 28, 78], [246, 36, 56], [282, 30, 70], [312, 28, 46]];
+  const skyline = towers.map(([x, w, h], i) => {
+    const body = rect2(x, GROUND3 - h, w, h, C.far);
+    const wins = [];
+    for (let r2 = 0; r2 < Math.floor((h - 10) / 10); r2++) {
+      for (let c = 0; c < Math.floor((w - 4) / 8); c++) {
+        const on = (i * 5 + r2 * 3 + c * 7) % 4 < 2;
+        const blink = on && (i + r2 + c) % 5 === 0 ? ` class="tw${(i + c) % 2 === 0 ? 1 : 2}"` : "";
+        wins.push(rect2(x + 4 + c * 8, GROUND3 - h + 6 + r2 * 10, 4, 5, on ? C.winOn : C.win, blink));
+      }
+    }
+    return body + wins.join("");
+  }).join("");
+  const sidewalk = rect2(0, GROUND3 + 1, W, 7, C.side) + rect2(0, GROUND3 + 1, W, 1, "#5a6196");
+  const road = rect2(0, GROUND3 + 8, W, STRIP_Y - GROUND3 - 8, C.road) + Array.from({ length: 14 }, (_, i) => rect2(6 + i * 30, GROUND3 + 14, 14, 2, "#6a70a0")).join("");
+  const cross = Array.from({ length: 7 }, (_, i) => rect2(124 + i * 11, GROUND3 + 8, 6, STRIP_Y - GROUND3 - 8, C.stripe)).join("");
+  const lamp = [rect2(44, 58, 3, 42, "#8088b8"), rect2(36, 54, 19, 4, "#8088b8"), rect2(38, 58, 15, 3, "#ffe9a8"), rect2(40, 61, 11, 8, "#ffd166", ' class="glow"'), rect2(36, 69, 19, 10, "#ffd166", ' class="glow"'), rect2(32, 79, 27, 21, "#ffd166", ' class="glow"')].join("");
+  const light = [rect2(160, 56, 3, 44, C.pole), rect2(155, 30, 13, 28, "#14172e"), circle(161, 37, 3, "#5a2430"), circle(161, 44, 3, "#5a4e24"), circle(161, 51, 3, "#245a3a")].join("");
+  const bench = [rect2(212, 84, 36, 3, C.wood), rect2(212, 92, 36, 4, C.wood), rect2(215, 96, 3, 5, "#5a4128"), rect2(243, 96, 3, 5, "#5a4128")].join("");
+  const awning = Array.from({ length: 6 }, (_, i) => rect2(326 + i * 13, 44, 13, 10, i % 2 === 0 ? "#d94f5c" : "#e8eaff")).join("");
+  const shop = [
+    rect2(326, 54, 78, 46, C.shop),
+    awning,
+    rect2(341, 74, 16, 26, C.door),
+    rect2(352, 87, 2, 2, "#ffd166"),
+    rect2(366, 62, 28, 20, C.win),
+    rect2(336, 58, 26, 9, "#14172e")
+  ].join("");
+  const shopLit = [rect2(366, 62, 28, 20, "#ffd166"), rect2(379, 62, 2, 20, C.shop), rect2(366, 71, 28, 2, C.shop), rect2(336, 58, 26, 9, "#ffb14d"), rect2(341, 74, 16, 26, "#ffe9a8")].join("");
+  const car = [rect2(0, 107, 28, 8, "#d05a5a"), rect2(6, 102, 15, 6, "#d05a5a"), rect2(8, 103, 11, 4, "#9ad0ff"), rect2(3, 113, 6, 4, "#14172e"), rect2(19, 113, 6, 4, "#14172e"), rect2(25, 109, 3, 2, "#ffe9a8")].join("");
+  return {
+    id: "city",
+    bg: C.bg,
+    label: "walking around the city",
+    art: [stars, skyline, sidewalk, road, cross, lamp, light, bench, shop].join(""),
+    css: ".glow{opacity:.07;animation:glow 3s ease-in-out infinite}@keyframes glow{0%,100%{opacity:.07}50%{opacity:.11}}",
+    steps: [
+      { k: "sig", i: 0, at: [START_X, 0], dir: 1 },
+      { k: "walk", pts: [[START_X, 0], [118, 0]] },
+      { k: "idle", at: [118, 0], sec: 4, tag: "wait" },
+      { k: "walk", pts: [[118, 0], [206, 0], [214, 8]], tag: "cross" },
+      { k: "sit", at: [214, 8], sec: 3, tag: "bench" },
+      { k: "walk", pts: [[214, 8], [226, 0], [258, 0]] },
+      { k: "sig", i: 1, at: [258, 0], dir: 1 },
+      { k: "walk", pts: [[258, 0], [doorX(349), 0]] },
+      { k: "hide", at: [doorX(349), 0], sec: 4, tag: "shop" },
+      { k: "walk", pts: [[doorX(349), 0], [START_X, 0]] },
+      { k: "sleep", at: [START_X, 0], sec: 3, flip: true, tag: "lamp" }
+    ],
+    overlays: [
+      { from: "wait", to: "wait", svg: circle(161, 37, 3, "#ff4d5e") },
+      { from: "cross", to: "bench", svg: circle(161, 51, 3, "#4dff8a") },
+      { from: "wait", to: "wait", svg: car, slide: [-40, 0, 440, 0] },
+      { from: "shop", to: "shop", svg: shopLit },
+      { from: "shop", to: "shop", svg: zText(374, 58, "#ffd166") },
+      { from: "lamp", to: "lamp", svg: zText(START_X + 24, 76, "#a78bfa") }
+    ]
+  };
+}
+var X = { bg: "#141c3b", snow: "#c9d6f5", snowTop: "#f4f8ff", seam: "#b8c8ee", ice: "#e9f1ff", hill: "#26325e", hillLight: "#32407a", far: "#1c2548", pine: "#17402f" };
+function christmasScene() {
+  const stars = [[30, 10], [76, 26], [120, 8], [168, 20], [236, 10], [286, 24], [346, 8], [398, 20], [14, 40], [208, 40]].map(([x, y], i) => rect2(x, y, 2, 2, "#e8eaff", ` class="tw${i % 2 === 0 ? 1 : 2}"`)).join("");
+  const moon = circle(W - 40, 24, 10, "#fff6c0") + circle(W - 35, 21, 9, X.bg);
+  const hills = rect2(0, 78, 120, 23, X.hill) + rect2(0, 72, 70, 8, X.hill) + rect2(110, 84, 140, 17, X.hillLight) + rect2(260, 76, 160, 25, X.hill) + rect2(330, 70, 90, 8, X.hill);
+  const pines = [8, 42, 300, 396].map((x) => rect2(x + 3, 70, 3, 30, "#10281f") + rect2(x, 80, 9, 8, X.pine) + rect2(x - 2, 88, 13, 8, X.pine) + rect2(x + 1, 72, 5, 8, X.pine) + rect2(x, 78, 9, 1, "#e9f1ff")).join("");
+  const farHouse = (x, y, w, i) => rect2(x, y, w, 12, X.far) + rect2(x - 2, y - 3, w + 4, 3, "#e9f1ff") + rect2(x, y - 6, w, 3, "#e9f1ff") + rect2(x + 4, y + 3, 4, 4, "#ffd166", ` class="tw${i % 2 === 0 ? 1 : 2}"`) + rect2(x + w - 8, y + 3, 4, 4, "#ffd166");
+  const farHouses = [farHouse(62, 88, 18, 0), farHouse(246, 88, 18, 1), farHouse(150, 90, 16, 1)].join("");
+  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, X.snow) + rect2(0, GROUND3 + 1, W, 3, X.snowTop) + [30, 120, 210, 300, 380].map((x) => rect2(x, GROUND3 + 9, 22, 2, X.snowTop)).join("") + [70, 170, 260, 340].map((x) => rect2(x, GROUND3 + 14, 2, 2, "#ffffff", ' class="tw1"')).join("");
+  const base = GROUND3 + 1;
+  const snowman = propArt("xmassnowman", 84, base, 2);
+  const tree = propArt("xmastree", 168, base, 3);
+  const gifts = propArt("giftbox", 150, base, 1) + propArt("giftbox", 138, base, 1);
+  const rudolf = propArt("rudolf", 262, base, 2);
+  const santa = propArt("santaclaus", 298, base, 2);
+  const sack = rect2(326, base - 14, 12, 14, "#8a5a2b") + rect2(328, base - 17, 8, 4, "#6b4226") + rect2(329, base - 11, 6, 2, "#ffd34a");
+  const cx = 374;
+  const dome2 = Array.from({ length: 6 }, (_, k) => {
+    const hw = Math.round(Math.sqrt(36 * 36 - (6 * k + 3) ** 2));
+    return rect2(cx - hw, GROUND3 - 6 * (k + 1) + 1, hw * 2, 5, X.ice) + rect2(cx - hw, GROUND3 - 6 * (k + 1) + 6, hw * 2, 1, X.seam);
+  }).join("");
+  const wreath = circle(cx, 76, 5, "none", ' stroke="#2f9e4f" stroke-width="3"') + rect2(cx - 1, 80, 3, 3, "#e5484d") + rect2(cx - 6, 74, 2, 2, "#e5484d") + rect2(cx + 4, 74, 2, 2, "#ffd34a", ' class="tw2"');
+  const igloo = [dome2, rect2(cx - 8, 82, 16, 19, "#2a1f3d"), rect2(cx - 10, 80, 20, 3, X.ice), wreath].join("");
+  const iglooLit = rect2(cx - 8, 82, 16, 19, "#ffb14d");
+  const garland = [[338, 90], [346, 80], [356, 72], [368, 67], [380, 67], [392, 72], [402, 80], [408, 90]].map(([x, y], i) => rect2(x, y, 3, 3, ["#ff4d5e", "#ffd166", "#6fb7ff", "#6bd36b"][i % 4], ` class="tw${i % 2 === 0 ? 1 : 2}"`)).join("");
+  const flakes = Array.from({ length: 22 }, (_, i) => {
+    const x = 6 + i * 53 % 408;
+    const dur = 5 + i % 4;
+    const size = i % 5 === 0 ? 3 : 2;
+    return `<rect class="sf" x="${x}" y="0" width="${size}" height="${size}" fill="#ffffff" style="animation-duration:${dur}s;animation-delay:-${(i * 1.7).toFixed(1)}s"/>`;
+  }).join("");
+  const flyingSleigh = [
+    rect2(0, 10, 7, 3, "#a0643a"),
+    rect2(-2, 6, 2, 5, "#6b4226"),
+    rect2(1, 13, 1, 2, "#6b4226"),
+    rect2(5, 13, 1, 2, "#6b4226"),
+    rect2(7, 9, 1, 1, "#ff3b3b"),
+    rect2(12, 10, 7, 3, "#a0643a"),
+    rect2(10, 6, 2, 5, "#6b4226"),
+    rect2(13, 13, 1, 2, "#6b4226"),
+    rect2(17, 13, 1, 2, "#6b4226"),
+    rect2(19, 9, 1, 1, "#ff3b3b"),
+    rect2(19, 11, 8, 1, "#ffd166"),
+    rect2(27, 8, 14, 6, "#d94f5c"),
+    rect2(27, 14, 15, 1, "#ffd166"),
+    rect2(40, 5, 2, 5, "#d94f5c"),
+    rect2(31, 3, 5, 5, "#e5484d"),
+    rect2(31, 5, 5, 1, "#ffffff"),
+    rect2(33, 6, 2, 2, "#ffd2a8"),
+    rect2(-14, 11, 10, 1, "#ffd166", ' opacity="0.5"'),
+    rect2(-24, 12, 8, 1, "#ffd166", ' opacity="0.3"')
+  ].join("");
+  const hoho = rect2(292, 38, 48, 14, "#ffffff") + rect2(300, 52, 4, 3, "#ffffff") + `<text x="297" y="49" font-size="9" font-weight="700" fill="#d94f5c">HO HO</text>`;
+  return {
+    id: "christmas",
+    bg: X.bg,
+    label: "walking around a snowy christmas village",
+    art: [stars, moon, hills, pines, farHouses, ground, gifts, snowman, tree, rudolf, santa, sack, igloo, garland, flakes].join(""),
+    css: ".sf{animation:snowfall 6s linear infinite}@keyframes snowfall{0%{opacity:0;transform:translate(0,-4px)}10%{opacity:1}100%{opacity:.8;transform:translate(8px,102px)}}.pa0{animation:on2 0.8s step-end infinite}.pa1{animation:on2 0.8s step-end infinite;animation-delay:0.4s}",
+    steps: [
+      { k: "sig", i: 0, at: [START_X, 0], dir: 1 },
+      { k: "walk", pts: [[START_X, 0], [46, 0]] },
+      { k: "sit", at: [46, 0], sec: 3, tag: "snowman" },
+      { k: "walk", pts: [[46, 0], [118, 0]] },
+      { k: "sit", at: [118, 0], sec: 3, tag: "tree" },
+      { k: "sig", i: 1, at: [118, 0], dir: 1 },
+      { k: "walk", pts: [[118, 0], [222, 0]] },
+      { k: "idle", at: [222, 0], sec: 3, tag: "santa" },
+      { k: "walk", pts: [[222, 0], [doorX(cx), 0]] },
+      { k: "hide", at: [doorX(cx), 0], sec: 4, tag: "igloo" },
+      { k: "walk", pts: [[doorX(cx), 0], [START_X, 0]] },
+      { k: "sleep", at: [START_X, 0], sec: 3, flip: true }
+    ],
+    overlays: [
+      { from: "snowman", to: "tree", svg: flyingSleigh, slide: [-60, 18, 450, 18] },
+      { from: "santa", to: "santa", svg: hoho },
+      { from: "igloo", to: "igloo", svg: iglooLit },
+      { from: "igloo", to: "igloo", svg: zText(cx + 12, 66, "#a78bfa") }
+    ]
+  };
+}
+var F = { bg: "#10241f", far: "#173828", crown: "#1d4a32", crownLight: "#27613f", trunk: "#4a3524", ground: "#1f3a2a", grass: "#2d5a3c", log: "#6b4a2e", logEnd: "#8a6440", water: "#2c5f8f" };
+function forestScene() {
+  const stars = [[60, 10], [140, 18], [220, 8], [290, 20], [370, 10]].map(([x, y]) => rect2(x, y, 2, 2, "#9fd8b4")).join("");
+  const moon = circle(W - 70, 22, 9, "#f4f0c0") + circle(W - 66, 19, 8, F.bg);
+  const far = [[70, 40], [120, 52], [170, 36], [230, 48], [280, 40], [320, 56]].map(([x, h]) => [rect2(x - 3, GROUND3 - h, 6, h, F.far), rect2(x - 12, GROUND3 - h + 10, 24, 14, F.far), rect2(x - 8, GROUND3 - h + 2, 16, 10, F.far)].join("")).join("");
+  const bigTree = [rect2(18, 56, 12, 44, F.trunk), circle(24, 44, 26, F.crown), circle(14, 54, 16, F.crownLight), circle(36, 52, 16, F.crown)].join("");
+  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, F.ground) + Array.from({ length: 24 }, (_, i) => rect2(6 + i * 17, GROUND3 + 5 + i % 3 * 4, 8, 3, F.grass)).join("");
+  const pond = [rect2(188, GROUND3 + 3, 64, 14, F.water), rect2(194, GROUND3 + 6, 14, 1, "#7fb4ff"), rect2(226, GROUND3 + 11, 16, 1, "#7fb4ff")].join("");
+  const pondRipple = [rect2(198, GROUND3 + 7, 22, 1, "#d6ecff"), rect2(214, GROUND3 + 12, 26, 1, "#d6ecff"), rect2(204, GROUND3 + 5, 8, 1, "#d6ecff")].join("");
+  const log = [rect2(70, 90, 60, 10, F.log), rect2(70, 90, 5, 10, F.logEnd), rect2(125, 90, 5, 10, F.logEnd), rect2(84, 94, 20, 1, "#523720"), rect2(100, 97, 16, 1, "#523720")].join("");
+  const tree2 = [rect2(346, 40, 56, 60, F.trunk), circle(374, 34, 34, F.crown), circle(354, 42, 20, F.crownLight), circle(394, 40, 20, F.crown), rect2(358, 70, 16, 31, "#14100a"), rect2(360, 66, 12, 5, "#14100a")].join("");
+  const hollowLit = [rect2(358, 70, 16, 31, "#ffd166"), rect2(360, 66, 12, 5, "#ffd166"), rect2(364, 86, 4, 6, "#ff9a3c")].join("");
+  const mush = [rect2(150, 96, 3, 5, "#e8eaff"), rect2(147, 93, 9, 4, "#d94f5c"), rect2(149, 94, 2, 1, "#ffffff"), rect2(286, 97, 3, 4, "#e8eaff"), rect2(283, 94, 9, 4, "#d94f5c")].join("");
+  const flies = Array.from({ length: 9 }, (_, i) => {
+    const x = 30 + i * 47 % 360;
+    const y = 30 + i * 29 % 56;
+    return `<rect class="ff" x="${x}" y="${y}" width="2" height="2" fill="#e8f58a" style="animation-duration:${3 + i % 3}s;animation-delay:-${(i * 0.9).toFixed(1)}s"/>`;
+  }).join("");
+  const leaf = [rect2(96, 44, 3, 2, "#6bd36b"), rect2(97, 43, 1, 1, "#3fa05a")].join("");
+  return {
+    id: "forest",
+    bg: F.bg,
+    label: "walking around a quiet forest",
+    art: [stars, moon, far, bigTree, ground, pond, log, mush, tree2, flies].join(""),
+    css: ".ff{animation:ff 4s ease-in-out infinite}@keyframes ff{0%,100%{opacity:.15;transform:translate(0,0)}50%{opacity:1;transform:translate(8px,-6px)}}",
+    steps: [
+      { k: "sig", i: 0, at: [START_X, 0], dir: 1 },
+      { k: "walk", pts: [[START_X, 0], [58, 0], [70, 10], [96, 10]] },
+      { k: "sit", at: [96, 10], sec: 3, tag: "log" },
+      { k: "walk", pts: [[96, 10], [108, 10], [122, 0], [158, 0]] },
+      { k: "idle", at: [158, 0], sec: 3, tag: "pond" },
+      { k: "walk", pts: [[158, 0], [262, 0]] },
+      { k: "sig", i: 1, at: [262, 0], dir: 1 },
+      { k: "walk", pts: [[262, 0], [doorX(366), 0]] },
+      { k: "hide", at: [doorX(366), 0], sec: 4, tag: "hollow" },
+      { k: "walk", pts: [[doorX(366), 0], [START_X, 0]] },
+      { k: "sleep", at: [START_X, 0], sec: 3, flip: true }
+    ],
+    overlays: [
+      { from: "log", to: "log", svg: leaf, slide: [0, 0, 16, 44] },
+      { from: "pond", to: "pond", svg: pondRipple },
+      { from: "hollow", to: "hollow", svg: hollowLit },
+      { from: "hollow", to: "hollow", svg: zText(386, 56, "#e8f58a") }
+    ]
+  };
+}
+var BUILDERS = { night: nightScene, city: cityScene, christmas: christmasScene, forest: forestScene };
+function sceneOf(id) {
+  return BUILDERS[id]();
+}
+
+// dist/shared/card.js
+function xpProgress(xp) {
+  const level = levelOf(xp);
+  const base = xpForLevel(level);
+  const next = xpForLevel(level + 1);
+  return { level, into: Math.max(0, xp - base), need: next - base };
+}
+var SPEED = 45;
+var COLORS = {
+  bg: "#232640",
+  line: "#6d28d9",
+  accent: "#ffd166",
+  violet: "#a78bfa",
+  mute: "#9aa0c8",
+  chip: "#2b2f55",
+  white: "#e8eaff"
+};
+var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var textWidth = (s, size) => Array.from(s).reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) > 11904 ? size : size * 0.62), 0);
 var pct = (n) => `${Math.round(n * 100) / 100}%`;
-var rect2 = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
 function visibleBetween(name, from, to) {
   const frames = [`0%{opacity:${from === 0 ? 1 : 0}}`];
   if (from > 0)
@@ -5659,94 +6100,59 @@ function visibleBetween(name, from, to) {
     frames.push("100%{opacity:1}");
   return `@keyframes ${name}{${frames.join("")}}`;
 }
-var START_X = MARGIN;
-var WALK_UP = [
-  [START_X, 0],
-  [106, 0],
-  [170, 32],
-  [194, 32]
-];
-var SIT_AT = [194, 32];
-var WALK_DOWN = [
-  [194, 32],
-  [218, 32],
-  [282, 0],
-  [339, 0]
-];
-var HOUSE_DOOR_X = 339;
-var WALK_BACK = [
-  [339, 0],
-  [282, 0],
-  [218, 32],
-  [194, 32],
-  [170, 32],
-  [106, 0],
-  [START_X, 0]
-];
-var SIT_SEC = 3;
-var HOUSE_SEC = 4;
-var SLEEP_SEC = 3;
-var length = (pts) => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-function moveKeyframes(name, pts, startSec, loopSec) {
-  let t = startSec;
-  const frames = pts.map((p, i) => {
-    if (i > 0)
-      t += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) / SPEED;
-    return { at: t / loopSec * 100, x: p[0] - START_X, y: -p[1] };
-  });
+function trackKeyframes(name, keys, loopSec) {
+  const frames = keys.map((k) => ({ at: k.t / loopSec * 100, x: k.x, y: k.y }));
   const first = frames[0];
   const last = frames[frames.length - 1];
   const out = [];
   if (first.at > 0)
     out.push("0%{opacity:0}", `${pct(first.at - 0.01)}{opacity:0}`);
   for (const f of frames)
-    out.push(`${pct(f.at)}{opacity:1;transform:translate(${f.x}px,${f.y}px)}`);
+    out.push(`${pct(f.at)}{opacity:1;transform:translate(${Math.round(f.x * 100) / 100}px,${Math.round(f.y * 100) / 100}px)}`);
   if (last.at < 100)
     out.push(`${pct(last.at + 0.01)}{opacity:0}`, "100%{opacity:0}");
   return `@keyframes ${name}{${out.join("")}}`;
 }
-function sceneArt() {
-  const stars = [
-    [40, 18],
-    [88, 34],
-    [150, 14],
-    [212, 26],
-    [268, 12],
-    [310, 30],
-    [366, 16],
-    [400, 40]
-  ].map(([x, y]) => rect2(x, y, 2, 2, COLORS.violet)).join("");
-  const moon = `<circle cx="${W - 44}" cy="26" r="9" fill="${COLORS.accent}"/><circle cx="${W - 40}" cy="23" r="8" fill="${COLORS.bg}"/>`;
-  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, COLORS.ground);
-  const grass = Array.from({ length: 22 }, (_, i) => rect2(MARGIN + i * 19, GROUND3 + 6, 9, 3, COLORS.grass)).join("");
-  const blocks = [
-    [130, 8],
-    [146, 16],
-    [162, 24],
-    [178, 32],
-    [242, 24],
-    [258, 16],
-    [274, 8]
-  ];
-  const stairs = blocks.map(([x, h]) => rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, h, COLORS.stone) + rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, 2, COLORS.stoneTop)).join("");
-  const hx = 326;
-  const hw = 72;
-  const roofRows = Array.from({ length: 8 }, (_, i) => rect2(hx - 6 + i * 5, GROUND3 - 40 - (i + 1) * 4 + 1, hw + 12 - i * 10, 4, i === 7 ? COLORS.roofTop : COLORS.roof)).join("");
-  const house = [
-    rect2(hx + 46, GROUND3 - 66, 8, 20, COLORS.wall),
-    // 굴뚝
-    rect2(hx, GROUND3 - 40 + 1, hw, 40, COLORS.wall),
-    roofRows,
-    rect2(HOUSE_DOOR_X + 8, GROUND3 - 26 + 1, 16, 26, COLORS.door),
-    rect2(HOUSE_DOOR_X + 20, GROUND3 - 14, 2, 2, COLORS.accent),
-    // 손잡이
-    rect2(hx + 48, GROUND3 - 32, 14, 14, COLORS.windowOff),
-    `<rect class="lit" x="${hx + 48}" y="${GROUND3 - 32}" width="14" height="14" fill="${COLORS.windowOn}"/>`,
-    rect2(hx + 54, GROUND3 - 32, 2, 14, COLORS.wall),
-    rect2(hx + 48, GROUND3 - 26, 14, 2, COLORS.wall)
-  ].join("");
-  return [stars, moon, ground, grass, stairs, house].join("");
+var length = (pts) => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+var note = (x, y, c) => rect2(x + 2, y, 1, 6, c) + rect2(x, y + 5, 3, 2, c) + rect2(x + 2, y, 3, 1, c);
+var spark = (x, y, c, cls) => `<g class="${cls}">${rect2(x, y - 2, 1, 5, c)}${rect2(x - 2, y, 5, 1, c)}</g>`;
+function fxArt(fx) {
+  switch (fx) {
+    case "notes":
+      return `<g class="fxup">${note(22, -2, "#ffd166")}</g><g class="fxup2">${note(28, -9, "#a78bfa")}</g>`;
+    case "berry":
+      return `<g class="fxb">${rect2(27, 17, 3, 3, "#e05a6a")}${rect2(28, 16, 1, 1, "#6bd36b")}</g>`;
+    case "leaf":
+      return `<g class="fxb">${rect2(27, 17, 4, 2, "#6bd36b")}${rect2(28, 16, 2, 1, "#3fa05a")}</g>`;
+    case "sparkle":
+      return spark(3, 6, "#ffd166", "tw1") + spark(29, 3, "#fff6c0", "tw2") + spark(16, -3, "#ffd166", "tw1");
+    case "waves":
+      return `<g class="wv">${rect2(-6, 30, 44, 3, "#2c5f8f")}${rect2(2, 30, 9, 1, "#9fd0ff")}${rect2(17, 31, 11, 1, "#9fd0ff")}</g>`;
+    case "dust":
+      return `<g class="fxdust">${rect2(-4, 29, 2, 2, "#9aa0c8")}${rect2(-9, 27, 2, 2, "#9aa0c8")}${rect2(-2, 25, 2, 2, "#9aa0c8")}</g>`;
+  }
 }
+var SHARED_CSS = [
+  // 걷기 프레임: 0.6초에 4장
+  ...[0, 1, 2, 3].map((i) => `.wk${i}{animation:on4 0.6s step-end infinite;animation-delay:${(i * 0.15).toFixed(2)}s}`),
+  "@keyframes on4{0%{opacity:1}25%{opacity:0}100%{opacity:0}}",
+  "@keyframes on2{0%{opacity:1}50%{opacity:0}100%{opacity:0}}",
+  ".pr0{animation:on2 0.8s step-end infinite}.pr1{animation:on2 0.8s step-end infinite;animation-delay:0.4s}",
+  ".zz{animation:zfloat 2.4s ease-in-out infinite}.zz2{animation-delay:1.2s}",
+  "@keyframes zfloat{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(7px,-14px)}}",
+  // 반짝임·창문 깜빡임
+  ".tw1{animation:tw 2.4s step-end infinite}.tw2{animation:tw 3.1s step-end infinite}@keyframes tw{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}",
+  // 고유 행동의 곁 효과
+  ".fxup{animation:fxup 1.5s ease-out infinite}.fxup2{animation:fxup 1.5s ease-out infinite;animation-delay:.75s}",
+  "@keyframes fxup{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(0,-8px)}}",
+  ".fxb{animation:on2 0.4s step-end infinite}",
+  ".fxdust{animation:fxdust 0.8s ease-out infinite}@keyframes fxdust{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-6px,-3px)}}",
+  ".wv{animation:wv 1.2s step-end infinite}@keyframes wv{0%{transform:translate(0,0)}50%{transform:translate(2px,0)}}",
+  ".shk{animation:shk .16s step-end infinite}@keyframes shk{0%{transform:translate(-1px,0)}50%{transform:translate(1px,0)}}",
+  ".bob{animation:bob 1.2s ease-in-out infinite}@keyframes bob{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-3px)}}",
+  // 움직임을 줄이는 설정이면 멈춘 채 출발 자리에 서 있다
+  "@media (prefers-reduced-motion:reduce){*{animation:none!important}.still{opacity:1!important}}"
+].join("");
 function renderProfileCard(input) {
   const { pet, style } = input;
   const codex = input.codex ?? buildCodex(emptyGrowth(), { tipsSeen: 0 }, 0);
@@ -5756,64 +6162,125 @@ function renderProfileCard(input) {
   const prog = xpProgress(pet.xp);
   const tier = levelTier(level);
   const name = input.name?.trim() ?? "";
-  const label = `${name ? `${name}, ` : ""}${pet.speciesId} ${stage}, level ${level}, walking around its house`;
-  const walk = ["walk1", "walk2", "walk3", "walk4"].map((n) => set.frames[n]);
-  const sit = ["sitA", "sitB"].map((n) => set.frames[n]);
-  const sleep = ["sleepA", "sleepB"].map((n) => set.frames[n]);
+  const scene = sceneOf(input.background ?? DEFAULT_BACKGROUND);
+  const label = `${name ? `${name}, ` : ""}${pet.speciesId} ${stage}, level ${level}, ${scene.label}`;
+  const sigs = signaturesOf(pet.speciesId, stage);
+  const slots = [];
+  let t = 0;
+  const push = (step, dur) => {
+    slots.push({ step, start: t, dur });
+    t += dur;
+  };
+  for (const step of scene.steps) {
+    if (step.k === "walk")
+      push(step, length(step.pts) / SPEED);
+    else if (step.k === "sig") {
+      if (sigs.length === 0)
+        continue;
+      const plan = signaturePlan(sigs[step.i % sigs.length]);
+      push(step, plan.sec);
+      const dir = step.dir ?? 1;
+      const off = Math.max(...plan.beats.map((b) => Math.abs(b.move?.dx1 ?? 0))) * dir;
+      if (Math.abs(off) > 2)
+        push({ k: "walk", pts: [[step.at[0] + off, step.at[1]], step.at] }, Math.abs(off) / SPEED);
+    } else
+      push(step, step.sec);
+  }
+  const loop = Math.max(1, Math.round(t * 10) / 10);
+  const p = (sec) => sec / loop * 100;
+  const tagRange = (tag) => {
+    const hit = slots.filter((s) => s.step.tag === tag);
+    return hit.length === 0 ? null : { from: hit[0].start, to: hit[hit.length - 1].start + hit[hit.length - 1].dur };
+  };
+  const used = /* @__PURE__ */ new Set(["idleA", "idleB", "walk1", "walk2", "walk3", "walk4", "sitA", "sitB", "sleepA", "sleepB"]);
+  const plans = slots.flatMap((s) => s.step.k === "sig" ? [signaturePlan(sigs[s.step.i % sigs.length])] : []);
+  for (const plan of plans)
+    for (const b of plan.beats)
+      for (const f of b.frames)
+        used.add(f);
   const prop = input.prop && input.prop !== "none" ? input.prop : null;
   const propSet = prop ? propFrames(prop) : [];
   const propH = propSet[0]?.length ?? 0;
   const propW = propSet[0]?.[0]?.length ?? 0;
-  const propAt = (x) => prop ? `<g transform="translate(${x},${prop && PROP_MOTION[prop] === "float" ? 4 : CELL - propH})"><use class="pr0" href="#p1" opacity="0"/><use class="pr1" href="#p2" opacity="0"/></g>` : "";
   const defs = [
     ...propSet.map((rows, i) => `<g id="p${i + 1}">${spriteRects(rows, prop ? PROP_COLORS[prop] : {})}</g>`),
-    ...walk.map((rows, i) => `<g id="w${i + 1}">${spriteRects(rows, set.palette)}</g>`),
-    ...sit.map((rows, i) => `<g id="s${i + 1}">${spriteRects(rows, set.palette)}</g>`),
-    ...sleep.map((rows, i) => `<g id="z${i + 1}">${spriteRects(rows, set.palette)}</g>`)
+    ...[...used].map((n) => `<g id="f_${n}">${spriteRects(set.frames[n], set.palette)}</g>`)
   ].join("");
-  const frames = (prefix, n, cls) => Array.from({ length: n }, (_, i) => `<use class="${cls}${i}" href="#${prefix}${i + 1}" opacity="0"/>`).join("");
+  const propAt = (flipped) => prop ? `<g transform="translate(${flipped ? 4 - propW : CELL - 4},${PROP_MOTION[prop] === "float" ? 4 : CELL - propH})"><use class="pr0" href="#p1" opacity="0"/><use class="pr1" href="#p2" opacity="0"/></g>` : "";
   const flipAttr = (flipped) => flipped ? ` transform="translate(${CELL},0) scale(-1,1)"` : "";
-  const walkFrames = (flipped) => `<g${flipAttr(flipped)}>${frames("w", 4, "wk")}</g>`;
-  const sitFrames = (flipped) => `<g${flipAttr(flipped)}>${frames("s", 2, "st")}</g>`;
-  const sleepFrames = (flipped) => `<g${flipAttr(flipped)}>${frames("z", 2, "sl")}</g>`;
-  const tUp = length(WALK_UP) / SPEED;
-  const tDown = length(WALK_DOWN) / SPEED;
-  const tBack = length(WALK_BACK) / SPEED;
-  const sitStart = tUp;
-  const downStart = sitStart + SIT_SEC;
-  const houseStart = downStart + tDown;
-  const backStart = houseStart + HOUSE_SEC;
-  const sleepStart = backStart + tBack;
-  const loop = Math.round((sleepStart + SLEEP_SEC) * 10) / 10;
-  const p = (sec) => sec / loop * 100;
-  const css = [
-    // 걷기 프레임: 0.6초에 4장
-    ...[0, 1, 2, 3].map((i) => `.wk${i}{animation:on4 0.6s step-end infinite;animation-delay:${(i * 0.15).toFixed(2)}s}`),
-    "@keyframes on4{0%{opacity:1}25%{opacity:0}100%{opacity:0}}",
-    // 앉기·졸기 프레임: 숨 쉬듯 두 장을 번갈아
-    ...[0, 1].map((i) => `.st${i}{animation:on2 1.2s step-end infinite;animation-delay:${(i * 0.6).toFixed(1)}s}`),
-    ...[0, 1].map((i) => `.sl${i}{animation:on2 2.4s step-end infinite;animation-delay:${(i * 1.2).toFixed(1)}s}`),
-    ".pr0{animation:on2 0.8s step-end infinite}.pr1{animation:on2 0.8s step-end infinite;animation-delay:0.4s}",
-    "@keyframes on2{0%{opacity:1}50%{opacity:0}100%{opacity:0}}",
-    // 걷는 구간 셋(올라가기·내려가기·돌아오기)과 쉬는 구간 둘(앉기·졸기)
-    `.mUp,.mDown,.mBack{opacity:0}.mUp{animation:mvUp ${loop}s linear infinite}.mDown{animation:mvDown ${loop}s linear infinite}.mBack{animation:mvBack ${loop}s linear infinite}`,
-    moveKeyframes("mvUp", WALK_UP, 0, loop),
-    moveKeyframes("mvDown", WALK_DOWN, downStart, loop),
-    moveKeyframes("mvBack", WALK_BACK, backStart, loop),
-    `.sitG{opacity:0;animation:showSit ${loop}s linear infinite}.sleepG{opacity:0;animation:showSleep ${loop}s linear infinite}`,
-    visibleBetween("showSit", p(sitStart), p(downStart)),
-    visibleBetween("showSleep", p(sleepStart), 100),
-    // 집에 들어가 있는 동안 창문에 불이 켜지고 z 가 떠오른다
-    `.lit{opacity:0;animation:showLit ${loop}s linear infinite}`,
-    visibleBetween("showLit", p(houseStart), p(backStart)),
-    `.houseZ{opacity:0;animation:showLit ${loop}s linear infinite}`,
-    ".zz{animation:zfloat 2.4s ease-in-out infinite}",
-    ".zz2{animation-delay:1.2s}",
-    "@keyframes zfloat{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(7px,-14px)}}",
-    // 움직임을 줄이는 설정이면 멈춘 채 출발 자리에 서 있는다
-    "@media (prefers-reduced-motion:reduce){*{animation:none!important}.wk0,.pr0{opacity:1!important}.mUp{opacity:1!important}}"
-  ].join("");
-  const standAt = (pt) => `translate(${pt[0]},${GROUND3 - 31 - pt[1] + 0})`;
+  const css = [SHARED_CSS, scene.css];
+  const alt = /* @__PURE__ */ new Set();
+  const altFrames = (names, period) => {
+    if (names.length === 1)
+      return `<use href="#f_${names[0]}"/>`;
+    const key = Math.round(period * 10);
+    if (!alt.has(key)) {
+      alt.add(key);
+      css.push(`.a${key}_0{animation:on2 ${period}s step-end infinite}.a${key}_1{animation:on2 ${period}s step-end infinite;animation-delay:${(period / 2).toFixed(2)}s}`);
+    }
+    return names.map((n, i) => `<use class="a${key}_${i % 2}" href="#f_${n}" opacity="0"/>`).join("");
+  };
+  const walkFrames = () => [0, 1, 2, 3].map((i) => `<use class="wk${i}" href="#f_walk${i + 1}" opacity="0"/>`).join("");
+  const standY = (at) => GROUND3 - 31 - at[1];
+  const petSvg = [];
+  slots.forEach((s, i) => {
+    const step = s.step;
+    const cls = `p${i}`;
+    css.push(`.${cls}{opacity:0;animation:${cls}k ${loop}s linear infinite}`);
+    if (step.k === "walk") {
+      const flipped = step.pts[step.pts.length - 1][0] < step.pts[0][0];
+      let at = s.start;
+      const keys = step.pts.map((q, j) => {
+        if (j > 0)
+          at += Math.hypot(q[0] - step.pts[j - 1][0], q[1] - step.pts[j - 1][1]) / SPEED;
+        return { t: at, x: q[0], y: -q[1] };
+      });
+      css.push(trackKeyframes(`${cls}k`, keys, loop));
+      petSvg.push(`<g transform="translate(0,${GROUND3 - 31})"><g class="${cls}"><g${flipAttr(flipped)}>${walkFrames()}</g>${propAt(flipped)}</g></g>`);
+    } else if (step.k === "hide") {
+      css.push(visibleBetween(`${cls}k`, p(s.start), p(s.start + s.dur)));
+    } else if (step.k === "sit" || step.k === "sleep" || step.k === "idle") {
+      css.push(visibleBetween(`${cls}k`, p(s.start), p(s.start + s.dur)));
+      const names = step.k === "sit" ? ["sitA", "sitB"] : step.k === "sleep" ? ["sleepA", "sleepB"] : ["idleA", "idleB"];
+      const zs = step.k === "sleep" ? `<text class="zz" x="${CELL - 6}" y="12" font-size="9" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${CELL}" y="4" font-size="7" font-weight="700" fill="${COLORS.violet}">z</text>` : "";
+      petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})"><g class="${cls}"><g${flipAttr(!!step.flip)}>${altFrames(names, step.k === "sleep" ? 2.4 : 1.2)}</g>${propAt(!!step.flip)}${zs}</g></g>`);
+    } else if (step.k === "sig") {
+      const plan = signaturePlan(sigs[step.i % sigs.length]);
+      const dir = step.dir ?? 1;
+      const beatSvg = plan.beats.map((b, k) => {
+        const bc = `${cls}_${k}`;
+        const b0 = s.start + b.from * s.dur;
+        const b1 = s.start + b.to * s.dur;
+        css.push(`.${bc}{opacity:0;animation:${bc}k ${loop}s linear infinite}`);
+        if (b.move)
+          css.push(trackKeyframes(`${bc}k`, [{ t: b0, x: b.move.dx0 * dir, y: b.move.dy0 }, { t: b1, x: b.move.dx1 * dir, y: b.move.dy1 }], loop));
+        else
+          css.push(visibleBetween(`${bc}k`, p(b0), p(b1)));
+        const flipped = dir === -1 !== !!b.flip;
+        let body = `<g${flipAttr(flipped)}>${altFrames(b.frames, 0.8)}${b.fx ? fxArt(b.fx) : ""}</g>${propAt(flipped)}`;
+        if (b.bob)
+          body = `<g class="bob">${body}</g>`;
+        if (b.shake)
+          body = `<g class="shk">${body}</g>`;
+        return `<g class="${bc}">${body}</g>`;
+      });
+      petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})">${beatSvg.join("")}</g>`);
+    }
+  });
+  const overlaySvg = scene.overlays.flatMap((o, i) => {
+    const a = tagRange(o.from);
+    const b = tagRange(o.to);
+    if (!a || !b)
+      return [];
+    const cls = `ov${i}`;
+    css.push(`.${cls}{opacity:0;animation:${cls}k ${loop}s linear infinite}`);
+    if (o.slide) {
+      css.push(trackKeyframes(`${cls}k`, [{ t: a.from, x: o.slide[0], y: o.slide[1] }, { t: b.to, x: o.slide[2], y: o.slide[3] }], loop));
+    } else
+      css.push(visibleBetween(`${cls}k`, p(a.from), p(b.to)));
+    return [`<g class="${cls}">${o.svg}</g>`];
+  });
+  const still = `<g class="still" opacity="0" transform="translate(${START_X},${standY([START_X, 0])})"><use href="#f_idleA"/>${propAt(false)}</g>`;
   const chips = [
     ["STREAK", `${codex.streak.current}D`],
     ["CODEX", `${codex.rulesLearned}/${codex.rulesTotal}`],
@@ -5839,20 +6306,14 @@ function renderProfileCard(input) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}" font-family="'Courier New', Consolas, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', monospace">`,
     `<title>${esc(label)}</title>`,
-    `<style>${css}</style>`,
+    `<style>${css.join("")}</style>`,
     `<defs>${defs}</defs>`,
     rect2(0, 0, W, H, COLORS.bg),
-    sceneArt(),
-    // 집 안에서 자는 z (창문 옆)
-    `<g class="houseZ"><text class="zz" x="${326 + 52}" y="${GROUND3 - 36}" font-size="11" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${326 + 60}" y="${GROUND3 - 44}" font-size="9" font-weight="700" fill="${COLORS.violet}">z</text></g>`,
-    // 펫: 올라가기 / 위에서 앉기 / 내려가서 집으로 / 돌아오기 / 왼쪽 끝에서 졸기
-    `<g transform="translate(${START_X},${TOP})">`,
-    `<g class="mUp">${walkFrames(false)}${propAt(CELL - 4)}</g>`,
-    `<g class="mDown">${walkFrames(false)}${propAt(CELL - 4)}</g>`,
-    `<g class="mBack">${walkFrames(true)}${propAt(4 - propW)}</g>`,
-    `</g>`,
-    `<g transform="${standAt(SIT_AT)}"><g class="sitG">${sitFrames(false)}${propAt(CELL - 4)}</g></g>`,
-    `<g transform="${standAt([START_X, 0])}"><g class="sleepG">${sleepFrames(true)}<text class="zz" x="${CELL - 6}" y="12" font-size="9" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${CELL}" y="4" font-size="7" font-weight="700" fill="${COLORS.violet}">z</text></g></g>`,
+    rect2(0, 0, W, STRIP_Y, scene.bg),
+    scene.art,
+    petSvg.join(""),
+    overlaySvg.join(""),
+    still,
     // 정보줄
     rect2(0, STRIP_Y, W, 2, COLORS.line),
     rect2(MARGIN, STRIP_Y + 12, 8, 8, COLORS.accent),
@@ -5912,7 +6373,8 @@ function readExtras(raw, speciesId, now) {
   });
   const codex = buildCodex(g, { tipsSeen: num(e["tips"], 1e3) }, now);
   const prop = isProp(e["prop"]) && e["prop"] !== "none" ? e["prop"] : void 0;
-  return { style, name, ...prop ? { prop } : {}, ...stage ? { stage } : {}, codex };
+  const background = isCardBackground(e["background"]) ? e["background"] : DEFAULT_BACKGROUND;
+  return { style, name, background, ...prop ? { prop } : {}, ...stage ? { stage } : {}, codex };
 }
 function renderCardFromRow(row, now = Date.now()) {
   if (!row || row.found !== true)
@@ -5924,6 +6386,7 @@ function renderCardFromRow(row, now = Date.now()) {
   const svg = renderProfileCard({
     pet,
     style: extras?.style ?? DEFAULT_STYLE,
+    background: extras?.background ?? DEFAULT_BACKGROUND,
     ...extras?.prop ? { prop: extras.prop } : {},
     ...extras ? { codex: extras.codex, ...extras.name ? { name: extras.name } : {}, ...extras.stage ? { stage: extras.stage } : {} } : {}
   });

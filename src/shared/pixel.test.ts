@@ -16,6 +16,7 @@ import {
   rotateCW,
   shadeGrid,
   shift,
+  shiftWithoutCrop,
   stamp,
   toRows,
   triangle,
@@ -224,5 +225,15 @@ describe('프레임(문자열 행) 다루기', () => {
     px(g, 12, 3, 'b');
     expect(boundsOf(rowsOf(g))).toEqual({ x0: 5, y0: 3, x1: 12, y1: 7 });
     expect(boundsOf(rowsOf(blank()))).toBeNull();
+  });
+});
+
+describe('shiftWithoutCrop', () => {
+  it('위로 올릴 때 맨 윗줄 밖으로 그림이 잘려 나가지 않게 올릴 수 있는 만큼만 올린다', () => {
+    const g = blank();
+    px(g, 5, 3, 'x');
+    expect(shiftWithoutCrop(g, 0, -10)[0]![5]).toBe('x');
+    expect(shiftWithoutCrop(g, 0, -2)[1]![5]).toBe('x');
+    expect(shiftWithoutCrop(g, 0, 2)[5]![5]).toBe('x');
   });
 });

@@ -7,7 +7,7 @@
  *
  * 자세(shape): stand 서기 · sit 앉기 · lie 엎드리기 · curl 공처럼 말기 · hang 정면으로 매달리기
  */
-import { blank, ellipse, line, mark, markEllipse, part, px, rect, shift, toRows, triangle, type Grid } from '../pixel.js';
+import { blank, ellipse, line, mark, markEllipse, part, px, rect, shiftWithoutCrop, toRows, triangle, type Grid } from '../pixel.js';
 import { drawBackWings, drawHeadAccessory, drawHorns, wingKind, type Accessory, type Horns } from './accessory.js';
 import { drawNeckAccessory, type Neck } from './extras.js';
 import { drawBackCrest, drawMane, drawMarkings, drawStreamers, paintFur, type Crest, type Mane, type Markings } from './hidden.js';
@@ -24,7 +24,7 @@ export interface HeadDims {
 export interface QuadSpec {
   look: Look;
   ears: 'cat' | 'dog' | 'rabbit' | 'round' | 'none';
-  tail: 'cat' | 'dog' | 'rabbit' | 'turtle' | 'none';
+  tail: 'cat' | 'dog' | 'rabbit' | 'turtle' | 'snake' | 'none';
   /** 강아지의 긴 주둥이 */
   snout: boolean;
   whiskers: boolean;
@@ -77,10 +77,18 @@ export interface QuadSpec {
   tails?: number;
   /** 모든 자세의 꼬리 각도·휨에 더하는 값(다람쥐: 위로 솟았다가 등 위로 말림, 캥거루: 아래로 늘어짐). 기본 없음 */
   tailBend?: { angle: number; curl: number };
+  /** 틀에 맞추는 값(정하지 않으면 어른은 ADULT_FIT): 크기 배율과 가로 이동 */
+  fit?: { size: number; shift: number };
   /** 꼬리를 칠하는 색 문자(기본 f=털색). 몸과 구분되는 꼬리(다람쥐)는 a 같은 무늬색을 쓴다 */
   tailColor?: string;
 }
 
+/**
+ * 어른 그림은 조금(14%) 줄여 왼쪽으로 1칸 비켜 서게 한다. 뛰고 점프할 때 몸이 늘어나 귀·꼬리·주둥이가 32칸 틀 밖으로 나가
+ * 잘려 보이던 문제를 막는다(북극여우 제보). 숫자는 뛰기·점프 프레임이 틀 안에 들어오는 가장 큰 값으로 쟀다.
+ */
+const ADULT_FIT = { size: 0.86, shift: 1 };
+const NO_FIT = { size: 1, shift: 0 };
 const GROUND = 30;
 const CX = 16;
 const DEFAULT_HEAD: HeadDims = { cx: 21.2, cy: 13.6, rx: 6.6, ry: 6.1 };
@@ -98,14 +106,15 @@ interface Rig {
 
 function makeRig(spec: QuadSpec, stage: ArtStage): Rig {
   const baby = stage === 'baby';
-  const size = baby ? 0.64 : 1;
+  const fit = spec.fit ?? (baby ? NO_FIT : ADULT_FIT);
+  const size = (baby ? 0.64 : 1) * fit.size;
   return {
     spec,
     baby,
     size,
     headMod: baby ? 1.22 : 1,
     legMod: baby ? 0.8 : 1,
-    X: (x) => CX + (x - CX) * size,
+    X: (x) => CX + fit.shift + (x - CX) * size,
     Y: (y) => GROUND - (GROUND - y) * size,
   };
 }
@@ -169,6 +178,30 @@ function drawTailOne(g: Grid, r: Rig, pose: Pose, root: { x: number; y: number }
   const ry = r.Y(root.y);
   if (tail === 'rabbit') {
     part(g, (t) => ellipse(t, rx - 1, ry + 1, 3 * r.size + 0.5, 3 * r.size, 'h'), { outline: 'k' });
+    return;
+  }
+  if (tail === 'snake') {
+    // 현무의 뱀 꼬리: 등딱지 뒤에서 S 자로 솟아 머리를 쳐든다(몸 색 + 어두운 무늬띠, 붉은 눈)
+    const s = Math.max(r.size, 0.7);
+    const pts: [number, number][] = [
+      [rx + 0.6, ry + 0.6],
+      [rx - 1.4 * s, ry - 2.4 * s],
+      [rx - 1.6 * s, ry - 6.2 * s],
+      [rx - 0.2 * s, ry - 9.2 * s],
+      [rx + 2.2 * s, ry - 11 * s],
+    ];
+    part(
+      g,
+      (t) => {
+        for (let i = 0; i < pts.length - 1; i++) line(t, (pts[i] as [number, number])[0], (pts[i] as [number, number])[1], (pts[i + 1] as [number, number])[0], (pts[i + 1] as [number, number])[1], 'f', 2.4 * s);
+        const head = pts[pts.length - 1] as [number, number];
+        ellipse(t, head[0] - 0.4, head[1], 2.4 * s, 1.9 * s, 'f');
+      },
+      { outline: 'k', shade: SHADE },
+    );
+    for (let i = 1; i < pts.length - 1; i++) paintFur(g, (pts[i] as [number, number])[0] - 1, (pts[i] as [number, number])[1] - 1, 2, 2, 'a');
+    const head = pts[pts.length - 1] as [number, number];
+    paintFur(g, head[0] - 1.6, head[1] - 0.8, 1, 1, 'e');
     return;
   }
   if (tail === 'turtle') {
@@ -502,7 +535,7 @@ function standing(r: Rig, pose: Pose): Grid {
   }
   const h = headOf(spec);
   drawHead(g, rb, pose, { ...h, cx: h.cx + s * 1.2 });
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 
 /** 앉은 자세(앉기·졸기). headDy 로 고개를 숙인다. */
@@ -530,7 +563,7 @@ function sitting(r: Rig, pose: Pose): Grid {
   part(g, (t) => rect(t, r.X(18.2), r.Y(21.5), Math.max(2, 3 * r.size), GROUND - r.Y(21.5), 'f'), { outline: 'k', shade: SHADE });
   const h = headOf(spec);
   drawHead(g, r, pose, { ...h, cx: h.cx - 2, cy: h.cy - 1.4 });
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 
 /** 엎드린 자세(자기) */

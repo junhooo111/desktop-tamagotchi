@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_GAP, STAGE_SCALE, TIP_BUBBLE, WINDOW, bubbleShift, drawScale, petPixelSize } from './layout.js';
+import { BUBBLE_GAP, STAGE_SCALE, TIP_BUBBLE, WINDOW, bubbleShift, drawScale, hangRoom, petPixelSize } from './layout.js';
 import { MAX_PET_SCALE } from './settings.js';
 
 describe('petPixelSize', () => {
@@ -66,5 +66,12 @@ describe('펫 크기 배율', () => {
     expect(petPixelSize('adult', 0)).toBe(32);
     expect(petPixelSize('adult', 10)).toBe(32 * MAX_PET_SCALE);
     expect(drawScale('adult', -4)).toBe(1);
+  });
+});
+
+describe('hangRoom', () => {
+  it('친구 펫(절반 크기)이 다리에 매달릴 만큼 펫 한 변의 절반을 비운다', () => {
+    expect(hangRoom(128)).toBe(64);
+    expect(hangRoom(96)).toBe(48);
   });
 });

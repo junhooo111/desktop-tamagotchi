@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderProfileCard, xpProgress } from './card.js';
+import { CARD_BACKGROUNDS } from './card-scenes.js';
 import { buildCodex, emptyGrowth } from './growth.js';
 import { createPet } from './pet.js';
 import { DEFAULT_STYLE, SPECIES, type PetStyle } from './species.js';
 
 const NOW = new Date(2026, 10, 26, 12).getTime();
-const pet = (xp: number, speciesId: 'rabbit' | 'cat' = 'rabbit') => ({
+const pet = (xp: number, speciesId: 'rabbit' | 'cat' | 'penguin' | 'chick' = 'rabbit') => ({
   ...createPet(speciesId, NOW),
   xp,
 });
@@ -33,7 +34,7 @@ describe('renderProfileCard: 마을을 돌아다니는 카드', () => {
     expect(svg).toContain('role="img"');
     expect(svg).toContain('aria-label="rabbit adult, level 6, walking around its house"');
     // 그림 한 칸이 1px 이라 칸 rect 는 폭·높이가 정수이고 32칸 안에 있다
-    expect(svg).toMatch(/<g id="w1"><rect x="\d+" y="\d+" width="\d+" height="1"/);
+    expect(svg).toMatch(/<g id="f_walk1"><path fill="#[0-9a-f]{6}" d="M\d+ \d+h\d+v1h-\d+z/);
   });
 
   it('이름·단계·레벨·경험치가 정보줄에 있다', () => {
@@ -77,67 +78,53 @@ describe('renderProfileCard: 마을을 돌아다니는 카드', () => {
     expect(svg).toContain('>0/');
   });
 
-  it('걷기 4장·앉기 2장·자기 2장 그림을 한 번씩만 정의하고, 걷기는 세 구간과 돌아오는 길(뒤집음)에 다시 쓴다', () => {
+  it('쓰는 프레임 그림을 한 번씩만 정의하고, 걷기 그림은 여러 걸음에 다시 쓴다', () => {
     const svg = renderProfileCard(input());
-    for (const id of ['w1', 'w2', 'w3', 'w4', 's1', 's2', 'z1', 'z2']) {
+    for (const id of ['f_walk1', 'f_walk2', 'f_walk3', 'f_walk4', 'f_sitA', 'f_sitB', 'f_sleepA', 'f_sleepB', 'f_idleA']) {
       expect((svg.match(new RegExp(`id="${id}"`, 'g')) ?? []).length, id).toBe(1);
     }
-    expect((svg.match(/href="#w1"/g) ?? []).length).toBe(3); // 올라가기 + 내려가기 + 돌아오기
-    expect(svg).toContain('scale(-1,1)');
+    expect((svg.match(/href="#f_walk1"/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(svg).toContain('scale(-1,1)'); // 돌아오는 길은 뒤집음
   });
 
-  it('계단·집·창문이 그려진다', () => {
+  it('기본 배경은 밤 마을이고 계단·집·창문 불·자는 z 가 그려진다', () => {
     const svg = renderProfileCard(input());
-    expect(svg).toContain('class="lit"'); // 창문 불
-    expect(svg).toContain('class="houseZ"'); // 집에서 자는 z
-    // 계단 3칸 + 위쪽 단 + 내려가는 계단 3칸의 색(stone)이 7덩어리
-    expect((svg.match(/fill="#3a3f6e"/g) ?? []).length).toBe(7);
+    expect(svg).toContain('walking around its house');
+    expect((svg.match(/fill="#3a3f6e"/g) ?? []).length).toBe(7); // 계단 3칸 + 위쪽 단 + 내려가는 계단 3칸
+    expect(svg).toContain('fill="#ffd166"'); // 창문 불
+    expect(svg).toContain('class="zz"');
   });
 
-  it('CSS 애니메이션(걷기 프레임·세 걷기 구간·앉기·졸기·불 켜기)이 들어 있다', () => {
+  it('CSS 애니메이션이 들어 있고 구간이 시간 순서대로 이어진다', () => {
     const svg = renderProfileCard(input());
-    for (const k of ['mvUp', 'mvDown', 'mvBack', 'showSit', 'showSleep', 'showLit', 'on4', 'on2', 'zfloat']) expect(svg, k).toContain(`@keyframes ${k}`);
+    for (const k of ['on4', 'on2', 'zfloat']) expect(svg, k).toContain(`@keyframes ${k}`);
     expect(svg).toContain('animation:on4 0.6s step-end infinite');
+    const spans = [...svg.matchAll(/@keyframes p(\d+)k\{(.*?)\}\}/g)].map((m) => {
+      const pcts = [...(m[2] ?? '').matchAll(/([\d.]+)%\{opacity:1/g)].map((x) => Number(x[1]));
+      return { first: Math.min(...pcts), last: Math.max(...pcts) };
+    });
+    expect(spans.length).toBeGreaterThan(5);
+    for (let k = 1; k < spans.length; k++) expect(spans[k - 1]!.last).toBeLessThanOrEqual(spans[k]!.first + 0.05);
   });
 
   it('움직임 줄이기 설정을 존중한다(애니메이션을 끄고 출발 자리에 선다)', () => {
     const svg = renderProfileCard(input());
     expect(svg).toContain('prefers-reduced-motion:reduce');
     expect(svg).toContain('*{animation:none!important}');
-    expect(svg).toContain('.mUp{opacity:1!important}');
+    expect(svg).toContain('.still{opacity:1!important}');
   });
 
-  it('이동량이 카드 안이다(계단 오르내림은 위로 올라가고, 집 문 앞까지만 간다)', () => {
-    const svg = renderProfileCard(input());
-    const moves = [...svg.matchAll(/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
-    expect(moves.length).toBeGreaterThan(10);
-    for (const m of moves) {
-      expect(m.x + 14 + 32 + 14).toBeLessThanOrEqual(420); // 오른쪽 여백까지
-      expect(m.x).toBeGreaterThanOrEqual(0);
-      expect(m.y).toBeLessThanOrEqual(0);
-      expect(m.y).toBeGreaterThanOrEqual(-32); // 위쪽 단 높이
+  it('이동량이 카드 안이다(위로 올라갈 뿐 땅 밑으로 내려가지 않는다)', () => {
+    for (const background of CARD_BACKGROUNDS) {
+      const svg = renderProfileCard(input({ background }));
+      const petCss = [...svg.matchAll(/@keyframes p\d+(?:_\d+)?k\{.*?\}\}/g)].map((m) => m[0]).join('');
+      const moves = [...petCss.matchAll(/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+      expect(moves.length, background).toBeGreaterThan(10);
+      for (const m of moves) {
+        expect(m.y, background).toBeLessThanOrEqual(8); // 효과(음표·반딧불)가 조금 내려가는 정도
+        expect(m.y, background).toBeGreaterThanOrEqual(-60);
+      }
     }
-    expect(moves.some((m) => m.y === -32)).toBe(true);
-    expect(moves.some((m) => m.y === 0)).toBe(true);
-  });
-
-  it('한 바퀴 안에서 구간(올라가기→앉기→내려가기→집→돌아오기→졸기)이 순서대로 이어진다', () => {
-    const svg = renderProfileCard(input());
-    const pctsOf = (name: string): number[] => {
-      const body = svg.match(new RegExp(`@keyframes ${name}\\{(.*?)\\}\\}`))?.[0] ?? '';
-      return [...body.matchAll(/([\d.]+)%\{opacity:1/g)].map((m) => Number(m[1]));
-    };
-    const up = pctsOf('mvUp');
-    const sit = pctsOf('showSit');
-    const down = pctsOf('mvDown');
-    const lit = pctsOf('showLit');
-    const back = pctsOf('mvBack');
-    const sleep = pctsOf('showSleep');
-    expect(Math.max(...up)).toBeLessThanOrEqual(Math.min(...sit) + 0.01);
-    expect(Math.max(...sit)).toBeLessThanOrEqual(Math.min(...down) + 0.01);
-    expect(Math.max(...down)).toBeLessThanOrEqual(Math.min(...lit) + 0.01);
-    expect(Math.max(...lit)).toBeLessThanOrEqual(Math.min(...back) + 0.01);
-    expect(Math.max(...back)).toBeLessThanOrEqual(Math.min(...sleep) + 0.01);
   });
 
   it('장식과 색 변형이 그림에 반영된다(내 펫의 모습 그대로)', () => {
@@ -175,5 +162,40 @@ describe('보여 줄 모습', () => {
     expect(baby).toContain('>BABY<');
     expect(baby).toContain('>LV 6<');
     expect(baby).not.toBe(adult);
+  });
+});
+
+describe('카드 배경(장면)', () => {
+  it('배경마다 장면이 다르고 모두 안전한 SVG 다', () => {
+    const svgs = CARD_BACKGROUNDS.map((background) => renderProfileCard(input({ background })));
+    expect(new Set(svgs).size).toBe(CARD_BACKGROUNDS.length);
+    for (const svg of svgs) {
+      expect(svg).not.toMatch(/undefined|NaN/);
+      expect(svg).not.toMatch(/<script|onload=|javascript:|https?:\/\/(?!www\.w3\.org)/i);
+      expect((svg.match(/"/g) ?? []).length % 2).toBe(0);
+      expect(svg.length).toBeLessThan(120_000);
+    }
+  });
+
+  it('배경마다 그 장면의 모습이 있다(도시는 신호등, 크리스마스는 눈, 숲은 반딧불)', () => {
+    expect(renderProfileCard(input({ background: 'city' }))).toContain('walking around the city');
+    expect(renderProfileCard(input({ background: 'city' }))).toContain('#ff4d5e'); // 빨간불
+    expect(renderProfileCard(input({ background: 'christmas' }))).toContain('class="sf"');
+    expect(renderProfileCard(input({ background: 'forest' }))).toContain('class="ff"');
+  });
+
+  it('동물의 고유 행동이 카드에 들어간다(토끼는 크게 뛰고 펭귄은 배로 미끄러지고 병아리는 노래한다)', () => {
+    expect(renderProfileCard(input())).toContain('id="f_jumpPeak"');
+    expect(renderProfileCard(input({ pet: pet(302, 'penguin') }))).toContain('class="fxdust"');
+    expect(renderProfileCard(input({ pet: pet(302, 'chick') }))).toContain('class="fxup"');
+  });
+
+  it('고유 행동이 앞으로 나아가면 제자리로 걸어 돌아온다(구간이 하나 더 생긴다)', () => {
+    const count = (svg: string): number => (svg.match(/\.p\d+\{opacity:0;animation:p\d+k/g) ?? []).length;
+    expect(count(renderProfileCard(input()))).toBeGreaterThan(count(renderProfileCard(input({ pet: pet(302, 'chick') }))));
+  });
+
+  it('알도 모든 배경에서 만들어진다', () => {
+    for (const background of CARD_BACKGROUNDS) expect(renderProfileCard(input({ pet: pet(0), background }))).toContain('>LV 1<');
   });
 });

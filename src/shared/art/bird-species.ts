@@ -46,6 +46,7 @@ export const PENGUIN: BirdSpec = {
 export const PHOENIX: BirdSpec = {
   kind: 'chick',
   tuft: true,
+  plume: true,
   look: makeLook({
     fur: '#ff5a36',
     outline: '#4a1f1a',

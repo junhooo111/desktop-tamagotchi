@@ -25,7 +25,7 @@ const buttons = (id: string): HTMLButtonElement[] => [...el(id).querySelectorAll
 
 const fillRect = vi.fn();
 
-async function open(initial: WardrobeData) {
+async function open(initial: WardrobeData, extra: Record<string, unknown> = {}) {
   let current = initial;
   let refresh: () => void = () => {};
   const api = {
@@ -33,6 +33,7 @@ async function open(initial: WardrobeData) {
     set: vi.fn(async (patch: WardrobePatch) => (current = { ...current, current: { ...current.current, ...patch } })),
     onRefresh: (cb: () => void) => (refresh = cb),
     close: vi.fn(),
+    ...extra,
   };
   (window as unknown as { wardrobeApi: typeof api }).wardrobeApi = api;
   vi.resetModules();
@@ -185,5 +186,40 @@ describe('꾸미기 창', () => {
     el('close').click();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(api.close).toHaveBeenCalledTimes(2);
+  });
+
+  it('프로필 카드 배경: 기본은 무료로 고를 수 있고, 안 산 배경은 확인을 거쳐 사며, 산 배경은 바로 고른다', async () => {
+    const view = (over: Record<string, unknown> = {}) => ({ ok: true, message: '', loggedIn: true, coins: 900, price: 500, owned: [], selected: 'night', ...over });
+    const backgrounds = vi.fn(async () => view());
+    const buyBackground = vi.fn(async () => view({ coins: 400, owned: ['city'], selected: 'city', message: '샀어요' }));
+    const setBackground = vi.fn(async (bg: string) => view({ coins: 400, owned: ['city'], selected: bg }));
+    await open(data(emptyGrowth()), { backgrounds, buyBackground, setBackground });
+    expect(buttons('card-bg').map((b) => b.dataset['id'])).toEqual(['night', 'city', 'christmas', 'forest']);
+    expect(buttons('card-bg')[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(el('bg-coins').textContent).toContain('900');
+    // 안 산 배경을 누르면 확인만 뜬다(아직 사지 않는다)
+    buttons('card-bg')[1]!.click();
+    await flush();
+    expect(buyBackground).not.toHaveBeenCalled();
+    expect(el('bg-confirm').hidden).toBe(false);
+    el('bg-cancel').click();
+    expect(el('bg-confirm').hidden).toBe(true);
+    buttons('card-bg')[1]!.click();
+    el('bg-buy').click();
+    await flush();
+    expect(buyBackground).toHaveBeenCalledWith('city');
+    expect(buttons('card-bg')[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(el('bg-msg').textContent).toBe('샀어요');
+    // 산 배경과 기본 배경은 바로 바꾼다
+    buttons('card-bg')[0]!.click();
+    await flush();
+    expect(setBackground).toHaveBeenCalledWith('night');
+  });
+
+  it('프로필 카드 배경: 로그인하지 않았으면 기본 배경만 고를 수 있고 게임머니는 보이지 않는다', async () => {
+    const backgrounds = vi.fn(async () => ({ ok: true, message: '로그인하면 살 수 있어요', loggedIn: false, coins: 0, price: 500, owned: [], selected: 'night' }));
+    await open(data(emptyGrowth()), { backgrounds });
+    expect(el('bg-coins').textContent).toBe('');
+    expect(el('bg-msg').textContent).toBe('로그인하면 살 수 있어요');
   });
 });

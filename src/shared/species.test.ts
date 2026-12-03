@@ -44,7 +44,7 @@ describe('종 목록', () => {
       const adult = spriteSet(s.id, 'adult');
       const legend = spriteSet(s.id, 'legend');
       expect(legend.frames.idleA, s.id).not.toEqual(adult.frames.idleA);
-      expect(legend.frames.idleA.join(''), s.id).toContain('p'); // 금빛 날개·뿔 색
+      if (s.id !== 'whitetiger') expect(legend.frames.idleA.join(''), s.id).toContain('p'); // 금빛 날개·뿔 색(백호는 날개 대신 푸른 갈기)
     }
     expect(spriteSet('cat', 'legend')).toBe(spriteSet('cat', 'adult'));
   });
@@ -281,5 +281,15 @@ describe('꾸미기 스타일(색 변형·장식)', () => {
 
   it('알은 스타일과 상관없이 같은 알이다', () => {
     expect(spriteSet('cat', 'egg', { variant: 'mono', accessory: 'crown' })).toBe(spriteSet('dog', 'egg'));
+  });
+});
+
+describe('백호 전설 단계', () => {
+  it('날개 없이 푸른 영기 갈기로 달라지고, 다른 전설 동물은 금빛 날개를 단다', () => {
+    const tiger = spriteSet('whitetiger', 'legend');
+    expect(tiger.palette.i).toBe('#8fd4ff');
+    expect(tiger.frames.idleA).not.toEqual(spriteSet('whitetiger', 'adult').frames.idleA);
+    const dragon = spriteSet('dragon', 'adult');
+    expect(dragon.frames.idleA.join('')).toContain('p');
   });
 });

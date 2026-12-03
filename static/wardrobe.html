@@ -55,6 +55,18 @@
         <div class="choices" id="card-species" role="group" aria-label="프로필 카드에 보여 줄 펫 고르기"></div>
         <p class="hint">메뉴의 `프로필 카드 내보내기…` 로 저장하는 카드에 나올 동물이에요. 색과 장식은 지금 입은 그대로 들어가요.</p>
       </section>
+      <section>
+        <h2>프로필 카드 배경</h2>
+        <div class="choices" id="card-bg" role="group" aria-label="프로필 카드 배경 고르기"></div>
+        <p class="hint">배경마다 동물이 하는 행동이 달라요. 한 번 사면 계속 쓸 수 있어요.</p>
+        <p class="hint" id="bg-coins"></p>
+        <div id="bg-confirm" hidden>
+          <span id="bg-confirm-text"></span>
+          <button id="bg-buy" type="button">사기</button>
+          <button id="bg-cancel" type="button">취소</button>
+        </div>
+        <p class="lock-hint" id="bg-msg"></p>
+      </section>
       <footer>
         <button id="close" type="button">닫기</button>
       </footer>

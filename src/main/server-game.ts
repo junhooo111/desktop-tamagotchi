@@ -239,6 +239,8 @@ export function friendlyError(message: string): string {
   if (/github_unavailable/.test(message)) return 'GitHub 에서 기여 수를 읽지 못했어요. 잠시 뒤에 다시 시도해요';
   if (/all_collected/.test(message)) return '꾸미기를 모두 모았어요!';
   if (/insufficient_coins/.test(message)) return '게임머니가 모자라요';
+  if (/already_owned/.test(message)) return '이미 가진 배경이에요';
+  if (/unknown_background/.test(message)) return '없는 배경이에요';
   if (/insufficient_coupons/.test(message)) return '경험치 먹이가 모자라요';
   if (/xp_full/.test(message)) return '이 동물은 경험치가 이미 가득 찼어요';
   if (/invalid_count/.test(message)) return '1~1,000 사이의 정수로 써 주세요';

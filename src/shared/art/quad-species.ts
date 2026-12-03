@@ -69,6 +69,8 @@ export const RABBIT: QuadSpec = {
   haunch: true,
   socks: false,
   head: { cx: 21.2, cy: 15, rx: 6.4, ry: 5.8 },
+  // 깡충 걷는 토끼는 뛰어도 몸이 늘어나지 않아 줄이지 않는다(앉아서 숨쉬는 1칸 차이가 줄이면 사라진다)
+  fit: { size: 1, shift: 0 },
 };
 
 export const TURTLE: QuadSpec = {
@@ -306,6 +308,9 @@ export const AZURE: QuadSpec = {
   streamers: true,
   head: { cx: 20.8, cy: 14, rx: 7, ry: 6.2 },
   bodyScale: { rx: 1.04, ry: 0.9 },
+  tailScale: 1.5,
+  ringTail: 'tip',
+  tailBend: { angle: 10, curl: 8 },
 };
 
 /** 백호: 따뜻한 흰 털에 굵은 검은 줄무늬, 이마의 왕(王)자, 풍성한 볼 털, 파란 눈 */
@@ -333,6 +338,7 @@ export const WHITETIGER: QuadSpec = {
   head: { cx: 20.6, cy: 13.4, rx: 7.8, ry: 6.8 },
   eyeAt: 0.1,
   bodyScale: { rx: 1, ry: 1.04 },
+  ringTail: true,
 };
 /** 현무: 검푸른 등딱지를 짊어진 거북 */
 export const TORTOISE: QuadSpec = {
@@ -346,7 +352,7 @@ export const TORTOISE: QuadSpec = {
     eye: '#d83a3a',
   }),
   ears: 'none',
-  tail: 'turtle',
+  tail: 'snake',
   snout: false,
   whiskers: false,
   stripes: false,
@@ -375,13 +381,15 @@ export const QILIN: QuadSpec = {
   snout: true,
   whiskers: false,
   stripes: false,
-  patch: true,
+  patch: false,
   shell: false,
   haunch: false,
   socks: false,
   horns: 'single',
   mane: 'flame',
   hooves: true,
+  ringTail: 'tip',
+  tailScale: 1.2,
   legScale: 1.1,
 };
 
@@ -541,7 +549,7 @@ export const ARCTICFOX: QuadSpec = {
   head: { cx: 20.6, cy: 13.8, rx: 6.8, ry: 6 },
   bodyScale: { rx: 0.96, ry: 0.94 },
   ringTail: 'tip',
-  tailScale: 1.1,
+  tailScale: 0.9,
 };
 
 // ---- 전설 등급 ----

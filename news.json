@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.35.0-card-backgrounds",
+      "date": "2026-12-03",
+      "title": "프로필 카드 배경과 멋진 전설 오라",
+      "body": "GitHub 프로필 카드 배경을 도시·크리스마스·숲으로 바꿀 수 있어요(각 500 게임머니). 배경마다 동물이 다르게 놀고 고유 행동도 해요. 전설 동물은 오라가 생기고 날개가 더 멋있어졌어요.",
+      "en": {
+        "title": "Card backgrounds and a legend aura",
+        "body": "Change your GitHub profile card to City, Christmas or Forest (500 coins each). Animals act differently in each one and do their signature moves. Legendary animals get an aura and nicer wings."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.35.0"
+    },
+    {
       "id": "v0.34.0-wardrobe-web",
       "date": "2026-12-03",
       "title": "꾸미기 미리보기가 움직이고 웹이 좋아졌어요",
@@ -318,17 +329,6 @@
         "body": "Play-alone mode no longer lets the pet wander off on an earlier trip or to inspect a page."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.4"
-    },
-    {
-      "id": "v0.20.3-mono-menu",
-      "date": "2026-11-30",
-      "title": "우클릭 메뉴가 차분해졌어요",
-      "body": "우클릭 메뉴를 흰색과 회색 흑백 색으로 바꿔서, 업무 중에도 눈에 덜 띄어요.",
-      "en": {
-        "title": "A calmer right-click menu",
-        "body": "The right-click menu is now white and grayscale, so it stands out less while you work."
-      },
-      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.3"
     }
   ]
 }

@@ -1,7 +1,7 @@
 /** 펫 화면: 캔버스에 픽셀 스프라이트를 그리고 마우스 입력을 메인으로 넘긴다. */
 import { resolvePose } from '../shared/animation.js';
 import { canFly } from '../shared/traits.js';
-import { BUBBLE_GAP, WINDOW, drawScale, petPixelSize } from '../shared/layout.js';
+import { BUBBLE_GAP, WINDOW, drawScale, hangRoom, petPixelSize } from '../shared/layout.js';
 import { boundsOf, orientRows } from '../shared/pixel.js';
 import { SIGN_PALETTE, signRows } from '../shared/art/sign.js';
 import type { Lang } from '../shared/i18n.js';
@@ -189,6 +189,40 @@ function drawAura(rect: { x: number; y: number; size: number }, now: number): vo
   ctx.globalAlpha = 1;
 }
 
+/** 전설 단계 오라 색(기본 금빛, 백호는 푸른 영기) */
+const AURA_COLORS: Partial<Record<string, [string, string]>> = { whitetiger: ['#8fd4ff', '#e6f6ff'] };
+
+/**
+ * 전설 단계의 오라: 몸 뒤에서 숨 쉬듯 커졌다 작아지는 빛무리와, 몸 둘레에서 불꽃처럼 피어올라 흩어지는 불씨.
+ * 펫보다 먼저(뒤에) 그린다.
+ */
+function drawLegendAura(rect: { x: number; y: number; size: number }, speciesId: string, now: number): void {
+  const [glow, spark] = AURA_COLORS[speciesId] ?? ['#ffc94a', '#fff3b0'];
+  const cx = rect.x + rect.size / 2;
+  const cy = rect.y + rect.size * 0.58;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 520);
+  const radius = rect.size * (0.62 + 0.06 * pulse);
+  const grad = ctx.createRadialGradient(cx, cy, rect.size * 0.12, cx, cy, radius);
+  grad.addColorStop(0, `${glow}00`);
+  grad.addColorStop(0.55, `${glow}${Math.round(64 + 34 * pulse).toString(16).padStart(2, '0')}`);
+  grad.addColorStop(1, `${glow}00`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  // 땅에서 피어오르는 불씨(몸 둘레 양옆에서 위로 흩어진다)
+  const dot = Math.max(2, Math.round(rect.size / 24));
+  for (let i = 0; i < 16; i++) {
+    const t = ((now / 1700 + i / 16) % 1 + 1) % 1;
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = cx + side * (rect.size * 0.34 + ((i * 53) % 7) * (rect.size / 40)) + Math.sin(t * 7 + i) * rect.size * 0.05;
+    const y = rect.y + rect.size * 0.95 - t * rect.size * 0.95;
+    ctx.globalAlpha = Math.sin(t * Math.PI);
+    ctx.fillStyle = i % 3 === 0 ? spark : glow;
+    const d = t > 0.7 ? Math.max(1, dot - 1) : dot;
+    ctx.fillRect(Math.round(x), Math.round(y), d, d);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 기절해서 머리 위로 별 셋이 빙글빙글 돈다. */
 function drawDizzy(centerX: number, top: number, now: number, unit: number): void {
   for (let i = 0; i < 3; i++) {
@@ -262,11 +296,14 @@ function draw(now: number): void {
   const phase = effectPhaseAt(now);
   const rows = rowsFor(view, pose.frame, pose.eyesClosed, pose.orientation.flip, pose.orientation.quarter, phase);
   const sheet = sheetOf(view, phase);
+  if (view.stage === 'legend') drawLegendAura(rect, view.speciesId, now);
 
   // 알은 걷는 대신 통통 튄다.
   const eggHop = view.stage === 'egg' && view.mode === 'walk' ? -Math.abs(Math.round(Math.sin(now / 120) * 2)) : 0;
   const offsetX = rect.x + pose.dx * scale;
-  const offsetY = rect.y + (pose.dy + eggHop) * scale;
+  // 친구 펫이 다리에 매달리면 그 자리를 만들려고 펫을 위로 올린다(창은 같은 만큼 내려가 손 위치는 그대로다)
+  const hangUp = view.mode === 'hang' && view.companion && view.surface !== 'wallL' && view.surface !== 'wallR' ? hangRoom(rect.size) : 0;
+  const offsetY = rect.y + (pose.dy + eggHop) * scale - hangUp;
 
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
@@ -297,7 +334,6 @@ function draw(now: number): void {
   if (pose.dizzy) drawDizzy(centerX, top, now, scale);
   drawCompanion(view, pose, rect, scale, now);
   drawPropNear(view, pose, rect, scale, now);
-  if (view.stage === 'legend') drawAura({ x: offsetX, y: offsetY, size: rect.size }, now);
   if (pose.bubbles) drawBubbles({ x: offsetX, y: offsetY, size: rect.size }, now, centerX, top, scale);
   if (view.dirty && !pose.bubbles) drawStink(centerX, top, now);
   if (pose.food && figure) {
@@ -343,12 +379,12 @@ function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: {
   const x0 = onWall
     ? Math.round(v.surface === 'wallL' ? body.x1 - 2 * cell : body.x0 - size + 2 * cell)
     : hanging
-      ? Math.round(rect.x + rect.size / 2 + behind * rect.size * 0.3 - size / 2 + Math.sin(now / 520 + 1.3) * cell)
+      ? Math.round((body.x0 + body.x1) / 2 - size / 2 + Math.sin(now / 520 + 1.3) * cell)
       : Math.round(rect.x + rect.size / 2 + companionX - size / 2);
   const y0 = onWall
     ? Math.round((body.y0 + body.y1) / 2 - size / 2)
     : hanging
-      ? Math.round(WINDOW.height - size - Math.abs(Math.sin(now / 520 + 1.3)) * cell)
+      ? Math.round(Math.min(body.y1 - 3 * cell, WINDOW.height - size) + Math.abs(Math.sin(now / 520 + 1.3)) * cell)
       : WINDOW.height - size + hop * scale;
   // 걸을 때는 내 펫과 같은 방향을 보고, 가만히 있을 때는 내 펫 쪽을 마주 본다. 벽에서는 내 펫과 같은 자세로 돌려서 그린다.
   const faceFlip = floor && v.mode === 'idle' ? !pose.orientation.flip : pose.orientation.flip;

@@ -55,10 +55,11 @@ function walkAndRun(gait: Gait): Partial<Record<FrameName, Plan>> {
       legs: trotLegs(i / 4, 5, 5),
       crouch: i % 2 === 0 ? 0 : -1,
       dy: i % 2 === 0 ? 0 : -1,
-      stretch: i % 2 === 0 ? 0.8 : 0.3,
+      stretch: i % 2 === 0 ? 0.5 : 0.3,
       ears: 'back',
       mouth: 'smile',
-      tailAngle: 15,
+      // 꼬리가 수평으로 길게 뻗으면 틀 왼쪽 밖으로 나가 잘려 보이므로 조금 들어 올린다
+      tailAngle: 52,
       tailCurl: 10,
     });
   return { walk1: walk(0), walk2: walk(1), walk3: walk(2), walk4: walk(3), run1: run(0), run2: run(1), run3: run(2), run4: run(3) };
@@ -84,8 +85,8 @@ export function quadPlan(gait: Gait): Record<FrameName, Plan> {
     dozeB: { shape: 'sit', pose: P({ headDy: 4, eyes: 'closed', ears: 'down', tailAngle: 20 }) },
     sleepA: { shape: 'lie', pose: P({ eyes: 'closed', ears: 'down', stretch: 0 }) },
     sleepB: { shape: 'lie', pose: P({ eyes: 'closed', ears: 'down', stretch: 1 }) },
-    jumpCrouch: stand({ crouch: 3, stretch: -0.6, legs: { ff: leg(1, 0), fn: leg(1, 0), bf: leg(-1, 0), bn: leg(-1, 0) }, ears: 'back', tailAngle: 25 }),
-    jumpUp: stand({ dy: -1, stretch: 0.9, legs: { ff: leg(4, 3), fn: leg(4, 2), bf: leg(-4, 2), bn: leg(-4, 1) }, ears: 'back', mouth: 'open', tailAngle: 20 }),
+    jumpCrouch: stand({ crouch: 3, stretch: -0.6, legs: { ff: leg(1, 0), fn: leg(1, 0), bf: leg(-1, 0), bn: leg(-1, 0) }, ears: 'back', tailAngle: 50 }),
+    jumpUp: stand({ dy: -1, stretch: 0.9, legs: { ff: leg(4, 3), fn: leg(4, 2), bf: leg(-4, 2), bn: leg(-4, 1) }, ears: 'back', mouth: 'open', tailAngle: 45 }),
     jumpPeak: stand({ dy: -2, stretch: 0.2, legs: { ff: leg(2, 4), fn: leg(2, 4), bf: leg(-2, 4), bn: leg(-2, 4) }, eyes: 'happy', mouth: 'open', tailAngle: 80 }),
     jumpDown: stand({ dy: -1, stretch: 0.4, legs: { ff: leg(3, 2), fn: leg(3, 1), bf: leg(-1, 3), bn: leg(-1, 3) }, ears: 'back', mouth: 'open', tailAngle: 60 }),
     curl: { shape: 'curl', pose: P({ eyes: 'happy', ears: 'up' }) },

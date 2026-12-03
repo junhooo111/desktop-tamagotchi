@@ -53,7 +53,7 @@ describe('히든 동물 그림', () => {
     expect(hasP('azure', 'adult')).toBe(true);
     expect(hasP('qilin', 'adult')).toBe(true);
     expect(hasP('whitetiger', 'adult')).toBe(false); // 뿔도 날개도 없다
-    expect(hasP('whitetiger', 'legend')).toBe(true); // 전설이 되면 금빛 날개가 돋는다
+    expect(hasP('whitetiger', 'legend')).toBe(false); // 백호는 날개 대신 푸른 영기 갈기(금빛 날개 없음)
     expect(hasP('tortoise', 'legend')).toBe(true);
   });
 

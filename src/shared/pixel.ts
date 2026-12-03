@@ -112,6 +112,15 @@ export function shift(g: Grid, dx: number, dy: number): Grid {
   return out;
 }
 
+/**
+ * 위로 올리는 이동(dy < 0)인데 맨 윗줄 위로 그림이 잘려 나가면, 잘리지 않을 만큼만 올린다.
+ * 귀·뿔이 큰 동물이 뛸 때 머리 끝이 잘려 보이지 않게 한다.
+ */
+export function shiftWithoutCrop(g: Grid, dx: number, dy: number): Grid {
+  const top = g.findIndex((row) => row.some((c) => c !== '.'));
+  return shift(g, dx, dy < 0 && top >= 0 ? Math.max(dy, -top) : dy);
+}
+
 export function toRows(g: Grid): string[] {
   return g.map((row) => row.join(''));
 }

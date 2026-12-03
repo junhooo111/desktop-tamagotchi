@@ -2,7 +2,7 @@
  * 새(병아리·오리)를 그리는 뼈대. 둥글고 통통한 몸, 날개, 부리, 가는 다리.
  * 좌표는 네발 동물과 같은 "성체 설계 공간"(32x32, 오른쪽을 봄, 발바닥 줄 = 30)이고 새끼는 줄여서 그린다.
  */
-import { blank, ellipse, line, markEllipse, part, px, rect, shift, toRows, triangle, type Grid } from '../pixel.js';
+import { blank, ellipse, line, markEllipse, part, px, rect, shiftWithoutCrop, toRows, triangle, type Grid } from '../pixel.js';
 import { drawBackWings, drawHeadAccessory, wingKind, type Accessory } from './accessory.js';
 import { drawNeckAccessory, type Neck } from './extras.js';
 import { drawHangArms } from './hang-arms.js';
@@ -23,6 +23,8 @@ export interface BirdSpec {
   coloredHead?: boolean;
   /** 공작의 펼친 꼬리 부채(눈 무늬가 있다) */
   fan?: boolean;
+  /** 길게 휘날리는 꼬리 깃 셋(주작) */
+  plume?: boolean;
 }
 
 const hasTuft = (spec: BirdSpec): boolean => spec.tuft ?? spec.kind === 'chick';
@@ -231,6 +233,23 @@ function drawTail(g: Grid, r: Rig, cx: number, cy: number, up: number, fan = 1):
     drawFan(g, r, cx, cy, fan);
     return;
   }
+  if (r.spec.plume) {
+    // 꼬리 깃: 몸 뒤에서 부채꼴로 길게 뻗고, 끝이 금빛으로 물든다
+    const pk = r.size * Math.max(0.6, fan);
+    const feathers: [number, number][] = [
+      [-5, -9 - up],
+      [-1, -11.5 - up],
+      [-8, -3.8],
+    ];
+    for (const [dx, dy] of feathers) {
+      const ex = cx + dx * pk;
+      const ey = cy + dy * pk;
+      part(g, (t) => line(t, cx + 1.5 * pk, cy + 0.4 * pk, ex, ey, 'a', 3.2 * pk), { outline: 'k', shade: SHADE });
+      line(g, cx + 0.5 * pk, cy + 0.4 * pk, ex + 1.2 * pk, ey, 'f', 1.4 * pk);
+      rect(g, ex - 1, ey - 1.4, 3 * pk, 3 * pk, 'b');
+    }
+    return;
+  }
   part(
     g,
     (t) => {
@@ -239,6 +258,12 @@ function drawTail(g: Grid, r: Rig, cx: number, cy: number, up: number, fan = 1):
     },
     { outline: 'k', shade: SHADE },
   );
+}
+
+/** 새의 몸 날개는 머리 옆으로 솟지 않게 등 뒤로 접힌 모양으로 그린다 */
+function birdWing(spec: Parameters<typeof wingKind>[0]): ReturnType<typeof wingKind> {
+  const k = wingKind(spec);
+  return k === 'natural' ? 'sweep' : k;
 }
 
 // ---- 자세 ----
@@ -251,9 +276,9 @@ function standing(r: Rig, pose: Pose): Grid {
   drawTail(g, rb, rb.X(5.4), rb.Y(duck ? 19.8 : 18.6), pose.tailAngle > 60 ? 2 : 0);
   drawBody(g, rb, rb.X(14.2), rb.Y(21.4), (duck ? 9.8 : 9.2) * r.size * (r.baby ? 0.95 : 1), (duck ? 6.9 : 7.4) * r.size * (r.baby ? 0.95 : 1));
   drawWing(g, rb, pose, rb.X(12.2), rb.Y(21.4));
-  drawBackWings(g, wingKind(r.spec), rb.X(11), rb.Y(21.4) - 7 * r.size, r.size);
+  drawBackWings(g, birdWing(r.spec), rb.X(11), rb.Y(21.4) - 7 * r.size, r.size);
   drawHead(g, rb, pose);
-  return pose.dy === 0 ? g : shift(g, 0, pose.dy);
+  return pose.dy === 0 ? g : shiftWithoutCrop(g, 0, pose.dy);
 }
 
 /** 앉아서 품는 자세: 다리가 몸에 가려지고 몸이 낮다. */
@@ -264,7 +289,7 @@ function sitting(r: Rig, pose: Pose): Grid {
   drawTail(g, rb, rb.X(5.2), rb.Y(24), pose.tailAngle > 60 ? 2 : 0);
   drawBody(g, rb, rb.X(14.4), rb.Y(24.6), (duck ? 10.2 : 9.8) * r.size, (duck ? 5.6 : 6) * r.size);
   drawWing(g, rb, { ...pose, wing: 0 }, rb.X(12.4), rb.Y(24.6));
-  drawBackWings(g, wingKind(r.spec), rb.X(11), rb.Y(24.6) - 6 * r.size, r.size);
+  drawBackWings(g, birdWing(r.spec), rb.X(11), rb.Y(24.6) - 6 * r.size, r.size);
   // 앉은 자세의 머리는 조금 낮다
   const lowerPose = { ...pose, headDy: pose.headDy + 3 };
   drawHead(g, rb, lowerPose);
@@ -279,7 +304,7 @@ function lying(r: Rig, pose: Pose): Grid {
   drawTail(g, r, r.X(5), r.Y(26), 0, 0.5);
   drawBody(g, r, r.X(14.8), r.Y(25.4 - breath * 0.4), (10.2 + breath * 0.4) * r.size, (5.8 + breath * 0.5) * r.size);
   drawWing(g, r, { ...pose, wing: 0 }, r.X(12.6), r.Y(25.2));
-  drawBackWings(g, wingKind(r.spec), r.X(11), r.Y(25.4) - 5.5 * r.size, r.size);
+  drawBackWings(g, birdWing(r.spec), r.X(11), r.Y(25.4) - 5.5 * r.size, r.size);
   const head = { cx: r.X(22), cy: r.Y(24), rx: 5.4 * r.size * r.headMod, ry: 4.8 * r.size * r.headMod };
   part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r)), { outline: 'k', shade: SHADE });
   const ex = Math.round(head.cx + head.rx * 0.2);
@@ -303,7 +328,7 @@ function curled(r: Rig, pose: Pose): Grid {
     { outline: 'k', shade: SHADE },
   );
   drawWing(g, r, { ...pose, wing: 0 }, r.X(11.8), r.Y(22));
-  drawBackWings(g, wingKind(r.spec), r.X(12.5), r.Y(21.6) - 8 * r.size + 2, r.size);
+  drawBackWings(g, birdWing(r.spec), r.X(12.5), r.Y(21.6) - 8 * r.size + 2, r.size);
   const head = { cx: r.X(19.8), cy: r.Y(16.4), rx: 6.3 * r.size * r.headMod, ry: 5.7 * r.size * r.headMod };
   part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r)), { outline: 'k', shade: SHADE });
   drawFace(g, r, { ...pose, mouth: 'none' }, head);
@@ -348,14 +373,14 @@ function hanging(r: Rig, pose: Pose): Grid {
     }
   }
   const ey = Math.round(hy - hry * 0.25);
-  drawEye(g, Math.round(hx - 4.6 * k * 0.9), ey, pose.eyes);
-  drawEye(g, Math.round(hx + 1.8 * k * 0.9), ey, pose.eyes);
+  drawEye(g, hx - 4, ey, pose.eyes);
+  drawEye(g, hx + 2, ey, pose.eyes);
   // 정면 부리
   part(g, (t) => ellipse(t, hx, Math.round(hy + hry * 0.3), 2.4 * Math.max(sz, 0.85), 1.6 * Math.max(sz, 0.85), 'p'), { outline: 'k', shade: SHADE });
   drawNeckAccessory(g, r.spec.neck, { cx: hx, cy: hy, rx: hrx, ry: hry });
   drawHeadAccessory(g, r.spec.accessory, { cx: hx, cy: hy, rx: hrx, ry: hry }, [
-    { x: Math.round(hx - 4.6 * k * 0.9), y: ey },
-    { x: Math.round(hx + 1.8 * k * 0.9), y: ey },
+    { x: hx - 4, y: ey },
+    { x: hx + 2, y: ey },
   ]);
   return g;
 }

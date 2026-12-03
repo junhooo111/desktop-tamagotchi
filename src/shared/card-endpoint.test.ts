@@ -95,3 +95,14 @@ describe('카드의 소품', () => {
     expect(renderCardFromRow(row('none') as never, Date.now()).svg).not.toContain('id="p1"');
   });
 });
+
+describe('renderCardFromRow: 카드 배경', () => {
+  const row = (background: unknown) => ({ found: true, species_id: 'cat', xp: 250, extras: { variant: 'default', background } });
+  it('서버가 준 배경으로 그리고, 모르는 값이나 없으면 기본 밤 마을로 그린다', () => {
+    expect(renderCardFromRow(row('city')).svg).toContain('walking around the city');
+    expect(renderCardFromRow(row('forest')).svg).toContain('quiet forest');
+    expect(renderCardFromRow(row('space')).svg).toContain('its house');
+    expect(renderCardFromRow(row(undefined)).svg).toContain('its house');
+    expect(renderCardFromRow(row({ evil: 1 })).svg).toContain('its house');
+  });
+});

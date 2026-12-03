@@ -1,21 +1,25 @@
 /**
- * 프로필 카드: 내가 키운 펫이 작은 마을(계단·집)을 돌아다니는 움직이는 SVG.
+ * 프로필 카드: 내가 키운 펫이 작은 장면(마을·도시·크리스마스·숲)을 돌아다니는 움직이는 SVG.
  * GitHub 프로필 README 에 <img> 로 걸면 CSS 애니메이션이 그대로 재생된다(자바스크립트는 쓰지 않는다).
  *
- * 펫은 앱에서와 같은 크기(32px)다. 길은 이렇다:
- *   왼쪽 땅에서 출발 → 계단을 올라 위쪽 단 위에서 앉아 쉬기 → 반대쪽 계단으로 내려와 집으로 들어감(창문에 불이 켜지고 잠)
- *   → 집에서 나와 왔던 길로 돌아가 왼쪽 끝에서 졸기 → 다시 출발.
+ * 펫은 앱에서와 같은 크기(32px)다. 장면마다 하루가 다르다(card-scenes.ts): 계단 오르기·신호등 기다리기·눈사람 곁에 앉기·통나무 넘기 등을 하고,
+ * 그 사이에 이 동물만의 고유 행동(card-signature.ts: 토끼는 통통 뛰고 고양이는 덮치고 펭귄은 배로 미끄러진다…)도 한다.
  * 카드 아래에는 레벨·경험치와 도감·업적 같은 기록이 한 줄로 붙는다.
- * 그림은 앱과 같은 프레임(걷기 4장·앉기 2장·자기 2장)이고, 내 색 변형과 장식(리본·왕관 등)이 그대로 들어간다.
- * 카드는 내보낸 순간의 모습이다(서버가 없어서 기록은 다시 내보내야 바뀐다).
+ * 그림은 앱과 같은 프레임이고, 내 색 변형과 장식(리본·왕관 등)이 그대로 들어간다.
+ * 카드는 서버에 저장된 모습이다(앱이 올릴 때마다 바뀐다).
  *
  * 순수 함수라서 시계·파일·화면 없이 테스트한다. 파일 저장은 main(메뉴)과 scripts/export-card.mjs 가 맡는다.
  * 글자는 영문 대문자·숫자만 쓴다(<img> 로 불러온 SVG 는 웹폰트를 못 쓰고, 한글 글꼴은 보는 사람 PC 에 달려 있다).
  */
 import { buildCodex, emptyGrowth, type CodexView } from './growth.js';
-import { levelOf, levelTier, stageOf, xpForLevel, type PetState, type Stage } from './pet.js';
+import { levelOf, levelTier, stageOf, xpForLevel, type Stage } from './pet.js';
+import type { PetState } from './pet.js';
 import { spriteSet, type PetStyle, type SpeciesId } from './species.js';
 import { PROP_COLORS, PROP_MOTION, propFrames, type Prop } from './art/props.js';
+import type { FrameName } from './art/frames.js';
+import { signaturesOf } from './signatures.js';
+import { signaturePlan, type Beat, type SigFx } from './card-signature.js';
+import { CELL, DEFAULT_BACKGROUND, GROUND, H, MARGIN, START_X, STRIP_Y, W, rect, sceneOf, spriteRects, type CardBackground, type Pt, type Step } from './card-scenes.js';
 
 export interface CardInput {
   pet: PetState;
@@ -28,6 +32,8 @@ export interface CardInput {
   stage?: Stage;
   /** 펫 곁을 따라다니는 소품 */
   prop?: Prop;
+  /** 카드 배경(없으면 기본 밤 마을) */
+  background?: CardBackground;
 }
 
 /** 지금 레벨 안에서의 경험치 진행: into/need. 레벨 곡선은 pet.ts 의 levelOf·xpForLevel 을 따른다. */
@@ -42,13 +48,6 @@ export function xpProgress(xp: number): {
   return { level, into: Math.max(0, xp - base), need: next - base };
 }
 
-const W = 420;
-const H = 190;
-const CELL = 32; // 그림 한 칸이 1px: 앱의 펫 크기(32px)와 같다
-const GROUND = 100; // 발이 닿는 줄(그림 맨 아래 칸이 이 줄에 오게 한다)
-const TOP = GROUND - 31; // 그림 칸의 위쪽
-const MARGIN = 14;
-const STRIP_Y = 120; // 아래 정보줄이 시작하는 곳
 const SPEED = 45; // 걷는 속도(px/초)
 
 const COLORS = {
@@ -56,45 +55,17 @@ const COLORS = {
   line: '#6d28d9',
   accent: '#ffd166',
   violet: '#a78bfa',
-  ground: '#2a2e52',
-  grass: '#3b4a7a',
   mute: '#9aa0c8',
-  stone: '#3a3f6e',
-  stoneTop: '#5a66b0',
-  wall: '#4a4f86',
-  roof: '#8b3a4a',
-  roofTop: '#b0505f',
-  door: '#2a1f3d',
-  windowOff: '#2e3256',
-  windowOn: '#ffd166',
   chip: '#2b2f55',
   white: '#e8eaff',
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** 도트 그림을 같은 색 가로 줄 단위의 rect 로 바꾼다(SVG 크기를 줄인다). */
-function spriteRects(rows: readonly string[], palette: Readonly<Record<string, string>>): string {
-  const out: string[] = [];
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const ch = row[x] as string;
-      let end = x + 1;
-      while (end < row.length && row[end] === ch) end++;
-      const color = ch === '.' ? undefined : palette[ch];
-      if (color) out.push(`<rect x="${x}" y="${y}" width="${end - x}" height="1" fill="${color}"/>`);
-      x = end;
-    }
-  });
-  return out.join('');
-}
-
 /** 글자 폭 어림값(px): 영문·숫자는 폭 0.62em, 한글 등 넓은 글자는 1em */
 const textWidth = (s: string, size: number): number => Array.from(s).reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) > 0x2e80 ? size : size * 0.62), 0);
 
 const pct = (n: number): string => `${Math.round(n * 100) / 100}%`;
-const rect = (x: number, y: number, w: number, h: number, fill: string): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
 
 /** 구간 [from, to](한 바퀴의 %)에서만 보이게 하는 keyframes */
 function visibleBetween(name: string, from: number, to: number): string {
@@ -105,100 +76,75 @@ function visibleBetween(name: string, from: number, to: number): string {
   return `@keyframes ${name}{${frames.join('')}}`;
 }
 
-// ---- 길(펫이 지나가는 곳): 점은 [그림 왼쪽 x, 땅에서 올라간 높이] ----
+interface Key {
+  t: number;
+  x: number;
+  y: number;
+}
 
-type Pt = readonly [number, number];
-const START_X = MARGIN;
-/** 계단 3칸(높이 8·16·24)을 올라 위쪽 단(높이 32)에 선다. 계단 꼭대기 모서리를 따라 비스듬히 걷는다. */
-const WALK_UP: readonly Pt[] = [
-  [START_X, 0],
-  [106, 0],
-  [170, 32],
-  [194, 32],
-];
-const SIT_AT: Pt = [194, 32];
-const WALK_DOWN: readonly Pt[] = [
-  [194, 32],
-  [218, 32],
-  [282, 0],
-  [339, 0],
-];
-const HOUSE_DOOR_X = 339;
-const WALK_BACK: readonly Pt[] = [
-  [339, 0],
-  [282, 0],
-  [218, 32],
-  [194, 32],
-  [170, 32],
-  [106, 0],
-  [START_X, 0],
-];
-
-const SIT_SEC = 3;
-const HOUSE_SEC = 4;
-const SLEEP_SEC = 3;
-
-const length = (pts: readonly Pt[]): number => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - (pts[i] as Pt)[0], p[1] - (pts[i] as Pt)[1]), 0);
-
-/** 걷는 구간 하나의 keyframes: 점마다 그 시각의 위치(시작 자리 기준 이동량)로 이어 준다. */
-function moveKeyframes(name: string, pts: readonly Pt[], startSec: number, loopSec: number): string {
-  let t = startSec;
-  const frames = pts.map((p, i) => {
-    if (i > 0) t += Math.hypot(p[0] - (pts[i - 1] as Pt)[0], p[1] - (pts[i - 1] as Pt)[1]) / SPEED;
-    return { at: (t / loopSec) * 100, x: p[0] - START_X, y: -p[1] };
-  });
+/** 구간 동안만 보이고 시각마다 위치(translate)가 정해진 keyframes */
+function trackKeyframes(name: string, keys: readonly Key[], loopSec: number): string {
+  const frames = keys.map((k) => ({ at: (k.t / loopSec) * 100, x: k.x, y: k.y }));
   const first = frames[0] as { at: number };
   const last = frames[frames.length - 1] as { at: number };
   const out: string[] = [];
   if (first.at > 0) out.push('0%{opacity:0}', `${pct(first.at - 0.01)}{opacity:0}`);
-  for (const f of frames) out.push(`${pct(f.at)}{opacity:1;transform:translate(${f.x}px,${f.y}px)}`);
+  for (const f of frames) out.push(`${pct(f.at)}{opacity:1;transform:translate(${Math.round(f.x * 100) / 100}px,${Math.round(f.y * 100) / 100}px)}`);
   if (last.at < 100) out.push(`${pct(last.at + 0.01)}{opacity:0}`, '100%{opacity:0}');
   return `@keyframes ${name}{${out.join('')}}`;
 }
 
-function sceneArt(): string {
-  const stars = [
-    [40, 18],
-    [88, 34],
-    [150, 14],
-    [212, 26],
-    [268, 12],
-    [310, 30],
-    [366, 16],
-    [400, 40],
-  ]
-    .map(([x, y]) => rect(x as number, y as number, 2, 2, COLORS.violet))
-    .join('');
-  const moon = `<circle cx="${W - 44}" cy="26" r="9" fill="${COLORS.accent}"/><circle cx="${W - 40}" cy="23" r="8" fill="${COLORS.bg}"/>`;
-  const ground = rect(0, GROUND + 1, W, STRIP_Y - GROUND - 1, COLORS.ground);
-  const grass = Array.from({ length: 22 }, (_, i) => rect(MARGIN + i * 19, GROUND + 6, 9, 3, COLORS.grass)).join('');
-  // 계단·위쪽 단: 아래에서부터 쌓은 덩어리, 윗면에 밝은 줄
-  const blocks = [
-    [130, 8],
-    [146, 16],
-    [162, 24],
-    [178, 32],
-    [242, 24],
-    [258, 16],
-    [274, 8],
-  ] as const;
-  const stairs = blocks.map(([x, h]) => rect(x, GROUND - h + 1, x === 178 ? 64 : 16, h, COLORS.stone) + rect(x, GROUND - h + 1, x === 178 ? 64 : 16, 2, COLORS.stoneTop)).join('');
-  // 집: 벽 + 계단식 지붕 + 굴뚝 + 문 + 창문
-  const hx = 326;
-  const hw = 72;
-  const roofRows = Array.from({ length: 8 }, (_, i) => rect(hx - 6 + i * 5, GROUND - 40 - (i + 1) * 4 + 1, hw + 12 - i * 10, 4, i === 7 ? COLORS.roofTop : COLORS.roof)).join('');
-  const house = [
-    rect(hx + 46, GROUND - 66, 8, 20, COLORS.wall), // 굴뚝
-    rect(hx, GROUND - 40 + 1, hw, 40, COLORS.wall),
-    roofRows,
-    rect(HOUSE_DOOR_X + 8, GROUND - 26 + 1, 16, 26, COLORS.door),
-    rect(HOUSE_DOOR_X + 20, GROUND - 14, 2, 2, COLORS.accent), // 손잡이
-    rect(hx + 48, GROUND - 32, 14, 14, COLORS.windowOff),
-    `<rect class="lit" x="${hx + 48}" y="${GROUND - 32}" width="14" height="14" fill="${COLORS.windowOn}"/>`,
-    rect(hx + 54, GROUND - 32, 2, 14, COLORS.wall),
-    rect(hx + 48, GROUND - 26, 14, 2, COLORS.wall),
-  ].join('');
-  return [stars, moon, ground, grass, stairs, house].join('');
+const length = (pts: readonly Pt[]): number => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - (pts[i] as Pt)[0], p[1] - (pts[i] as Pt)[1]), 0);
+
+// ---- 곁에 붙는 작은 효과(앞을 보는 그림 칸 기준 좌표. 몸이 뒤집히면 같이 뒤집힌다) ----
+
+const note = (x: number, y: number, c: string): string => rect(x + 2, y, 1, 6, c) + rect(x, y + 5, 3, 2, c) + rect(x + 2, y, 3, 1, c);
+const spark = (x: number, y: number, c: string, cls: string): string => `<g class="${cls}">${rect(x, y - 2, 1, 5, c)}${rect(x - 2, y, 5, 1, c)}</g>`;
+
+function fxArt(fx: SigFx): string {
+  switch (fx) {
+    case 'notes':
+      return `<g class="fxup">${note(22, -2, '#ffd166')}</g><g class="fxup2">${note(28, -9, '#a78bfa')}</g>`;
+    case 'berry':
+      return `<g class="fxb">${rect(27, 17, 3, 3, '#e05a6a')}${rect(28, 16, 1, 1, '#6bd36b')}</g>`;
+    case 'leaf':
+      return `<g class="fxb">${rect(27, 17, 4, 2, '#6bd36b')}${rect(28, 16, 2, 1, '#3fa05a')}</g>`;
+    case 'sparkle':
+      return spark(3, 6, '#ffd166', 'tw1') + spark(29, 3, '#fff6c0', 'tw2') + spark(16, -3, '#ffd166', 'tw1');
+    case 'waves':
+      return `<g class="wv">${rect(-6, 30, 44, 3, '#2c5f8f')}${rect(2, 30, 9, 1, '#9fd0ff')}${rect(17, 31, 11, 1, '#9fd0ff')}</g>`;
+    case 'dust':
+      return `<g class="fxdust">${rect(-4, 29, 2, 2, '#9aa0c8')}${rect(-9, 27, 2, 2, '#9aa0c8')}${rect(-2, 25, 2, 2, '#9aa0c8')}</g>`;
+  }
+}
+
+const SHARED_CSS = [
+  // 걷기 프레임: 0.6초에 4장
+  ...[0, 1, 2, 3].map((i) => `.wk${i}{animation:on4 0.6s step-end infinite;animation-delay:${(i * 0.15).toFixed(2)}s}`),
+  '@keyframes on4{0%{opacity:1}25%{opacity:0}100%{opacity:0}}',
+  '@keyframes on2{0%{opacity:1}50%{opacity:0}100%{opacity:0}}',
+  '.pr0{animation:on2 0.8s step-end infinite}.pr1{animation:on2 0.8s step-end infinite;animation-delay:0.4s}',
+  '.zz{animation:zfloat 2.4s ease-in-out infinite}.zz2{animation-delay:1.2s}',
+  '@keyframes zfloat{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(7px,-14px)}}',
+  // 반짝임·창문 깜빡임
+  '.tw1{animation:tw 2.4s step-end infinite}.tw2{animation:tw 3.1s step-end infinite}@keyframes tw{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}',
+  // 고유 행동의 곁 효과
+  '.fxup{animation:fxup 1.5s ease-out infinite}.fxup2{animation:fxup 1.5s ease-out infinite;animation-delay:.75s}',
+  '@keyframes fxup{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(0,-8px)}}',
+  '.fxb{animation:on2 0.4s step-end infinite}',
+  '.fxdust{animation:fxdust 0.8s ease-out infinite}@keyframes fxdust{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-6px,-3px)}}',
+  '.wv{animation:wv 1.2s step-end infinite}@keyframes wv{0%{transform:translate(0,0)}50%{transform:translate(2px,0)}}',
+  '.shk{animation:shk .16s step-end infinite}@keyframes shk{0%{transform:translate(-1px,0)}50%{transform:translate(1px,0)}}',
+  '.bob{animation:bob 1.2s ease-in-out infinite}@keyframes bob{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-3px)}}',
+  // 움직임을 줄이는 설정이면 멈춘 채 출발 자리에 서 있다
+  '@media (prefers-reduced-motion:reduce){*{animation:none!important}.still{opacity:1!important}}',
+].join('');
+
+/** 한 단계가 한 바퀴 안에서 차지하는 시간(초) */
+interface Slot {
+  step: Step;
+  start: number;
+  dur: number;
 }
 
 export function renderProfileCard(input: CardInput): string {
@@ -210,75 +156,127 @@ export function renderProfileCard(input: CardInput): string {
   const prog = xpProgress(pet.xp);
   const tier = levelTier(level);
   const name = input.name?.trim() ?? '';
-  const label = `${name ? `${name}, ` : ''}${pet.speciesId} ${stage}, level ${level}, walking around its house`;
+  const scene = sceneOf(input.background ?? DEFAULT_BACKGROUND);
+  const label = `${name ? `${name}, ` : ''}${pet.speciesId} ${stage}, level ${level}, ${scene.label}`;
+  const sigs = signaturesOf(pet.speciesId as SpeciesId, stage);
 
-  const walk = (['walk1', 'walk2', 'walk3', 'walk4'] as const).map((n) => set.frames[n]);
-  const sit = (['sitA', 'sitB'] as const).map((n) => set.frames[n]);
-  const sleep = (['sleepA', 'sleepB'] as const).map((n) => set.frames[n]);
+  // ---- 한 바퀴의 시간표: 고유 행동이 끝나면 제자리로 걸어 돌아오는 걸음을 끼워 넣는다 ----
+  const slots: Slot[] = [];
+  let t = 0;
+  const push = (step: Step, dur: number): void => {
+    slots.push({ step, start: t, dur });
+    t += dur;
+  };
+  for (const step of scene.steps) {
+    if (step.k === 'walk') push(step, length(step.pts) / SPEED);
+    else if (step.k === 'sig') {
+      if (sigs.length === 0) continue;
+      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number]);
+      push(step, plan.sec);
+      const dir = step.dir ?? 1;
+      const off = Math.max(...plan.beats.map((b) => Math.abs(b.move?.dx1 ?? 0))) * dir;
+      if (Math.abs(off) > 2) push({ k: 'walk', pts: [[step.at[0] + off, step.at[1]], step.at] }, Math.abs(off) / SPEED);
+    } else push(step, step.sec);
+  }
+  const loop = Math.max(1, Math.round(t * 10) / 10);
+  const p = (sec: number): number => (sec / loop) * 100;
+  const tagRange = (tag: string): { from: number; to: number } | null => {
+    const hit = slots.filter((s) => s.step.tag === tag);
+    return hit.length === 0 ? null : { from: (hit[0] as Slot).start, to: (hit[hit.length - 1] as Slot).start + (hit[hit.length - 1] as Slot).dur };
+  };
 
+  // ---- 그림 정의: 쓰는 프레임만 한 번씩 ----
+  const used = new Set<FrameName>(['idleA', 'idleB', 'walk1', 'walk2', 'walk3', 'walk4', 'sitA', 'sitB', 'sleepA', 'sleepB']);
+  const plans = slots.flatMap((s) => (s.step.k === 'sig' ? [signaturePlan(sigs[s.step.i % sigs.length] as (typeof sigs)[number])] : []));
+  for (const plan of plans) for (const b of plan.beats) for (const f of b.frames) used.add(f);
   const prop = input.prop && input.prop !== 'none' ? input.prop : null;
   const propSet = prop ? propFrames(prop) : [];
   const propH = propSet[0]?.length ?? 0;
   const propW = propSet[0]?.[0]?.length ?? 0;
-  /** 소품(두 장을 번갈아 보여 준다). x 는 그림 칸 기준 가로 자리, 땅 소품은 발 높이, 뜨는 소품은 머리 옆 */
-  const propAt = (x: number): string =>
-    prop ? `<g transform="translate(${x},${prop && PROP_MOTION[prop] === 'float' ? 4 : CELL - propH})"><use class="pr0" href="#p1" opacity="0"/><use class="pr1" href="#p2" opacity="0"/></g>` : '';
   const defs = [
     ...propSet.map((rows, i) => `<g id="p${i + 1}">${spriteRects(rows, prop ? PROP_COLORS[prop as Exclude<Prop, 'none'>] : {})}</g>`),
-    ...walk.map((rows, i) => `<g id="w${i + 1}">${spriteRects(rows, set.palette)}</g>`),
-    ...sit.map((rows, i) => `<g id="s${i + 1}">${spriteRects(rows, set.palette)}</g>`),
-    ...sleep.map((rows, i) => `<g id="z${i + 1}">${spriteRects(rows, set.palette)}</g>`),
+    ...[...used].map((n) => `<g id="f_${n}">${spriteRects(set.frames[n], set.palette)}</g>`),
   ].join('');
 
-  /** 한 자세의 프레임들을 같은 자리에 겹쳐 놓고 차례로 보이게 한다 */
-  const frames = (prefix: string, n: number, cls: string): string =>
-    Array.from({ length: n }, (_, i) => `<use class="${cls}${i}" href="#${prefix}${i + 1}" opacity="0"/>`).join('');
+  /** 소품(두 장을 번갈아 보여 준다). x 는 그림 칸 기준 가로 자리, 땅 소품은 발 높이, 뜨는 소품은 머리 옆 */
+  const propAt = (flipped: boolean): string =>
+    prop
+      ? `<g transform="translate(${flipped ? 4 - propW : CELL - 4},${PROP_MOTION[prop] === 'float' ? 4 : CELL - propH})"><use class="pr0" href="#p1" opacity="0"/><use class="pr1" href="#p2" opacity="0"/></g>`
+      : '';
   const flipAttr = (flipped: boolean): string => (flipped ? ` transform="translate(${CELL},0) scale(-1,1)"` : '');
-  const walkFrames = (flipped: boolean): string => `<g${flipAttr(flipped)}>${frames('w', 4, 'wk')}</g>`;
-  const sitFrames = (flipped: boolean): string => `<g${flipAttr(flipped)}>${frames('s', 2, 'st')}</g>`;
-  const sleepFrames = (flipped: boolean): string => `<g${flipAttr(flipped)}>${frames('z', 2, 'sl')}</g>`;
 
-  // ---- 한 바퀴의 시간표(초) ----
-  const tUp = length(WALK_UP) / SPEED;
-  const tDown = length(WALK_DOWN) / SPEED;
-  const tBack = length(WALK_BACK) / SPEED;
-  const sitStart = tUp;
-  const downStart = sitStart + SIT_SEC;
-  const houseStart = downStart + tDown;
-  const backStart = houseStart + HOUSE_SEC;
-  const sleepStart = backStart + tBack;
-  const loop = Math.round((sleepStart + SLEEP_SEC) * 10) / 10;
-  const p = (sec: number): number => (sec / loop) * 100;
+  const css: string[] = [SHARED_CSS, scene.css];
+  const alt = new Set<number>();
+  /** 두 장이면 번갈아, 한 장이면 그대로 */
+  const altFrames = (names: readonly FrameName[], period: number): string => {
+    if (names.length === 1) return `<use href="#f_${names[0]}"/>`;
+    const key = Math.round(period * 10);
+    if (!alt.has(key)) {
+      alt.add(key);
+      css.push(`.a${key}_0{animation:on2 ${period}s step-end infinite}.a${key}_1{animation:on2 ${period}s step-end infinite;animation-delay:${(period / 2).toFixed(2)}s}`);
+    }
+    return names.map((n, i) => `<use class="a${key}_${i % 2}" href="#f_${n}" opacity="0"/>`).join('');
+  };
+  const walkFrames = (): string => [0, 1, 2, 3].map((i) => `<use class="wk${i}" href="#f_walk${i + 1}" opacity="0"/>`).join('');
+  const standY = (at: Pt): number => GROUND - 31 - at[1];
 
-  const css = [
-    // 걷기 프레임: 0.6초에 4장
-    ...[0, 1, 2, 3].map((i) => `.wk${i}{animation:on4 0.6s step-end infinite;animation-delay:${(i * 0.15).toFixed(2)}s}`),
-    '@keyframes on4{0%{opacity:1}25%{opacity:0}100%{opacity:0}}',
-    // 앉기·졸기 프레임: 숨 쉬듯 두 장을 번갈아
-    ...[0, 1].map((i) => `.st${i}{animation:on2 1.2s step-end infinite;animation-delay:${(i * 0.6).toFixed(1)}s}`),
-    ...[0, 1].map((i) => `.sl${i}{animation:on2 2.4s step-end infinite;animation-delay:${(i * 1.2).toFixed(1)}s}`),
-    '.pr0{animation:on2 0.8s step-end infinite}.pr1{animation:on2 0.8s step-end infinite;animation-delay:0.4s}',
-    '@keyframes on2{0%{opacity:1}50%{opacity:0}100%{opacity:0}}',
-    // 걷는 구간 셋(올라가기·내려가기·돌아오기)과 쉬는 구간 둘(앉기·졸기)
-    `.mUp,.mDown,.mBack{opacity:0}.mUp{animation:mvUp ${loop}s linear infinite}.mDown{animation:mvDown ${loop}s linear infinite}.mBack{animation:mvBack ${loop}s linear infinite}`,
-    moveKeyframes('mvUp', WALK_UP, 0, loop),
-    moveKeyframes('mvDown', WALK_DOWN, downStart, loop),
-    moveKeyframes('mvBack', WALK_BACK, backStart, loop),
-    `.sitG{opacity:0;animation:showSit ${loop}s linear infinite}.sleepG{opacity:0;animation:showSleep ${loop}s linear infinite}`,
-    visibleBetween('showSit', p(sitStart), p(downStart)),
-    visibleBetween('showSleep', p(sleepStart), 100),
-    // 집에 들어가 있는 동안 창문에 불이 켜지고 z 가 떠오른다
-    `.lit{opacity:0;animation:showLit ${loop}s linear infinite}`,
-    visibleBetween('showLit', p(houseStart), p(backStart)),
-    `.houseZ{opacity:0;animation:showLit ${loop}s linear infinite}`,
-    '.zz{animation:zfloat 2.4s ease-in-out infinite}',
-    '.zz2{animation-delay:1.2s}',
-    '@keyframes zfloat{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(7px,-14px)}}',
-    // 움직임을 줄이는 설정이면 멈춘 채 출발 자리에 서 있는다
-    '@media (prefers-reduced-motion:reduce){*{animation:none!important}.wk0,.pr0{opacity:1!important}.mUp{opacity:1!important}}',
-  ].join('');
+  const petSvg: string[] = [];
+  slots.forEach((s, i) => {
+    const step = s.step;
+    const cls = `p${i}`;
+    css.push(`.${cls}{opacity:0;animation:${cls}k ${loop}s linear infinite}`);
+    if (step.k === 'walk') {
+      const flipped = (step.pts[step.pts.length - 1] as Pt)[0] < (step.pts[0] as Pt)[0];
+      let at = s.start;
+      const keys = step.pts.map((q, j) => {
+        if (j > 0) at += Math.hypot(q[0] - (step.pts[j - 1] as Pt)[0], q[1] - (step.pts[j - 1] as Pt)[1]) / SPEED;
+        return { t: at, x: q[0], y: -q[1] };
+      });
+      css.push(trackKeyframes(`${cls}k`, keys, loop));
+      petSvg.push(`<g transform="translate(0,${GROUND - 31})"><g class="${cls}"><g${flipAttr(flipped)}>${walkFrames()}</g>${propAt(flipped)}</g></g>`);
+    } else if (step.k === 'hide') {
+      css.push(visibleBetween(`${cls}k`, p(s.start), p(s.start + s.dur)));
+    } else if (step.k === 'sit' || step.k === 'sleep' || step.k === 'idle') {
+      css.push(visibleBetween(`${cls}k`, p(s.start), p(s.start + s.dur)));
+      const names: FrameName[] = step.k === 'sit' ? ['sitA', 'sitB'] : step.k === 'sleep' ? ['sleepA', 'sleepB'] : ['idleA', 'idleB'];
+      const zs = step.k === 'sleep' ? `<text class="zz" x="${CELL - 6}" y="12" font-size="9" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${CELL}" y="4" font-size="7" font-weight="700" fill="${COLORS.violet}">z</text>` : '';
+      petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})"><g class="${cls}"><g${flipAttr(!!step.flip)}>${altFrames(names, step.k === 'sleep' ? 2.4 : 1.2)}</g>${propAt(!!step.flip)}${zs}</g></g>`);
+    } else if (step.k === 'sig') {
+      // 고유 행동: 장면(beat)마다 따로 보이고, 필요하면 움직인다
+      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number]);
+      const dir = step.dir ?? 1;
+      const beatSvg = plan.beats.map((b: Beat, k) => {
+        const bc = `${cls}_${k}`;
+        const b0 = s.start + b.from * s.dur;
+        const b1 = s.start + b.to * s.dur;
+        css.push(`.${bc}{opacity:0;animation:${bc}k ${loop}s linear infinite}`);
+        if (b.move) css.push(trackKeyframes(`${bc}k`, [{ t: b0, x: b.move.dx0 * dir, y: b.move.dy0 }, { t: b1, x: b.move.dx1 * dir, y: b.move.dy1 }], loop));
+        else css.push(visibleBetween(`${bc}k`, p(b0), p(b1)));
+        const flipped = (dir === -1) !== !!b.flip;
+        let body = `<g${flipAttr(flipped)}>${altFrames(b.frames, 0.8)}${b.fx ? fxArt(b.fx) : ''}</g>${propAt(flipped)}`;
+        if (b.bob) body = `<g class="bob">${body}</g>`;
+        if (b.shake) body = `<g class="shk">${body}</g>`;
+        return `<g class="${bc}">${body}</g>`;
+      });
+      petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})">${beatSvg.join('')}</g>`);
+    }
+  });
 
-  const standAt = (pt: Pt): string => `translate(${pt[0]},${GROUND - 31 - pt[1] + 0})`;
+  // ---- 장면 효과(창문 불·자동차·신호등…): 단계 이름의 시간에 맞춰 켠다 ----
+  const overlaySvg = scene.overlays.flatMap((o, i) => {
+    const a = tagRange(o.from);
+    const b = tagRange(o.to);
+    if (!a || !b) return [];
+    const cls = `ov${i}`;
+    css.push(`.${cls}{opacity:0;animation:${cls}k ${loop}s linear infinite}`);
+    if (o.slide) {
+      css.push(trackKeyframes(`${cls}k`, [{ t: a.from, x: o.slide[0], y: o.slide[1] }, { t: b.to, x: o.slide[2], y: o.slide[3] }], loop));
+    } else css.push(visibleBetween(`${cls}k`, p(a.from), p(b.to)));
+    return [`<g class="${cls}">${o.svg}</g>`];
+  });
+
+  // 움직임을 줄이는 설정일 때 보이는 한 컷
+  const still = `<g class="still" opacity="0" transform="translate(${START_X},${standY([START_X, 0])})"><use href="#f_idleA"/>${propAt(false)}</g>`;
 
   // ---- 아래 정보줄 ----
   const chips: [string, string][] = [
@@ -309,20 +307,14 @@ export function renderProfileCard(input: CardInput): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}" font-family="'Courier New', Consolas, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', monospace">`,
     `<title>${esc(label)}</title>`,
-    `<style>${css}</style>`,
+    `<style>${css.join('')}</style>`,
     `<defs>${defs}</defs>`,
     rect(0, 0, W, H, COLORS.bg),
-    sceneArt(),
-    // 집 안에서 자는 z (창문 옆)
-    `<g class="houseZ"><text class="zz" x="${326 + 52}" y="${GROUND - 36}" font-size="11" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${326 + 60}" y="${GROUND - 44}" font-size="9" font-weight="700" fill="${COLORS.violet}">z</text></g>`,
-    // 펫: 올라가기 / 위에서 앉기 / 내려가서 집으로 / 돌아오기 / 왼쪽 끝에서 졸기
-    `<g transform="translate(${START_X},${TOP})">`,
-    `<g class="mUp">${walkFrames(false)}${propAt(CELL - 4)}</g>`,
-    `<g class="mDown">${walkFrames(false)}${propAt(CELL - 4)}</g>`,
-    `<g class="mBack">${walkFrames(true)}${propAt(4 - propW)}</g>`,
-    `</g>`,
-    `<g transform="${standAt(SIT_AT)}"><g class="sitG">${sitFrames(false)}${propAt(CELL - 4)}</g></g>`,
-    `<g transform="${standAt([START_X, 0])}"><g class="sleepG">${sleepFrames(true)}<text class="zz" x="${CELL - 6}" y="12" font-size="9" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${CELL}" y="4" font-size="7" font-weight="700" fill="${COLORS.violet}">z</text></g></g>`,
+    rect(0, 0, W, STRIP_Y, scene.bg),
+    scene.art,
+    petSvg.join(''),
+    overlaySvg.join(''),
+    still,
     // 정보줄
     rect(0, STRIP_Y, W, 2, COLORS.line),
     rect(MARGIN, STRIP_Y + 12, 8, 8, COLORS.accent),

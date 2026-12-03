@@ -39,7 +39,7 @@ import { resolveLang, type Lang } from '../shared/i18n.js';
 import { randomUUID } from 'node:crypto';
 import { nameEn, toEnglish } from '../shared/en-text.js';
 import { lessonFor, quizFor } from '../shared/lessons-en.js';
-import { BUBBLE_GAP, TIP_BUBBLE, WINDOW, bubbleShift, petPixelSize } from '../shared/layout.js';
+import { BUBBLE_GAP, TIP_BUBBLE, WINDOW, bubbleShift, hangRoom, petPixelSize } from '../shared/layout.js';
 import {
   LEARN_XP,
   QUIZ_BONUS,
@@ -105,6 +105,7 @@ import {
 import { RARITIES, isRarity } from '../shared/rarity.js';
 import type { CosmeticProgress } from '../shared/growth.js';
 import { cosmeticCollection } from '../shared/wardrobe.js';
+import { BACKGROUND_PRICE, DEFAULT_BACKGROUND, isCardBackground, type BackgroundsView } from '../shared/card-scenes.js';
 import { COSMETIC_ITEMS, cosmeticRarity, type CosmeticKind } from '../shared/cosmetics.js';
 import { cosmeticName } from '../shared/cosmetic-names.js';
 import { isEffect, isNeck } from '../shared/art/extras.js';
@@ -1058,6 +1059,40 @@ function applyWardrobe(raw: unknown) {
     say(ok.name === '' ? L('이름을 지웠어요', 'Name cleared') : L(`이제 내 이름은 '${ok.name}'(이)에요!`, `My name is '${ok.name}' now!`));
   }
   return wardrobeData();
+}
+
+/** 프로필 카드 배경: 서버가 가진 배경과 고른 배경을 읽어 꾸미기 창에 보낸다. 로그인하지 않았으면 기본 배경만 보인다. */
+async function backgroundsView(message = '', ok = true): Promise<BackgroundsView> {
+  const base: BackgroundsView = { ok, message, loggedIn: false, coins: 0, price: BACKGROUND_PRICE, owned: [], selected: DEFAULT_BACKGROUND };
+  const rpc = auth?.serverRpc;
+  if (!rpc || !serverOn()) return { ...base, message: message || L('로그인하면 프로필 카드 배경을 살 수 있어요', 'Log in to buy profile card backgrounds') };
+  const [mine] = await Promise.all([rpc.call<{ owned?: unknown; selected?: unknown; price?: unknown }>('my_card_backgrounds'), serverGame?.refresh()]);
+  if (mine.error || !mine.data) return { ...base, ok: false, message: friendlyError(mine.error?.message ?? '') };
+  const owned = Array.isArray(mine.data.owned) ? mine.data.owned.filter(isCardBackground) : [];
+  return {
+    ...base,
+    loggedIn: true,
+    coins: serverGame?.state?.coins ?? 0,
+    price: typeof mine.data.price === 'number' ? mine.data.price : BACKGROUND_PRICE,
+    owned,
+    selected: isCardBackground(mine.data.selected) ? mine.data.selected : DEFAULT_BACKGROUND,
+  };
+}
+
+async function backgroundAct(fn: 'buy_card_background' | 'set_card_background', bg: unknown): Promise<BackgroundsView> {
+  const rpc = auth?.serverRpc;
+  if (!isCardBackground(bg) || (fn === 'buy_card_background' && bg === DEFAULT_BACKGROUND)) return backgroundsView(L('없는 배경이에요', 'Unknown background'), false);
+  if (!rpc || !serverOn()) return backgroundsView();
+  const r = await rpc.call(fn, { p_bg: bg });
+  if (r.error) return backgroundsView(friendlyError(r.error.message), false);
+  let done = L('배경을 바꿨어요', 'Background changed');
+  if (fn === 'buy_card_background') {
+    // 산 배경은 바로 적용한다
+    await rpc.call('set_card_background', { p_bg: bg });
+    done = L('샀어요! 프로필 카드 배경으로 바꿨어요', 'Bought! It is your profile card background now');
+  }
+  scheduleCardPush();
+  return backgroundsView(done);
 }
 
 function refreshWardrobe(): void {
@@ -2900,7 +2935,7 @@ function placeWindow(): void {
   if (!win || win.isDestroyed()) return;
   win.setBounds({
     x: Math.round(behavior.x - (WINDOW.width - petSize) / 2),
-    y: Math.round(behavior.y - (WINDOW.height - petSize)),
+    y: Math.round(behavior.y - (WINDOW.height - petSize) + (behavior.mode === 'hang' && companionMate.view() ? hangRoom(petSize) : 0)),
     width: WINDOW.width,
     height: WINDOW.height,
   });
@@ -3166,6 +3201,9 @@ function setupIpc(): void {
   });
   ipcMain.on('collection:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());
   ipcMain.handle('wardrobe:set', (_event, patch: unknown) => applyWardrobe(patch));
+  ipcMain.handle('wardrobe:backgrounds', () => backgroundsView());
+  ipcMain.handle('wardrobe:buy-background', (_event, bg: unknown) => backgroundAct('buy_card_background', bg));
+  ipcMain.handle('wardrobe:set-background', (_event, bg: unknown) => backgroundAct('set_card_background', bg));
   ipcMain.on('wardrobe:close', () => closeWardrobe());
   ipcMain.handle('results:get', () =>
     buildResults(lastFindings, {

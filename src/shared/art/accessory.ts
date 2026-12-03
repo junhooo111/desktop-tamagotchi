@@ -7,7 +7,7 @@
  *
  * 팔레트 글자: X = 장식의 주색, Y = 보조색(보석·매듭·테두리). 색은 ACCESSORY_COLORS.
  */
-import { blank, line, part, px, rect, triangle, type Grid } from '../pixel.js';
+import { blank, ellipse, line, part, px, rect, triangle, type Grid } from '../pixel.js';
 import { fineDetail } from './detail.js';
 import { drawFineHeadwear, drawFineWings } from './accessory-fine.js';
 import { PITY_RESETS_ON, type Rarity } from '../rarity.js';
@@ -385,7 +385,7 @@ export function drawHeadAccessory(g: Grid, acc: Accessory | undefined, head: Hea
 }
 
 /** 날개를 그리는 방식: 꾸미기 장식(wings: X·Y 색)이거나, 용·전설 단계처럼 몸에 달린 날개(natural: p·P 색, 종마다 다른 금빛) */
-export type WingKind = Accessory | 'natural';
+export type WingKind = Accessory | 'natural' | 'sweep';
 
 /** 뿔 모양: pair 는 곧은 뿔 한 쌍(용), ossicones 는 끝이 둥근 짧은 뿔, antler 는 갈라진 뿔 한 쌍(청룡), single 은 길고 곧은 외뿔(기린) */
 export type Horns = 'pair' | 'ossicones' | 'antler' | 'single';
@@ -420,30 +420,31 @@ export function drawHorns(g: Grid, kind: Horns | undefined, head: HeadGeom): voi
 
 /** 등에 다는 날개: (x, y)는 날개가 붙는 등 위쪽 자리. size 는 새끼 비율(0.6~1). */
 export function drawBackWings(g: Grid, acc: WingKind | undefined, x: number, y: number, size: number): void {
-  if (acc !== 'wings' && acc !== 'natural') return;
-  const X = acc === 'wings' ? 'X' : 'p';
-  const Y = acc === 'wings' ? 'Y' : 'P';
-  const s = Math.max(0.7, size) * 1.05; // 작은 화면에서도 보이게 크게
+  if (acc !== 'wings' && acc !== 'natural' && acc !== 'sweep') return;
   const bx = even(x);
   const by = even(y);
   if (acc === 'wings') {
     drawFineWings(g, bx, by, size);
     return;
   }
-  part(
-    g,
-    (t) => {
-      // 깃털 세 갈래가 위·뒤로 부채처럼 펼쳐진다
-      line(t, bx, by, bx - 9 * s, by - 3 * s, X, 3 * s);
-      line(t, bx, by, bx - 7 * s, by - 8 * s, X, 3 * s);
-      line(t, bx, by, bx - 2 * s, by - 11 * s, X, 3 * s);
-      // 깃털 끝
-      px(t, Math.round(bx - 9 * s), Math.round(by - 3 * s), Y);
-      px(t, Math.round(bx - 7 * s), Math.round(by - 8 * s), Y);
-      px(t, Math.round(bx - 2 * s), Math.round(by - 11 * s), Y);
-      triangle(t, bx + 1, by + 1, bx - 4 * s, by + 1, bx - 1, by - 3 * s, X);
-    },
-    { outline: 'k' },
+  if (acc === 'sweep') {
+    // 새·그리핀의 금빛 날개: 머리 옆으로 솟지 않고 등에서 뒤로 비스듬히 접혀 나간다(어깨는 오른쪽 아래)
+    const sw = ['kPkP......', 'kppkppk...', '.kpPkpPkk.', '..kppkpppk', '...kpPpppk', '....kkppk.'];
+    const sx = Math.max(0, bx - 10);
+    const sy = Math.max(0, by - 8);
+    sw.forEach((row, ry) => [...row].forEach((ch, rx) => ch !== '.' && rect(g, sx + rx * 2, sy + ry * 2, 2, 2, ch)));
+    return;
+  }
+  // 몸에 달린 금빛 날개: 2x2 칸 도안. 위로 솟은 날개뼈에서 긴 깃털 넷이 어두운 결선으로 갈라져 부채처럼 펼쳐지고
+  // 끝(P)은 밝다. 오른쪽 아래 칸이 어깨(붙는 자리)다.
+  const rows = ['kP........', 'kppkP.....', 'kpPpkP.k..', 'kpppkpPkp.', '.kpPpkppPk', '..kpppkpPk', '...kpPpkpk', '....kpppkk', '.....kpppk'];
+  const ox = Math.max(0, bx - rows[0]!.length * 2 + 4);
+  const oy = Math.max(0, by - rows.length * 2 + 4);
+  rows.forEach((row, ry) =>
+    [...row].forEach((ch, rx) => {
+      if (ch === '.') return;
+      rect(g, ox + rx * 2, oy + ry * 2, 2, 2, ch === 'k' ? 'k' : ch);
+    }),
   );
 }
 

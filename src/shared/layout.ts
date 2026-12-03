@@ -27,6 +27,14 @@ export function petPixelSize(stage: Stage, scale = 1): number {
   return SIZE * STAGE_SCALE[stage] * Math.min(MAX_PET_SCALE, Math.max(1, scale));
 }
 
+/**
+ * 마우스에 매달린 펫의 다리에 친구 펫이 대롱대롱 매달릴 때 필요한 펫 아래 공간(px).
+ * 친구는 절반 크기라 펫 한 변의 절반이다. 앱은 펫을 창 안에서 이만큼 올리고 창을 같은 만큼 내려, 손은 마우스에 둔 채 아래에 자리를 만든다.
+ */
+export function hangRoom(petSize: number): number {
+  return Math.round(petSize / 2);
+}
+
 /** 그림 한 칸이 화면 몇 픽셀인지(단계 배율 x 설정 배율). */
 export function drawScale(stage: Stage, scale = 1): number {
   return STAGE_SCALE[stage] * Math.min(MAX_PET_SCALE, Math.max(1, scale));

@@ -12,6 +12,7 @@ import { PROP_MOTION } from '../shared/art/props.js';
 import type { FrameName } from '../shared/species.js';
 import type { WardrobeEntry, WardrobePatch, WardrobeView } from '../shared/wardrobe.js';
 import { cosmeticItem } from '../shared/cosmetics.js';
+import { BACKGROUND_NAMES, CARD_BACKGROUNDS, DEFAULT_BACKGROUND, type BackgroundsView, type CardBackground } from '../shared/card-scenes.js';
 
 /** 메인이 stage(미리보기에 쓸 단계)를 덧붙여 준다. 알이면 새끼 모습으로 보여 준다. */
 export interface WardrobeData extends WardrobeView {
@@ -22,6 +23,9 @@ interface WardrobeApi {
   get(): Promise<WardrobeData>;
   lang?(): Promise<Lang>;
   set(patch: WardrobePatch): Promise<WardrobeData>;
+  backgrounds?(): Promise<BackgroundsView>;
+  buyBackground?(bg: CardBackground): Promise<BackgroundsView>;
+  setBackground?(bg: CardBackground): Promise<BackgroundsView>;
   onRefresh(callback: () => void): void;
   close(): void;
 }
@@ -153,6 +157,68 @@ function group<T extends string>(boxId: string, entries: readonly WardrobeEntry<
   }
 }
 
+// ---- 프로필 카드 배경: 기본은 무료, 나머지는 게임머니로 사고 계속 쓴다 ----
+
+let bgView: BackgroundsView | null = null;
+/** 사려고 눌러서 확인을 기다리는 배경 */
+let bgPending: CardBackground | null = null;
+
+function renderBackgrounds(): void {
+  const box = $('card-bg');
+  box.textContent = '';
+  const v = bgView;
+  const owned = new Set<CardBackground>([DEFAULT_BACKGROUND, ...(v?.owned ?? [])]);
+  for (const id of CARD_BACKGROUNDS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset['id'] = id;
+    const name = document.createElement('span');
+    name.className = 'label';
+    name.textContent = BACKGROUND_NAMES[id];
+    const note = document.createElement('span');
+    note.className = 'label';
+    note.textContent = id === DEFAULT_BACKGROUND ? '기본' : owned.has(id) ? '내 배경' : `🪙 ${v?.price ?? 500}`;
+    b.append(name, note);
+    const isOwned = owned.has(id);
+    b.setAttribute('aria-pressed', String(isOwned && (v?.selected ?? DEFAULT_BACKGROUND) === id));
+    if (!isOwned) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', () => void pickBackground(id, isOwned));
+    box.append(b);
+  }
+  $('bg-coins').textContent = v?.loggedIn ? `🪙 ${v.coins.toLocaleString()}` : '';
+  $('bg-msg').textContent = v?.message ?? '';
+  const confirm = $('bg-confirm');
+  confirm.hidden = bgPending === null;
+  $('bg-confirm-text').textContent = bgPending ? `${BACKGROUND_NAMES[bgPending]} · 🪙 ${v?.price ?? 500}` : '';
+}
+
+async function pickBackground(id: CardBackground, isOwned: boolean): Promise<void> {
+  const api = window.wardrobeApi;
+  if (!isOwned) {
+    // 사는 것은 한 번 더 확인한다(게임머니가 줄어든다)
+    bgPending = id;
+    if (bgView) bgView = { ...bgView, message: bgView.loggedIn ? '' : bgView.message };
+    renderBackgrounds();
+    return;
+  }
+  bgPending = null;
+  if (api.setBackground) bgView = await api.setBackground(id);
+  renderBackgrounds();
+}
+
+async function confirmBuy(): Promise<void> {
+  const id = bgPending;
+  bgPending = null;
+  if (id && window.wardrobeApi.buyBackground) bgView = await window.wardrobeApi.buyBackground(id);
+  renderBackgrounds();
+}
+
+async function refreshBackgrounds(): Promise<void> {
+  if (!window.wardrobeApi.backgrounds) return;
+  bgView = await window.wardrobeApi.backgrounds();
+  renderBackgrounds();
+}
+
 function render(): void {
   group<DisplayStage>('stages', data.stages, data.current.displayStage, (id) => ({ displayStage: id }));
   group<Variant>('variants', data.variants, data.current.variant, (id) => ({ variant: id }), (id) => ({ ...current(), variant: id }), 'variant');
@@ -191,10 +257,19 @@ $('name-save').addEventListener('click', () => void saveName());
 $('pet-name').addEventListener('keydown', (e) => {
   if ((e as KeyboardEvent).key === 'Enter') void saveName();
 });
+$('bg-buy').addEventListener('click', () => void confirmBuy());
+$('bg-cancel').addEventListener('click', () => {
+  bgPending = null;
+  renderBackgrounds();
+});
 $('close').addEventListener('click', () => window.wardrobeApi.close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.wardrobeApi.close();
 });
-window.wardrobeApi.onRefresh(() => void refresh());
+window.wardrobeApi.onRefresh(() => {
+  void refresh();
+  void refreshBackgrounds();
+});
 void startUiLocalization(window.wardrobeApi.lang?.bind(window.wardrobeApi));
 void refresh();
+void refreshBackgrounds();
