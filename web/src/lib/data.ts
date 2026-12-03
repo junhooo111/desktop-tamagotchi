@@ -1,6 +1,8 @@
 /** 서버에서 읽어 오는 것들(1단계는 읽기만 한다). 서버를 바꾸는 호출은 2단계에서. */
 import { renderCardFromRow, type CardRow } from '@shared/card-endpoint';
-import { ACCESSORIES, VARIANTS, isSpeciesId } from '@shared/species';
+import { ACCESSORIES, VARIANTS, isAccessory, isEffect, isNeck, isSpeciesId, isVariant } from '@shared/species';
+import { isProp } from '@shared/art/props';
+import { NO_LOOK, type PetLook } from '@shared/pet-look';
 import { sanitizeCollection } from '@shared/collection';
 import type { PullRecord } from '@shared/pull-history';
 import { applyElapsed, type PetState } from '@shared/pet';
@@ -116,9 +118,9 @@ export interface MyPetView {
   activeId: string;
   /** 지어 준 이름(없으면 빈 문자열) */
   name: string;
-  look: { variant?: 'default' | 'pastel' | 'deep' | 'mono'; accessory?: string; neck?: string; effect?: string };
-  /** 가진 동물 한 마리 한 마리(같은 종도 따로). petId 는 개체 id, id 는 종 */
-  owned: Array<{ petId: string; id: string; xp: number; name: string; active: boolean }>;
+  look: PetLook;
+  /** 가진 동물 한 마리 한 마리(같은 종도 따로). petId 는 개체 id, id 는 종. look 은 그 마리가 입고 있는 꾸미기(앱의 개체별 꾸미기) */
+  owned: Array<{ petId: string; id: string; xp: number; name: string; active: boolean; look: PetLook }>;
   /** 마지막으로 맞춘 상태에서 now 까지 시간이 흐른 만큼 배고픔·기분·청결을 계산한 현재 상태 */
   petAt: (now: number) => PetState;
 }
@@ -162,17 +164,19 @@ export async function fetchMyPet(): Promise<MyPetView | null> {
 
   const login = (await supabase.from('profiles').select('github_login')).data?.[0]?.github_login as string | undefined;
   const card = login ? await fetchPublicProfile(login) : null;
-  const e = (card?.extras ?? {}) as { name?: string; variant?: 'default' | 'pastel' | 'deep' | 'mono'; accessory?: string; neck?: string; effect?: string };
+  const e = (card?.extras ?? {}) as { name?: string; variant?: string; accessory?: string; neck?: string; effect?: string; prop?: string };
+  // 개체별 꾸미기는 앱의 저장분(collection.json)이 가장 정확하다. 없는 마리(옛 저장분)만 프로필 카드의 값으로 대신한다.
+  const cardLook: PetLook = { ...NO_LOOK, ...(isVariant(e.variant) ? { variant: e.variant } : {}), ...(isAccessory(e.accessory) ? { accessory: e.accessory } : {}), ...(isNeck(e.neck) ? { neck: e.neck } : {}), ...(isEffect(e.effect) ? { effect: e.effect } : {}), ...(isProp(e.prop) ? { prop: e.prop } : {}) };
 
   const owned = Object.values(collection.pets)
-    .map((o) => ({ petId: o.id, id: o.pet.speciesId, xp: o.id === collection.active ? active.xp : o.pet.xp, name: o.name, active: o.id === collection.active }))
+    .map((o) => ({ petId: o.id, id: o.pet.speciesId, xp: o.id === collection.active ? active.xp : o.pet.xp, name: o.name, active: o.id === collection.active, look: o.look ?? (o.id === collection.active ? cardLook : NO_LOOK) }))
     .sort((a, b) => b.xp - a.xp);
   return {
     updatedAt: row.updated_at ?? '',
     device: row.device ?? null,
     activeId: active.speciesId,
     name: typeof e.name === 'string' ? e.name : '',
-    look: { ...(e.variant ? { variant: e.variant } : {}), ...(e.accessory ? { accessory: e.accessory } : {}), ...(e.neck ? { neck: e.neck } : {}), ...(e.effect ? { effect: e.effect } : {}) },
+    look: activeEntry?.look ?? cardLook,
     owned,
     petAt: (now) => applyElapsed(active, now),
   };

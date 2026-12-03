@@ -7,7 +7,9 @@ import type { Lang } from '../shared/i18n.js';
 import { startUiLocalization } from './dom-i18n.js';
 import type { DisplayStage } from '../shared/pet.js';
 import { spriteSet, type Accessory, type Effect, type Neck, type Prop, type SpeciesId, type Variant } from '../shared/species.js';
-import { drawPropHalf, paintProp, propSize } from './prop-draw.js';
+import { drawProp, drawPropHalf, paintProp, propSize } from './prop-draw.js';
+import { PROP_MOTION } from '../shared/art/props.js';
+import type { FrameName } from '../shared/species.js';
 import type { WardrobeEntry, WardrobePatch, WardrobeView } from '../shared/wardrobe.js';
 import { cosmeticItem } from '../shared/cosmetics.js';
 
@@ -67,9 +69,49 @@ function paint(canvas: HTMLCanvasElement, outfit: Outfit): void {
   }
 }
 
+/** 미리보기가 쓰는 움직임: 3초는 숨 쉬듯 서 있고, 2초는 제자리에서 걷는다(꾸미기가 걸을 때 어떻게 보이는지도 보인다). */
+const PREVIEW_STEP_MS = 450;
+const PREVIEW_CYCLE: readonly FrameName[] = ['idleA', 'idleB', 'idleA', 'idleB', 'idleA', 'idleB', 'walk1', 'walk2', 'walk3', 'walk4'];
+let previewStep = 0;
+
+/**
+ * 미리보기: 동물과 꾸미기가 실제 펫 창처럼 움직인다(효과·전설 꾸미기·소품은 두 장면을 번갈아 그린다).
+ * 가로를 넓혀서 소품(루돌프·풍선 …)이 펫 옆에 원래 크기로 함께 보인다.
+ */
 function drawPreview(): void {
-  paint($<HTMLCanvasElement>('preview'), current());
+  const canvas = $<HTMLCanvasElement>('preview');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !data) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const outfit = current();
+  const phase: 0 | 1 = previewStep % 2 === 0 ? 0 : 1;
+  const frame = PREVIEW_CYCLE[previewStep % PREVIEW_CYCLE.length] ?? 'idleA';
+  const set = spriteSet(data.current.speciesId, data.stage, { ...outfit, effectPhase: phase });
+  const scale = canvas.height / 32;
+  const petX = 24;
+  (set.frames[frame] ?? set.frames.idleA).forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const color = ch === '.' ? undefined : set.palette[ch];
+      if (!color) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(petX + x * scale, y * scale, scale, scale);
+    });
+  });
+  // 소품은 펫 앞(오른쪽)에 원래 크기로: 바닥에 놓이는 것은 바닥에서 통통, 떠 있는 것은 머리 높이에서 둥실
+  if (outfit.prop && outfit.prop !== 'none') {
+    const { h } = propSize(outfit.prop);
+    const unit = scale / 1.5;
+    const px = petX + 32 * scale + 8;
+    const bob = Math.abs(Math.sin((previewStep * Math.PI) / 2)) * unit * 2;
+    const py = PROP_MOTION[outfit.prop] === 'float' ? canvas.height * 0.25 - bob : canvas.height - h * unit - bob;
+    drawProp(ctx, outfit.prop, px, py, unit, phase);
+  }
 }
+
+window.setInterval(() => {
+  previewStep += 1;
+  drawPreview();
+}, PREVIEW_STEP_MS);
 
 /** thumb 이 있으면 그 칸을 입었을 때의 모습을 작은 그림으로 함께 보여 준다(옷장처럼). */
 function group<T extends string>(boxId: string, entries: readonly WardrobeEntry<T>[], selected: T, patchOf: (id: T) => WardrobePatch, thumb?: (id: T) => Outfit, kind?: 'accessory' | 'variant' | 'neck' | 'effect' | 'prop'): void {

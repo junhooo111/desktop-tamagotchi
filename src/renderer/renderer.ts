@@ -337,14 +337,18 @@ function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: {
   const greeting = now % 25_000 < 3_000 && v.mode === 'idle';
   const hop = v.mode === 'walk' ? -Math.abs(Math.round(Math.sin(now / 130 + 1) * 2)) : happy || greeting ? -Math.abs(Math.round(Math.sin(now / 110) * 3)) : 0;
   const cell = Math.max(1, scale);
-  // 바닥: 내 펫 뒤 / 벽: 같은 벽에 붙어 내 펫 바로 위 / 매달리기: 내 펫 뒤(옆)에서 같은 높이로 대롱대롱
+  // 바닥: 내 펫 뒤 / 벽: 내 펫 등에 올라탄다(등은 벽 반대쪽을 향한다) / 매달리기: 내 펫의 뒷다리를 붙잡고 대롱대롱
+  // (캔버스 아래가 잘리지 않게 몸이 캔버스 바닥에 닿도록 손 높이를 정한다)
+  const body = figure ?? { x0: rect.x, y0: rect.y, x1: rect.x + rect.size, y1: rect.y + rect.size };
   const x0 = onWall
-    ? Math.round(v.surface === 'wallL' ? rect.x : rect.x + rect.size - size)
-    : Math.round(rect.x + rect.size / 2 + companionX - size / 2);
-  const y0 = onWall
-    ? Math.round(rect.y - size - 2 * cell)
+    ? Math.round(v.surface === 'wallL' ? body.x1 - 2 * cell : body.x0 - size + 2 * cell)
     : hanging
-      ? Math.round(rect.y + Math.sin(now / 520 + 1.3) * cell)
+      ? Math.round(rect.x + rect.size / 2 + behind * rect.size * 0.3 - size / 2 + Math.sin(now / 520 + 1.3) * cell)
+      : Math.round(rect.x + rect.size / 2 + companionX - size / 2);
+  const y0 = onWall
+    ? Math.round((body.y0 + body.y1) / 2 - size / 2)
+    : hanging
+      ? Math.round(WINDOW.height - size - Math.abs(Math.sin(now / 520 + 1.3)) * cell)
       : WINDOW.height - size + hop * scale;
   // 걸을 때는 내 펫과 같은 방향을 보고, 가만히 있을 때는 내 펫 쪽을 마주 본다. 벽에서는 내 펫과 같은 자세로 돌려서 그린다.
   const faceFlip = floor && v.mode === 'idle' ? !pose.orientation.flip : pose.orientation.flip;

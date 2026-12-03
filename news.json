@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.34.0-wardrobe-web",
+      "date": "2026-12-03",
+      "title": "꾸미기 미리보기가 움직이고 웹이 좋아졌어요",
+      "body": "꾸미기 창 미리보기에서 동물과 꾸미기가 움직이고 소품도 함께 보여요. 친구 펫은 내 펫이 벽을 타면 등에 올라타고, 매달리면 다리를 붙잡아요. 웹에서도 마리마다 입은 꾸미기가 그대로 나와요.",
+      "en": {
+        "title": "Animated wardrobe preview and a better website",
+        "body": "The wardrobe preview now animates your pet and its cosmetics, with props shown beside it. A friend’s pet rides on your pet’s back when it climbs a wall and holds its legs when it hangs. The website now shows each pet’s own cosmetics too."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.34.0"
+    },
+    {
       "id": "v0.33.0-new-animals",
       "date": "2026-12-03",
       "title": "새 동물 3종: 쥐, 염소, 호랑이",
@@ -318,17 +329,6 @@
         "body": "The right-click menu is now white and grayscale, so it stands out less while you work."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.3"
-    },
-    {
-      "id": "v0.20.2-fast-menu",
-      "date": "2026-11-30",
-      "title": "우클릭 메뉴가 바로 떠요",
-      "body": "펫을 우클릭하면 메뉴가 한참 뒤에 나오던 것을 고쳐서, 이제 누르는 즉시 열려요.",
-      "en": {
-        "title": "The right-click menu opens instantly",
-        "body": "The menu used to appear a while after you right-clicked the pet. It now opens right away."
-      },
-      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.2"
     }
   ]
 }

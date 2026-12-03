@@ -91,7 +91,7 @@ export function MyPet() {
         <div className="grid">
           {data.owned.map((o) => (
             <div key={o.petId} className="tile" style={{ ['--grade' as string]: 'var(--line)' }}>
-              <Pet speciesId={o.id} xp={o.xp} size={72} />
+              <Pet speciesId={o.id} xp={o.xp} size={72} style={o.look} />
               <div className="tile-name">{o.name || getSpecies(o.id as SpeciesId).name}</div>
               <div className="tile-sub">Lv.{levelOf(o.xp)}</div>
               {o.active && <div className="tile-sub">키우는 중</div>}
