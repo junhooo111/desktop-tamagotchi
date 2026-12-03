@@ -103,15 +103,15 @@ describe('학습 이벤트 보고 (report_learning)', () => {
 });
 
 describe('동물 뽑기 (gacha_pull) — 앱 규칙(src/shared/collection.ts)과 같은 값', () => {
-  /** 0045 의 가중치(등급 합계 50·24·15·7·3·1 %)로 되돌린다 */
+  /** 0054 의 가중치(등급 합계 50·24·15·7·3·1 %)로 되돌린다 */
   const restoreWeights = () =>
-    admin(db, "update public.species set gacha_weight = case rarity when 'common' then 2000 when 'uncommon' then 960 when 'rare' then 525 when 'special' then 245 when 'legend' then 210 else 56 end");
+    admin(db, "update public.species set gacha_weight = case rarity when 'common' then 2250 when 'uncommon' then 1080 when 'rare' then 675 when 'special' then 280 when 'legend' then 270 else 72 end");
 
   const pull = async (user: string) =>
     as(db, user, async () => (await db.query<{ r: { pet_id: string; species_id: string; rarity: string; tickets: number } }>(
       'select public.gacha_pull() as r')).rows[0]!.r);
 
-  it('서버의 동물 39종과 가입 선물·확률이 앱의 값과 같다', async () => {
+  it('서버의 동물 42종과 가입 선물·확률이 앱의 값과 같다', async () => {
     const rows = (await db.query<{ id: string; rarity: string; gacha_weight: number }>('select id, rarity, gacha_weight from public.species order by id')).rows;
     expect(rows.map((r) => r.id).sort()).toEqual(SPECIES.map((s) => s.id).sort());
     for (const s of SPECIES) expect(rows.find((r) => r.id === s.id)?.rarity, s.id).toBe(s.rarity);

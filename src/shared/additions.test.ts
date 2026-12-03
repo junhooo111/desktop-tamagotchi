@@ -14,9 +14,9 @@ const ACCESSORIES_202612 = ['strawhat', 'nightcap', 'sailor', 'graduation', 'top
 const HEAD_ACCESSORIES = ['beret', 'beanie', 'bandana', 'cowboy', 'headphones', 'pirate', 'knight', 'devil', 'unicornhorn', 'flamecrown'] as const;
 
 describe('동물 5종 추가', () => {
-  it('판다·곰·돼지·양·부엉이는 일반보다 높은 등급으로 들어와 있고, 전체는 39종이다', () => {
-    expect(SPECIES).toHaveLength(39);
-    expect(COMMON_SPECIES).toHaveLength(7);
+  it('판다·곰·돼지·양·부엉이는 일반보다 높은 등급으로 들어와 있고, 전체는 42종이다', () => {
+    expect(SPECIES).toHaveLength(42);
+    expect(COMMON_SPECIES).toHaveLength(8);
     expect(HIDDEN_SPECIES).toHaveLength(5);
     for (const id of ['panda', 'bear', 'pig', 'sheep', 'owl']) expect(SPECIES.some((s) => s.id === id && s.rarity !== 'common' && s.rarity !== 'hidden'), id).toBe(true);
   });

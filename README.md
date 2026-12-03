@@ -18,7 +18,7 @@
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="알, 새끼, 성체, 전설로 자라는 모습" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="뽑기 룰렛이 돌다가 멈추는 모습" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="꾸미기를 하나씩 입는 모습" /></p>
 
-> 🐣 **v0.32.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.33.0** · Windows 10/11 · macOS 시험판 · 무료(MIT) · [최신 버전 받기](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="웹에서도 만나요 — dotchi-pet.vercel.app" /></a>
@@ -80,7 +80,7 @@ GitHub 계정으로 로그인하면 **내가 키우는 펫이 GitHub 프로필�
 | | |
 |---|---|
 | 이런 앱이에요 | 화면을 돌아다니고, 마우스에 매달리고, 벽을 타는 펫을 키웁니다. 알에서 시작해 새끼 → 성체로 자랍니다. 동물마다 걷는 속도와 부지런함이 달라서(거북이는 느긋하고 말은 빨라요) 움직임이 다르고, 날 수 있는 새와 날개 달린 동물은 하늘을 날아다녀요(공작·펭귄·병아리는 못 날아요). 동물마다 고유한 행동도 해요(펭귄은 배로 미끄러지고 앵무새는 노래해요) |
-| 모으는 재미 | 뽑기로 동물 39종을 모읍니다. 일반·고급·희귀·특별·전설·히든 6등급이 있고, 룰렛이 돌다가 멈추며 뽑혀요(히든 5종은 이름도 비밀) |
+| 모으는 재미 | 뽑기로 동물 42종을 모읍니다. 일반·고급·희귀·특별·전설·히든 6등급이 있고, 룰렛이 돌다가 멈추며 뽑혀요(히든 5종은 이름도 비밀) |
 | 꾸미는 재미 | 모자·안경·날개 등 장식 37종, 목 장식 12종, 효과 9종, 소품 22종, 색 7종(뽑기에 나오는 꾸미기만 74종). 꾸미기에도 6등급이 있어요. 머리·목 장식은 동물과 같은 도트 크기로 다시 그렸고, 전설 꾸미기(날개·불꽃 왕관·햇살 왕관·황금/다이아 목걸이·황금빛 색)는 입으면 저마다 움직여요. 업적으로 받거나 뽑기로 얻고, 옷장 화면에서 입혀 보며 고릅니다 |
 | 함께하는 재미 | GitHub 아이디로 친구를 맺고 인사·선물로 **친밀도 Lv**을 쌓아요. 레벨이 오르면 둘 다 뽑기권을 받아요. 경매장에서 펫을 사고팔고, 오래 자리를 비울 땐 친구에게 **펫을 맡길** 수 있어요 |
 | 지원 환경 | **Windows 10/11 (64비트)**, macOS(시험판) |
@@ -223,21 +223,21 @@ xattr -cr "/Applications/Desktop Tamagotchi.app"
 - 결과는 **"여우가 나왔어요! (일반)"** 처럼 등급 이름에 색이 입혀져요. 히든은 글자가 무지개로 흘러요.
 - 윈도우의 "동작 줄이기" 설정을 켜 두면 연출이 거의 바로 끝나요.
 
-### 동물 39종과 등급
+### 동물 42종과 등급
 
 동물은 **등급**이 있고, 등급마다 확률이 달라요. 같은 등급 안에서는 똑같은 확률입니다. 히든 동물은 뽑기 전에는 모습도 이름도 비밀이에요(??? 로 보여요).
 
 <img src="docs/images/grades/common.svg" height="22" alt="일반">
 
-| | | | | | | |
-|---|---|---|---|---|---|---|
-| <img src="docs/images/animals/rabbit.svg" width="56" alt="토끼"><br>토끼 | <img src="docs/images/animals/cat.svg" width="56" alt="고양이"><br>고양이 | <img src="docs/images/animals/dog.svg" width="56" alt="강아지"><br>강아지 | <img src="docs/images/animals/turtle.svg" width="56" alt="거북이"><br>거북이 | <img src="docs/images/animals/chick.svg" width="56" alt="병아리"><br>병아리 | <img src="docs/images/animals/duck.svg" width="56" alt="오리"><br>오리 | <img src="docs/images/animals/fox.svg" width="56" alt="여우"><br>여우 |
+| | | | | | | | |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/rabbit.svg" width="56" alt="토끼"><br>토끼 | <img src="docs/images/animals/cat.svg" width="56" alt="고양이"><br>고양이 | <img src="docs/images/animals/dog.svg" width="56" alt="강아지"><br>강아지 | <img src="docs/images/animals/turtle.svg" width="56" alt="거북이"><br>거북이 | <img src="docs/images/animals/chick.svg" width="56" alt="병아리"><br>병아리 | <img src="docs/images/animals/duck.svg" width="56" alt="오리"><br>오리 | <img src="docs/images/animals/fox.svg" width="56" alt="여우"><br>여우 | <img src="docs/images/animals/mouse.svg" width="56" alt="쥐"><br>쥐 |
 
 <img src="docs/images/grades/uncommon.svg" height="22" alt="고급">
 
-|  |  |  |  |  |  |  |
-|---|---|---|---|---|---|---|
-| <img src="docs/images/animals/hamster.svg" width="56" alt="햄스터"><br>햄스터 | <img src="docs/images/animals/bear.svg" width="56" alt="곰"><br>곰 | <img src="docs/images/animals/pig.svg" width="56" alt="돼지"><br>돼지 | <img src="docs/images/animals/squirrel.svg" width="56" alt="다람쥐"><br>다람쥐 | <img src="docs/images/animals/hedgehog.svg" width="56" alt="고슴도치"><br>고슴도치 | <img src="docs/images/animals/deer.svg" width="56" alt="사슴"><br>사슴 | <img src="docs/images/animals/cow.svg" width="56" alt="젖소"><br>젖소 |
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/hamster.svg" width="56" alt="햄스터"><br>햄스터 | <img src="docs/images/animals/bear.svg" width="56" alt="곰"><br>곰 | <img src="docs/images/animals/pig.svg" width="56" alt="돼지"><br>돼지 | <img src="docs/images/animals/squirrel.svg" width="56" alt="다람쥐"><br>다람쥐 | <img src="docs/images/animals/hedgehog.svg" width="56" alt="고슴도치"><br>고슴도치 | <img src="docs/images/animals/deer.svg" width="56" alt="사슴"><br>사슴 | <img src="docs/images/animals/cow.svg" width="56" alt="젖소"><br>젖소 | <img src="docs/images/animals/goat.svg" width="56" alt="염소"><br>염소 |
 
 <img src="docs/images/grades/rare.svg" height="22" alt="희귀">
 
@@ -247,9 +247,9 @@ xattr -cr "/Applications/Desktop Tamagotchi.app"
 
 <img src="docs/images/grades/special.svg" height="22" alt="특별">
 
-|  |  |  |  |  |  |  |  |
-|---|---|---|---|---|---|---|---|
-| <img src="docs/images/animals/panda.svg" width="56" alt="판다"><br>판다 | <img src="docs/images/animals/penguin.svg" width="56" alt="펭귄"><br>펭귄 | <img src="docs/images/animals/redpanda.svg" width="56" alt="레서판다"><br>레서판다 | <img src="docs/images/animals/arcticfox.svg" width="56" alt="북극여우"><br>북극여우 | <img src="docs/images/animals/peacock.svg" width="56" alt="공작"><br>공작 | <img src="docs/images/animals/lion.svg" width="56" alt="사자"><br>사자 | <img src="docs/images/animals/koala.svg" width="56" alt="코알라"><br>코알라 | <img src="docs/images/animals/kangaroo.svg" width="56" alt="캥거루"><br>캥거루 |
+|  |  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/panda.svg" width="56" alt="판다"><br>판다 | <img src="docs/images/animals/penguin.svg" width="56" alt="펭귄"><br>펭귄 | <img src="docs/images/animals/redpanda.svg" width="56" alt="레서판다"><br>레서판다 | <img src="docs/images/animals/arcticfox.svg" width="56" alt="북극여우"><br>북극여우 | <img src="docs/images/animals/peacock.svg" width="56" alt="공작"><br>공작 | <img src="docs/images/animals/lion.svg" width="56" alt="사자"><br>사자 | <img src="docs/images/animals/koala.svg" width="56" alt="코알라"><br>코알라 | <img src="docs/images/animals/kangaroo.svg" width="56" alt="캥거루"><br>캥거루 | <img src="docs/images/animals/tiger.svg" width="56" alt="호랑이"><br>호랑이 |
 
 <img src="docs/images/grades/legend.svg" height="22" alt="전설">
 

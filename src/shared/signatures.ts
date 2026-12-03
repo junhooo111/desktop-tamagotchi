@@ -29,6 +29,9 @@ export const SIGNATURES: Record<SpeciesId, readonly PlayKind[]> = {
   bear: ['shake', 'munch'],
   pig: ['wallow'], // 뒹굴뒹굴
   squirrel: ['munch'], // 도토리 먹기
+  mouse: ['munch', 'hide'], // 치즈 갉아먹기, 몸을 동그랗게 말고 숨기
+  goat: ['bound', 'leaf'], // 바위 위 도약하듯 껑충, 풀 먹기
+  tiger: ['pounce', 'call'], // 숨어 있다 덮치기, 어흥
   hedgehog: ['hide'], // 가시 공으로 말기
   deer: ['bound', 'leaf'], // 우아한 도약, 풀 먹기
   cow: ['call', 'leaf'], // 음메, 되새김

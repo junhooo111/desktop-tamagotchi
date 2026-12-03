@@ -24,9 +24,9 @@ describe('동물 8종 추가(고급 4·희귀 2·특별 2)', () => {
     }
   });
 
-  it('등급별 종 수는 일반 7·고급 7·희귀 8·특별 8·전설 4·히든 5(39종)이고, 고급 종당 확률이 일반보다 낮다', () => {
-    expect(['common', 'uncommon', 'rare', 'special', 'legend', 'hidden'].map((r) => speciesOf(r as 'common').length)).toEqual([7, 7, 8, 8, 4, 5]);
-    expect(SPECIES).toHaveLength(39);
+  it('등급별 종 수는 일반 8·고급 8·희귀 8·특별 9·전설 4·히든 5(42종, 바다 팩이 열리면 40종)이고, 고급 종당 확률이 일반보다 낮다', () => {
+    expect(['common', 'uncommon', 'rare', 'special', 'legend', 'hidden'].map((r) => speciesOf(r as 'common').length)).toEqual([8, 8, 8, 9, 4, 5]);
+    expect(SPECIES).toHaveLength(42);
     expect(GRADE_PERCENT.uncommon / speciesOf('uncommon').length).toBeLessThan(GRADE_PERCENT.common / speciesOf('common').length);
   });
 

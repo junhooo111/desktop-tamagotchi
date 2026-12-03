@@ -25,9 +25,9 @@ const cases: [string, SpeciesId, SpriteStage][] = IDS.flatMap((id) =>
 const all: [string, SpeciesId, SpriteStage][] = [...cases, ['egg', 'cat', 'egg']];
 
 describe('종 목록', () => {
-  it('동물 39종이 등급별로 나뉘어 있다(일반 7·고급 7·희귀 8·특별 8·전설 4·히든 5)', () => {
-    expect(SPECIES.map((s) => s.name)).toEqual(['토끼', '고양이', '강아지', '거북이', '병아리', '오리', '여우', '햄스터', '곰', '돼지', '다람쥐', '고슴도치', '사슴', '젖소', '부엉이', '양', '수달', '알파카', '앵무새', '너구리', '늑대', '말', '판다', '펭귄', '레서판다', '북극여우', '공작', '사자', '코알라', '캥거루', '용', '유니콘', '구미호', '그리핀', '청룡', '백호', '현무', '주작', '기린']);
-    expect(COMMON_SPECIES).toHaveLength(7);
+  it('동물 42종이 등급별로 나뉘어 있다(일반 8·고급 8·희귀 8·특별 9·전설 4·히든 5)', () => {
+    expect(SPECIES.map((s) => s.name)).toEqual(['토끼', '고양이', '강아지', '거북이', '병아리', '오리', '여우', '쥐', '햄스터', '곰', '돼지', '다람쥐', '고슴도치', '사슴', '젖소', '염소', '부엉이', '양', '수달', '알파카', '앵무새', '너구리', '늑대', '말', '판다', '펭귄', '레서판다', '북극여우', '공작', '사자', '코알라', '캥거루', '호랑이', '용', '유니콘', '구미호', '그리핀', '청룡', '백호', '현무', '주작', '기린']);
+    expect(COMMON_SPECIES).toHaveLength(8);
     expect(HIDDEN_SPECIES.map((s) => s.id)).toEqual(['azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin']);
     expect(isHiddenSpecies('azure')).toBe(true);
     expect(isHiddenSpecies('dragon')).toBe(false); // 용은 전설
@@ -96,9 +96,9 @@ describe('스프라이트 데이터', () => {
     const f = spriteSet(id, stage).frames;
     expect(new Set([f.walk1, f.walk2, f.walk3, f.walk4].map((r) => r.join('\n'))).size).toBe(4);
     expect(new Set([f.run1, f.run2, f.run3, f.run4].map((r) => r.join('\n'))).size).toBe(4);
-    // 거북이·햄스터 새끼의 앉아서 숨쉬기(거북이는 서서 숨쉬기도)는 1칸 차이라 16칸 굵기로 뭉치면 사라진다(그 한 경우만 예외)
+    // 거북이·햄스터 새끼의 앉아서 숨쉬기(거북이는 서서 숨쉬기도)·염소 새끼는 1칸 차이라 16칸 굵기로 뭉치면 사라진다(그 한 경우만 예외)
     if (!(stage === 'baby' && (id === 'turtle' || id === 'tortoise'))) expect(f.idleA).not.toEqual(f.idleB);
-    if (!(stage === 'baby' && (id === 'turtle' || id === 'tortoise' || id === 'hamster'))) expect(f.sitA).not.toEqual(f.sitB);
+    if (!(stage === 'baby' && (id === 'turtle' || id === 'tortoise' || id === 'hamster' || id === 'goat'))) expect(f.sitA).not.toEqual(f.sitB);
     expect(f.sleepA).not.toEqual(f.sleepB);
     expect(f.hangA).not.toEqual(f.hangB);
     for (const other of ['walk1', 'run2', 'sitA', 'sleepA', 'dozeA', 'jumpPeak', 'curl', 'climbA', 'slipA', 'hangA', 'fall', 'alertA', 'happyA', 'eatA'] as const) {

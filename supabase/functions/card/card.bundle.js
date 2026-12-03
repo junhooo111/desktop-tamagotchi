@@ -1039,7 +1039,7 @@ var TIP_EVERY_MS = 20 * 6e4;
 var TIP_PENDING_MS = 10 * 6e4;
 
 // dist/shared/rarity.js
-var hasLegendFormRarity = (r) => r === "legend" || r === "hidden";
+var hasLegendFormRarity = (r2) => r2 === "legend" || r2 === "hidden";
 var PITY_RESETS_ON = ["legend", "hidden"];
 
 // dist/shared/cosmetics.js
@@ -1367,7 +1367,7 @@ function triangle(g, x1, y1, x2, y2, x3, y3, c) {
 }
 function line(g, x1, y1, x2, y2, c, thickness = 1) {
   const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2));
-  const r = thickness / 2;
+  const r2 = thickness / 2;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const x = x1 + (x2 - x1) * t;
@@ -1375,7 +1375,15 @@ function line(g, x1, y1, x2, y2, c, thickness = 1) {
     if (thickness <= 1)
       px(g, Math.round(x), Math.round(y), c);
     else
-      ellipse(g, x, y, r, r, c);
+      ellipse(g, x, y, r2, r2, c);
+  }
+}
+function mark(g, x, y, w, h, c) {
+  for (let yy = y; yy < y + h; yy++) {
+    for (let xx = x; xx < x + w; xx++) {
+      if (g[yy]?.[xx] !== void 0 && g[yy]?.[xx] !== ".")
+        px(g, xx, yy, c);
+    }
   }
 }
 function markEllipse(g, cx, cy, rx, ry, c) {
@@ -1528,6 +1536,631 @@ function chunky(rows) {
   return out;
 }
 
+// dist/shared/art/accessory-fine.js
+var FINE_ACCENT = {
+  pirate: "#f2f2f2",
+  headband: "#ffe14a",
+  antenna: "#ffffff",
+  star: "#fff6b0",
+  chef: "#ffffff",
+  partyhat: "#ffe14a",
+  sprout: "#ffffff",
+  flower: "#ffd04a",
+  glasses: "#ffffff",
+  eyepatch: "#ffffff"
+};
+var SH = { "1": { dark: "3", light: "2" }, "4": { dark: "6", light: "5" }, "7": { dark: "9", light: "8" } };
+var NSH = { c: { dark: "j", light: "d" }, l: { dark: "s", light: "q" }, u: { dark: "x", light: "v" } };
+var even2 = (n) => Math.floor(Math.round(n) / 2) * 2;
+function dot(g, x, y, c) {
+  rect(g, even2(x), even2(y), 2, 2, c);
+}
+function cellPart(g, draw, shade) {
+  const fine = blank();
+  draw(fine);
+  const cells3 = blank();
+  for (let cy = 0; cy < 16; cy++) {
+    for (let cx = 0; cx < 16; cx++) {
+      const counts = /* @__PURE__ */ new Map();
+      let filled = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const ch = fine[cy * 2 + dy]?.[cx * 2 + dx] ?? ".";
+        if (ch === ".")
+          continue;
+        filled++;
+        counts.set(ch, (counts.get(ch) ?? 0) + 1);
+      }
+      if (filled < 2)
+        continue;
+      let best = "";
+      let bestN = 0;
+      for (const [ch, n] of counts) {
+        if (n > bestN || n === bestN && "258".includes(ch)) {
+          best = ch;
+          bestN = n;
+        }
+      }
+      cells3[cy][cx] = best;
+    }
+  }
+  shadeGrid(cells3, shade);
+  const t = blank();
+  for (let cy = 0; cy < 16; cy++) {
+    for (let cx = 0; cx < 16; cx++) {
+      const ch = cells3[cy]?.[cx] ?? ".";
+      if (ch !== ".")
+        rect(t, cx * 2, cy * 2, 2, 2, ch);
+    }
+  }
+  const ring = blank();
+  for (let cy = 0; cy < 16; cy++) {
+    for (let cx = 0; cx < 16; cx++) {
+      if ((cells3[cy]?.[cx] ?? ".") !== ".")
+        continue;
+      const near = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => (cells3[cy + dy]?.[cx + dx] ?? ".") !== ".");
+      if (near)
+        rect(ring, cx * 2, cy * 2, 2, 2, "k");
+    }
+  }
+  stamp(g, ring, null);
+  stamp(g, t, null);
+}
+function art(t, x, y, rows) {
+  rows.forEach((row, ry) => [...row].forEach((ch, rx) => ch !== "." && rect(t, x + rx * 2, y + ry * 2, 2, 2, ch)));
+}
+var clipBelow = (t, y) => {
+  for (let yy = Math.floor(y) + 1; yy < t.length; yy++)
+    t[yy].fill(".");
+};
+var clipAbove = (t, y) => {
+  for (let yy = 0; yy < Math.floor(y); yy++)
+    t[yy].fill(".");
+};
+var dome = (t, cx, baseY, hw, h, c) => {
+  ellipse(t, cx, baseY, hw, h, c);
+  clipBelow(t, baseY);
+};
+var r = Math.round;
+function drawFineHeadwear(g, acc, head, eyes) {
+  const top = r(head.cy - head.ry);
+  const cx = r(head.cx - head.rx * 0.08);
+  const hw = head.rx;
+  const P4 = (draw) => cellPart(g, draw, SH);
+  const b = top + 1;
+  switch (acc) {
+    case "cap": {
+      P4((t) => {
+        ellipse(t, cx + hw * 1, b + 1.2, hw * 0.75, 1.5, "4");
+        dome(t, cx - hw * 0.1, b + 0.5, hw * 0.88, 5.6, "1");
+        line(t, cx + 1, b - 5, cx + 2, b, "2");
+        px(t, cx - 1, b - 6, "6");
+        rect(t, cx - hw * 0.95, b - 1, hw * 1.9, 2, "3");
+      });
+      return true;
+    }
+    case "beanie": {
+      P4((t) => {
+        dome(t, cx, b - 2, hw * 0.92, 5.6, "1");
+        for (let x = cx - hw * 0.8; x <= cx + hw * 0.8; x += 2)
+          line(t, x, b - 6, x, b - 3, "3");
+        rect(t, cx - hw * 0.98, b - 2, hw * 1.96, 4, "4");
+        for (let x = cx - hw * 0.9; x <= cx + hw * 0.9; x += 2)
+          line(t, x, b - 2, x, b + 1, "6");
+        ellipse(t, cx, b - 8, 2.2, 2.2, "8");
+        px(t, cx - 1, b - 9, "8");
+      });
+      return true;
+    }
+    case "beret": {
+      P4((t) => {
+        ellipse(t, cx - 1, b - 1.5, hw * 1.05, 3.4, "1");
+        clipBelow(t, b + 0.5);
+        rect(t, cx - hw * 0.95, b - 0.5, hw * 1.9, 2, "3");
+        rect(t, cx + 1, b - 6, 2, 2, "3");
+        line(t, cx - hw * 0.5, b - 3, cx + hw * 0.2, b - 4, "2");
+      });
+      return true;
+    }
+    case "bandana": {
+      P4((t) => {
+        dome(t, cx, b + 1, hw * 0.98, 4.4, "1");
+        clipAbove(t, b - 3);
+        for (let x = cx - hw * 0.7; x <= cx + hw * 0.7; x += 3) {
+          px(t, x, b - 2, "4");
+          px(t, x + 1, b, "4");
+        }
+        triangle(t, cx - hw, b - 1, cx - hw - 4.5, b + 3, cx - hw - 0.5, b + 4, "1");
+        triangle(t, cx - hw, b, cx - hw - 5, b - 2, cx - hw - 3, b + 2, "3");
+      });
+      return true;
+    }
+    case "cowboy": {
+      P4((t) => {
+        ellipse(t, cx, b + 1, hw + 3, 1.7, "1");
+        line(t, cx - hw - 2, b + 1, cx - hw - 4, b - 1, "1", 1.6);
+        line(t, cx + hw + 2, b + 1, cx + hw + 4, b - 1, "1", 1.6);
+        dome(t, cx, b + 0.5, hw * 0.8, 6.4, "1");
+        rect(t, cx - 1, b - 6, 2, 1, "3");
+        rect(t, cx - hw * 0.8, b - 2, hw * 1.6, 2, "4");
+        px(t, cx + 1, b - 2, "8");
+      });
+      return true;
+    }
+    case "headphones": {
+      const ux = even2(head.cx - hw * 0.25);
+      const uy = even2(head.cy - head.ry * 0.3);
+      P4((t) => {
+        rect(t, ux, even2(top) - 2, 12, 2, "4");
+        rect(t, ux, even2(top) - 2, 2, uy - even2(top) + 2, "4");
+        art(t, ux - 2, uy, ["11", "11", "11"]);
+      });
+      return true;
+    }
+    case "pirate": {
+      const rows = [".1111.", "117711", "111111"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "knight": {
+      P4((t) => {
+        dome(t, cx, b + 2, hw * 1.02, 7.2, "1");
+        rect(t, cx + 1, b - 1, hw * 0.9, 2, "k");
+        line(t, cx - hw * 0.6, b - 5, cx + hw * 0.5, b - 5, "2");
+        px(t, cx - hw * 0.6, b, "2");
+        px(t, cx - hw * 0.5, b + 1, "2");
+        line(t, cx - 1, b - 5, cx - 5, b - 9, "4", 2.4);
+        line(t, cx - 1, b - 6, cx - 3, b - 10, "4", 2);
+        px(t, cx - 5, b - 9, "5");
+      });
+      return true;
+    }
+    case "devil": {
+      P4((t) => {
+        for (const s of [-1, 1]) {
+          const bx = cx + s * hw * 0.55;
+          line(t, bx, b + 1, bx + s * 1.5, b - 3, "1", 3);
+          line(t, bx + s * 1.5, b - 3, bx + s * 0.5, b - 7, "1", 2);
+          px(t, bx + s * 0.5, b - 8, "2");
+          px(t, bx, b + 0, "3");
+        }
+      });
+      return true;
+    }
+    case "unicornhorn": {
+      const hx = r(head.cx + hw * 0.32);
+      P4((t) => {
+        triangle(t, hx - 2.5, b + 2, hx + 3.5, b + 2, hx + 0.5, b - 9, "1");
+        for (let i = 0; i < 5; i++)
+          line(t, hx - 2 + i * 0.3, b + 1 - i * 2, hx + 3 - i * 0.55, b - i * 2, "4");
+        px(t, hx + 0, b - 8, "2");
+      });
+      return true;
+    }
+    case "flamecrown": {
+      const rows = [".1.1.1", "111111", "144441", "444444"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "strawhat": {
+      P4((t) => {
+        ellipse(t, cx, b + 0.5, hw + 3.8, 1.9, "1");
+        dome(t, cx, b - 0.5, hw * 0.7, 4.8, "1");
+        for (let x = cx - hw - 2; x <= cx + hw + 2; x += 2)
+          px(t, x, b + 0, "3");
+        for (let x = cx - hw * 0.5; x <= cx + hw * 0.5; x += 2)
+          px(t, x, b - 4, "3");
+        rect(t, cx - hw * 0.7, b - 2.5, hw * 1.4, 2, "4");
+        rect(t, cx - hw * 0.7 - 2, b - 1.5, 2, 3, "4");
+      });
+      return true;
+    }
+    case "nightcap": {
+      P4((t) => {
+        dome(t, cx, b - 1, hw * 0.92, 5, "1");
+        line(t, cx - hw * 0.4, b - 5, cx - hw - 3, b - 1, "1", 4);
+        line(t, cx - hw - 2, b - 1, cx - hw - 4.5, b + 3, "1", 3);
+        px(t, cx - 2, b - 3, "2");
+        px(t, cx - hw * 0.5, b - 4, "2");
+        ellipse(t, cx - hw - 5, b + 4, 2.1, 2.1, "8");
+        rect(t, cx - hw, b - 1, hw * 2, 3, "4");
+        px(t, cx - 2, b, "5");
+        px(t, cx + 2, b + 1, "5");
+      });
+      return true;
+    }
+    case "sailor": {
+      P4((t) => {
+        dome(t, cx, b - 1, hw * 0.9, 3.6, "1");
+        rect(t, cx - hw * 0.98, b - 2, hw * 1.96, 2, "4");
+        ellipse(t, cx, b + 0.5, hw * 1.05, 1.3, "1");
+        px(t, cx + hw * 0.8, b - 1, "7");
+        px(t, cx + hw * 0.8 + 1, b, "7");
+        px(t, cx + hw * 0.8 - 1, b, "7");
+        line(t, cx - hw * 0.3, b - 3, cx + hw * 0.3, b - 3, "2");
+      });
+      return true;
+    }
+    case "graduation": {
+      P4((t) => {
+        dome(t, cx, b + 1, hw * 0.78, 3.4, "1");
+        triangle(t, cx - hw * 1.15, b - 3, cx + hw * 0.55, b - 3, cx + hw * 1.2, b - 6, "1");
+        triangle(t, cx - hw * 1.15, b - 3, cx + hw * 1.2, b - 6, cx - hw * 0.5, b - 6, "1");
+        px(t, cx, b - 4, "7");
+        line(t, cx, b - 4, cx + hw * 1.05, b - 3, "7");
+        line(t, cx + hw * 1.05, b - 3, cx + hw * 1.1, b + 1, "7");
+        rect(t, cx + hw * 1, b + 1, 2, 2, "7");
+      });
+      return true;
+    }
+    case "tophat": {
+      P4((t) => {
+        ellipse(t, cx, b + 0.5, hw * 1.08, 1.5, "1");
+        rect(t, cx - hw * 0.62, b - 9, hw * 1.24, 9, "1");
+        rect(t, cx - hw * 0.62, b - 3, hw * 1.24, 2, "4");
+        line(t, cx - hw * 0.45, b - 8, cx - hw * 0.45, b - 4, "2");
+        px(t, cx + hw * 0.2, b - 2, "7");
+      });
+      return true;
+    }
+    case "viking": {
+      P4((t) => {
+        dome(t, cx, b + 1, hw * 0.98, 5.2, "1");
+        rect(t, cx - hw * 0.98, b - 1, hw * 1.96, 2, "3");
+        rect(t, cx - 1, b - 5, 2, 6, "3");
+        for (const s of [-1, 1]) {
+          const bx = cx + s * hw * 0.95;
+          line(t, bx, b - 1, bx + s * 3, b - 4, "4", 3);
+          line(t, bx + s * 3, b - 4, bx + s * 2.5, b - 8, "4", 2.2);
+          px(t, bx + s * 2.5, b - 9, "5");
+        }
+        px(t, cx - hw * 0.5, b - 3, "2");
+        px(t, cx + hw * 0.5, b - 3, "2");
+      });
+      return true;
+    }
+    case "tiara": {
+      const rows = ["..4..", "1.1.1", "11111"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "laurel": {
+      P4((t) => art(t, even2(cx) - 6, even2(top) - 2, ["1.11.1", ".1771."]));
+      return true;
+    }
+    case "sunburst": {
+      const rows = ["1.1.1.1", ".11111.", "4444444"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "crown": {
+      const rows = ["1.1.1", "11111", "14141"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "ribbon": {
+      const rows = ["11.11", "11411", "11.11"];
+      P4((t) => art(t, even2(cx - rows[0].length), even2(top) + 2 - rows.length * 2, rows));
+      return true;
+    }
+    case "sprout": {
+      P4((t) => {
+        line(t, cx, b + 1, cx, b - 4, "4", 1.6);
+        ellipse(t, cx - 3.4, b - 5.5, 3.6, 2, "1");
+        ellipse(t, cx + 3.2, b - 7, 3.8, 2.1, "1");
+        line(t, cx - 5, b - 5.5, cx - 1, b - 5, "3");
+        line(t, cx + 1, b - 6.5, cx + 5, b - 7.5, "3");
+        px(t, cx - 4, b - 7, "2");
+        px(t, cx + 4, b - 8, "2");
+      });
+      return true;
+    }
+    case "flower": {
+      const fx = r(head.cx - hw * 0.4);
+      const fy = b - 3;
+      P4((t) => {
+        ellipse(t, fx + 3.5, fy + 3, 2.6, 1.3, "4");
+        for (let i = 0; i < 5; i++) {
+          const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+          ellipse(t, fx + Math.cos(a) * 3, fy + Math.sin(a) * 3, 2.1, 2.1, "1");
+        }
+        ellipse(t, fx, fy, 1.8, 1.8, "7");
+        px(t, fx - 1, fy - 1, "8");
+      });
+      return true;
+    }
+    case "partyhat": {
+      const hx = cx;
+      P4((t) => {
+        triangle(t, hx - hw * 0.78, b + 1, hx + hw * 0.78, b + 1, hx + 0.5, b - 10, "1");
+        for (let i = 0; i < 3; i++) {
+          const y = b - 1 - i * 3;
+          const w = hw * 0.78 * (1 - (b + 1 - y) / 11);
+          line(t, hx - w, y, hx + w, y - 1, "4");
+        }
+        px(t, hx - 1, b - 5, "7");
+        px(t, hx + 2, b - 3, "7");
+        ellipse(t, hx + 0.5, b - 11, 1.6, 1.6, "7");
+      });
+      return true;
+    }
+    case "halo": {
+      P4((t) => art(t, even2(cx) - 6, Math.max(0, even2(top) - 8), [".111.", "1...1", ".111."]));
+      return true;
+    }
+    case "witch": {
+      P4((t) => {
+        ellipse(t, cx, b + 0.5, hw * 1.35, 1.9, "1");
+        triangle(t, cx - hw * 0.7, b, cx + hw * 0.7, b, cx + 0.5, b - 9, "1");
+        triangle(t, cx + 0.3, b - 8, cx + 2.4, b - 9, cx + 5, b - 9.5, "1");
+        rect(t, cx - hw * 0.66, b - 2.5, hw * 1.32, 2, "4");
+        rect(t, cx - 1, b - 3, 3, 3, "7");
+        px(t, cx, b - 2, "k");
+      });
+      return true;
+    }
+    case "chef": {
+      P4((t) => {
+        ellipse(t, cx - hw * 0.42, b - 8, 3.4, 3.2, "1");
+        ellipse(t, cx + hw * 0.42, b - 8, 3.4, 3.2, "1");
+        ellipse(t, cx, b - 10, 3.6, 3.4, "1");
+        rect(t, cx - hw * 0.72, b - 8, hw * 1.44, 8, "1");
+        rect(t, cx - hw * 0.8, b - 2, hw * 1.6, 3, "4");
+        for (const x of [cx - hw * 0.35, cx, cx + hw * 0.35])
+          line(t, x, b - 7, x, b - 3, "5");
+        for (const x of [cx - hw * 0.6, cx + hw * 0.6])
+          line(t, x, b - 7, x, b - 3, "3");
+      });
+      return true;
+    }
+    case "santa": {
+      P4((t) => {
+        dome(t, cx, b - 1, hw * 0.92, 5.2, "1");
+        line(t, cx - hw * 0.4, b - 5, cx - hw - 2, b - 2, "1", 4);
+        line(t, cx - hw - 1, b - 2, cx - hw - 3.5, b + 2, "1", 3);
+        ellipse(t, cx - hw - 4, b + 3, 2.4, 2.4, "4");
+        rect(t, cx - hw, b - 1, hw * 2, 3, "4");
+        px(t, cx - 2, b, "5");
+        px(t, cx + 2, b + 1, "5");
+        px(t, cx - hw * 0.3, b - 4, "2");
+      });
+      return true;
+    }
+    case "headband": {
+      P4((t) => {
+        rect(t, even2(cx) - 6, even2(top), 12, 2, "1");
+        rect(t, even2(cx) - 8, even2(top) + 2, 2, 2, "1");
+        art(t, even2(cx) + 0, even2(top) - 4, [".7.", "777", "7.7"]);
+      });
+      return true;
+    }
+    case "antenna": {
+      const heart = ["1.1", "111", ".1."];
+      P4((t) => {
+        for (const dx of [-8, 2]) {
+          art(t, even2(cx) + dx, even2(top) - 10, heart);
+          art(t, even2(cx) + dx + 2, even2(top) - 4, ["4", "4"]);
+        }
+      });
+      return true;
+    }
+    case "bunnyears": {
+      const ear = ["11", "14", "14", "11"];
+      P4((t) => {
+        art(t, even2(cx) - 8, even2(top) + 2 - 8, ear);
+        art(t, even2(cx) + 0, even2(top) + 2 - 8, ear);
+      });
+      return true;
+    }
+    case "star": {
+      const sx = even2(head.cx) - 4;
+      const sy = Math.max(2, even2(top) - 14);
+      P4((t) => art(t, sx, sy, ["..1..", ".111.", "11111", ".111.", "..1.."]));
+      for (const [dx, dy] of [[-8, 2], [10, 0], [-6, 10], [10, 8]])
+        dot(g, sx + 4 + dx, sy + dy, "8");
+      return true;
+    }
+    case "glasses": {
+      const e = eyes[0];
+      if (!e)
+        return true;
+      const ex = e.x - (e.x & 1);
+      const ey = e.y - (e.y & 1);
+      P4((t) => {
+        rect(t, ex - 3, ey - 1, 8, 5, "4");
+        px(t, ex - 3, ey - 1, ".");
+        px(t, ex + 4, ey - 1, ".");
+        rect(t, ex - 3, ey - 2, 8, 1, "1");
+        line(t, ex - 3, ey - 2, ex - 10, ey - 3, "1", 1);
+        line(t, ex - 2, ey, ex + 0, ey - 1, "5");
+        px(t, ex + 1, ey + 1, "5");
+      });
+      return true;
+    }
+    case "eyepatch": {
+      const e = eyes[0];
+      if (!e)
+        return true;
+      const ex = e.x - (e.x & 1);
+      const ey = e.y - (e.y & 1);
+      P4((t) => {
+        line(t, ex, ey - 1, ex - 7, ey - 6, "4", 1);
+        ellipse(t, ex + 1, ey + 1, 3, 2.8, "1");
+      });
+      dot(g, ex, ey - 1, "8");
+      return true;
+    }
+    case "monocle": {
+      const e = eyes[0];
+      if (!e)
+        return true;
+      const ex = e.x - (e.x & 1);
+      const ey = e.y - (e.y & 1);
+      P4((t) => art(t, ex - 2, ey - 2, ["111", "1.1", "111"]));
+      dot(g, ex - 2, ey + 4, "7");
+      dot(g, ex - 2, ey + 6, "7");
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function drawFineWings(g, x, y, _size) {
+  const rows = ["1...1...", "41..41..", "141.141.", "14111411", "41411141", ".4111111", "..411111"];
+  const bx = even2(x);
+  const by = even2(y);
+  cellPart(g, (t) => art(t, Math.max(0, bx - rows[0].length * 2 + 2), Math.max(0, by - rows.length * 2 + 2), rows), SH);
+}
+function chinArc(head, sag, halfW) {
+  const pts = [];
+  const x0 = head.cx - head.rx * 0.2;
+  const y0 = head.cy + head.ry * 0.72;
+  for (let i = -4; i <= 4; i++) {
+    const tt = i / 4;
+    pts.push({ x: x0 + tt * halfW, y: y0 + (1 - tt * tt) * sag });
+  }
+  return pts;
+}
+function drawFineNeck(g, neck, head) {
+  const x0 = r(head.cx - head.rx * 0.2);
+  const y0 = r(head.cy + head.ry * 0.72);
+  const hw = head.rx * 0.95;
+  const P4 = (draw) => cellPart(g, draw, NSH);
+  const stripes = (t, ca, cb, tilt2) => {
+    for (let x = x0 - hw; x <= x0 + hw; x += 2)
+      line(t, x, y0 - 1, x + (tilt2 ? 2 : 0), y0 + 3, cb);
+    void ca;
+  };
+  switch (neck) {
+    case "bell": {
+      P4((t) => {
+        for (const p of chinArc(head, 1.2, hw))
+          ellipse(t, p.x, p.y, 1.4, 1.4, "c");
+        ellipse(t, x0 + 1, y0 + 4.4, 2.4, 2.4, "u");
+        px(t, x0 + 1, y0 + 5, "x");
+        line(t, x0 - 0.5, y0 + 4, x0 + 2.5, y0 + 4, "x");
+        px(t, x0, y0 + 3, "v");
+      });
+      return true;
+    }
+    case "scarf": {
+      P4((t) => {
+        ellipse(t, x0, y0 + 1, hw, 2.6, "c");
+        rect(t, x0 + hw * 0.3, y0 + 2, 4, 7, "c");
+        stripes(t, "c", "l", true);
+        line(t, x0 + hw * 0.3 + 0.5, y0 + 5, x0 + hw * 0.3 + 3.5, y0 + 5, "l");
+        line(t, x0 + hw * 0.3 + 0.5, y0 + 8, x0 + hw * 0.3 + 3.5, y0 + 8, "l");
+      });
+      return true;
+    }
+    case "bowtie": {
+      P4((t) => {
+        triangle(t, x0, y0 + 2, x0 - 6, y0 - 1, x0 - 6, y0 + 5, "c");
+        triangle(t, x0, y0 + 2, x0 + 6, y0 - 1, x0 + 6, y0 + 5, "c");
+        ellipse(t, x0, y0 + 2, 1.7, 2, "l");
+        px(t, x0 - 4, y0, "d");
+        px(t, x0 + 4, y0, "d");
+      });
+      return true;
+    }
+    case "pearl": {
+      P4((t) => {
+        chinArc(head, 3, hw).forEach((p, i) => ellipse(t, p.x, p.y, i === 4 ? 1.9 : 1.4, i === 4 ? 1.9 : 1.4, "c"));
+      });
+      chinArc(head, 3, hw).forEach((p, i) => dot(g, r(p.x) - 1, r(p.y) - 1, i % 2 === 0 ? "v" : "d"));
+      return true;
+    }
+    case "starpendant": {
+      P4((t) => {
+        for (const p of chinArc(head, 3, hw))
+          ellipse(t, p.x, p.y, 0.8, 0.8, "l");
+        const sx = x0;
+        const sy = y0 + 7;
+        triangle(t, sx - 3.5, sy - 1, sx + 3.5, sy - 1, sx, sy + 3.5, "c");
+        triangle(t, sx - 2, sy + 2.5, sx + 2, sy + 2.5, sx, sy - 3.5, "c");
+        px(t, sx, sy, "d");
+      });
+      return true;
+    }
+    case "goldchain": {
+      P4((t) => {
+        chinArc(head, 3.4, hw).forEach((p, i) => ellipse(t, p.x, p.y, i % 2 === 0 ? 1.7 : 1.3, i % 2 === 0 ? 1.3 : 1.7, "c"));
+        ellipse(t, x0, y0 + 8, 2.6, 2.6, "u");
+        px(t, x0 - 1, y0 + 7, "v");
+      });
+      return true;
+    }
+    case "daisychain": {
+      P4((t) => {
+        chinArc(head, 2.2, hw).forEach((p, i) => {
+          if (i % 2 === 0) {
+            for (const [dx, dy] of [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3]])
+              ellipse(t, p.x + dx, p.y + dy, 1, 1, "c");
+            ellipse(t, p.x, p.y, 0.9, 0.9, "u");
+          } else
+            ellipse(t, p.x, p.y + 0.4, 1.2, 0.9, "l");
+        });
+      });
+      return true;
+    }
+    case "necktie": {
+      P4((t) => {
+        ellipse(t, x0 + 1, y0 + 1, 2.2, 1.8, "c");
+        triangle(t, x0 - 0.6, y0 + 3, x0 + 3.2, y0 + 3, x0 + 1.3, y0 + 11, "c");
+        line(t, x0, y0 + 5, x0 + 2.6, y0 + 4.4, "l");
+        line(t, x0 + 0.2, y0 + 7.5, x0 + 2.4, y0 + 6.9, "l");
+        line(t, x0 + 0.4, y0 + 9.5, x0 + 2, y0 + 9, "l");
+      });
+      return true;
+    }
+    case "medal": {
+      P4((t) => {
+        line(t, x0 - hw * 0.7, y0, x0, y0 + 5, "c", 2);
+        line(t, x0 + hw * 0.7, y0, x0, y0 + 5, "c", 2);
+        ellipse(t, x0, y0 + 8, 3, 3, "u");
+        px(t, x0, y0 + 8, "x");
+        px(t, x0 - 1, y0 + 7, "v");
+      });
+      return true;
+    }
+    case "rainbowscarf": {
+      P4((t) => {
+        ellipse(t, x0, y0 + 1, hw, 2.6, "c");
+        rect(t, x0 + hw * 0.3, y0 + 2, 4, 5, "l");
+        for (let x = x0 - hw; x <= x0 + hw; x += 4)
+          line(t, x, y0 - 1, x + 2, y0 + 3, "u");
+        for (let x = x0 - hw + 2; x <= x0 + hw; x += 4)
+          line(t, x, y0 - 1, x + 2, y0 + 3, "l");
+        line(t, x0 + hw * 0.3, y0 + 4, x0 + hw * 0.3 + 3, y0 + 4, "u");
+      });
+      return true;
+    }
+    case "diamond": {
+      P4((t) => {
+        for (const p of chinArc(head, 3, hw))
+          ellipse(t, p.x, p.y, 0.8, 0.8, "u");
+        const dx = x0;
+        const dy = y0 + 7;
+        triangle(t, dx - 4, dy - 1, dx + 4, dy - 1, dx, dy + 5, "c");
+        rect(t, dx - 4, dy - 3, 8, 2, "c");
+        line(t, dx - 3, dy - 2, dx + 3, dy - 2, "d");
+        line(t, dx - 2, dy - 1, dx, dy + 3, "d");
+      });
+      return true;
+    }
+    case "candycane": {
+      P4((t) => {
+        ellipse(t, x0, y0 + 1, hw, 2.6, "c");
+        rect(t, x0 + hw * 0.3, y0 + 2, 4, 6, "c");
+        for (let x = x0 - hw; x <= x0 + hw + 4; x += 4)
+          line(t, x, y0 - 1, x + 2, y0 + 7, "l");
+      });
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
 // dist/shared/art/accessory.js
 var ACCESSORIES = [
   "none",
@@ -1578,7 +2211,7 @@ var ACCESSORY_COLORS = {
   sprout: { X: "#6fcf6f", Y: "#2f9a45" },
   flower: { X: "#ff9ecb", Y: "#ffd04a" },
   partyhat: { X: "#5ab8ff", Y: "#ff6b8b" },
-  halo: { X: "#fff3a0", Y: "#ffd04a" },
+  halo: { X: "#fff08a", Y: "#ffd04a" },
   cap: { X: "#e5484d", Y: "#8f1f27" },
   witch: { X: "#6a3fc8", Y: "#ffd84a" },
   chef: { X: "#ffffff", Y: "#cfd6e6" },
@@ -1618,7 +2251,7 @@ function cells(t, x, y, rows) {
     });
   });
 }
-var isHighGrade = (r) => r === "special" || PITY_RESETS_ON.includes(r);
+var isHighGrade = (r2) => r2 === "special" || PITY_RESETS_ON.includes(r2);
 var fineNow = false;
 function placeOnHead(g, head, rows, opts = {}) {
   const overlap = opts.overlap ?? 2;
@@ -1635,9 +2268,9 @@ function placeOnHead(g, head, rows, opts = {}) {
     fineDetail(g, x, y, fitted, { hi: "H", sh: "S" }, "X", "Y");
 }
 function ringBlocks(t, cx, cy, rIn, rOut, ch, keep) {
-  const r = Math.ceil(rOut / 2) * 2 + 2;
-  for (let y = even(cy) - r; y <= even(cy) + r; y += 2) {
-    for (let x = even(cx) - r; x <= even(cx) + r; x += 2) {
+  const r2 = Math.ceil(rOut / 2) * 2 + 2;
+  for (let y = even(cy) - r2; y <= even(cy) + r2; y += 2) {
+    for (let x = even(cx) - r2; x <= even(cx) + r2; x += 2) {
       const d = Math.hypot(x + 1 - cx, y + 1 - cy);
       if (d >= rIn && d <= rOut && (!keep || keep(x, y)))
         rect(t, x, y, 2, 2, ch);
@@ -1645,6 +2278,8 @@ function ringBlocks(t, cx, cy, rIn, rOut, ch, keep) {
   }
 }
 function drawHeadAccessory(g, acc, head, eyes) {
+  if (drawFineHeadwear(g, acc, head, eyes))
+    return;
   fineNow = acc !== void 0 && acc !== "none" && isHighGrade(cosmeticRarity("accessory", acc));
   switch (acc) {
     case "crown":
@@ -1826,10 +2461,7 @@ function drawBackWings(g, acc, x, y, size) {
   const bx = even(x);
   const by = even(y);
   if (acc === "wings") {
-    const rows = ["XXY....", "XXXY...", "XYXXY..", ".XXYXXY", "..XXYXX", "...XXXX"];
-    part(g, (t) => cells(t, bx - 12, Math.max(0, by - 11), rows), { outline: "k" });
-    fineDetail(g, bx - 12, Math.max(0, by - 11), rows, { hi: "H", sh: "S" }, "X", "Y");
-    void s;
+    drawFineWings(g, bx, by, size);
     return;
   }
   part(g, (t) => {
@@ -1875,7 +2507,7 @@ var EFFECT_COLORS = {
 };
 var isNeck = (v) => typeof v === "string" && NECKS.includes(v);
 var isEffect = (v) => typeof v === "string" && EFFECTS.includes(v);
-var even2 = (n) => Math.round(n / 2) * 2;
+var even3 = (n) => Math.round(n / 2) * 2;
 function cells2(t, x, y, rows) {
   rows.forEach((row, ry) => {
     [...row].forEach((ch, rx) => {
@@ -1913,10 +2545,12 @@ var NECK_ROWS = {
 function drawNeckAccessory(g, neck, head) {
   if (!neck || neck === "none")
     return;
+  if (drawFineNeck(g, neck, head))
+    return;
   const rows = NECK_ROWS[neck];
   const width = (rows[0]?.length ?? 0) * 2;
-  const x = even2(head.cx - head.rx * 0.2) - Math.round(width / 2);
-  const y = even2(head.cy + head.ry * 0.72);
+  const x = even3(head.cx - head.rx * 0.2) - Math.round(width / 2);
+  const y = even3(head.cy + head.ry * 0.72);
   part(g, (t) => cells2(t, x, y, rows), { outline: "k" });
   if (neck === "starpendant" || neck === "goldchain" || neck === "rainbowscarf" || neck === "diamond")
     fineDetail(g, x, y, rows, { hi: "Q", sh: "R" }, "N", "M");
@@ -1924,10 +2558,10 @@ function drawNeckAccessory(g, neck, head) {
 function applyEffect(rows, effect, phase = 0) {
   if (!effect || effect === "none")
     return [...rows];
-  const grid = rows.map((r) => [...r]);
+  const grid = rows.map((r2) => [...r2]);
   const free = (x, y) => grid[y]?.[x] === ".";
-  const put = (x, y, art) => {
-    art.forEach((line2, ry) => {
+  const put = (x, y, art2) => {
+    art2.forEach((line2, ry) => {
       [...line2].forEach((ch, rx) => {
         if (ch === ".")
           return;
@@ -1946,10 +2580,10 @@ function applyEffect(rows, effect, phase = 0) {
   const fall = phase === 1 ? 2 : 0;
   if (effect === "sparkles") {
     const plus = [".U.", "UVU", ".U."];
-    const dot = ["...", ".U.", "..."];
-    put(2, 2, phase === 0 ? plus : dot);
+    const dot2 = ["...", ".U.", "..."];
+    put(2, 2, phase === 0 ? plus : dot2);
     put(24, 0, plus);
-    put(26, 14, phase === 0 ? [".U.", "UUU", ".U."] : dot);
+    put(26, 14, phase === 0 ? [".U.", "UUU", ".U."] : dot2);
     put(0, 12, phase === 1 ? [".V.", "VVV", ".V."] : [".V."]);
   } else if (effect === "hearts") {
     const heart = ["U.U", "UUU", ".U."];
@@ -2028,7 +2662,7 @@ function applyEffect(rows, effect, phase = 0) {
       }
     }
   }
-  return grid.map((r) => r.join(""));
+  return grid.map((r2) => r2.join(""));
 }
 
 // dist/shared/art/style.js
@@ -2083,15 +2717,155 @@ function tintLook(look, variant) {
 }
 function neckPalette(neck) {
   const c = NECK_COLORS[neck ?? "none"];
-  return { ...c, Q: mix(c.N, "#ffffff", 0.65), R: mix(c.N, "#2a1f33", 0.4) };
+  const accent = neck === "rainbowscarf" ? "#ffd34a" : c.M;
+  const sub = neck === "daisychain" ? "#5fb55f" : c.M;
+  return {
+    ...c,
+    Q: mix(c.N, "#ffffff", 0.65),
+    R: mix(c.N, "#2a1f33", 0.4),
+    // 1칸 도트 목 장식(accessory-fine.ts): y 윤곽, c·d·j 주색, l·q·s 보조색, u·v·x 포인트색
+    y: "#2a1f33",
+    c: c.N,
+    d: mix(c.N, "#ffffff", 0.5),
+    j: mix(c.N, "#2a1f33", 0.3),
+    l: sub,
+    q: mix(sub, "#ffffff", 0.5),
+    s: mix(sub, "#2a1f33", 0.3),
+    u: accent,
+    v: mix(accent, "#ffffff", 0.5),
+    x: mix(accent, "#2a1f33", 0.3)
+  };
 }
 function effectPalette(effect) {
   return EFFECT_COLORS[effect ?? "none"];
 }
 function accessoryPalette(acc) {
   const c = ACCESSORY_COLORS[acc];
-  return { ...c, H: mix(c.X, "#ffffff", 0.65), S: mix(c.X, "#2a1f33", 0.4) };
+  const accent = FINE_ACCENT[acc] ?? "#ffd34a";
+  const warm = acc === "halo";
+  const shades = (base, n) => ({
+    [n]: base,
+    [n + 1]: mix(base, "#ffffff", 0.5),
+    [n + 2]: warm ? mix(base, "#ff9a1f", 0.55) : mix(base, "#2a1f33", 0.3)
+  });
+  return {
+    ...c,
+    H: mix(c.X, "#ffffff", 0.65),
+    S: mix(c.X, "#2a1f33", 0.4),
+    // 1칸 도트 머리 장식(accessory-fine.ts): 0 윤곽, 1~3 주색, 4~6 보조색, 7~9 포인트색(각 묶음은 기본·밝은 면·어두운 면)
+    "0": "#2a1f33",
+    ...shades(c.X, 1),
+    ...shades(c.Y, 4),
+    ...shades(accent, 7)
+  };
 }
+
+// dist/shared/art/legend-fx.js
+function hasLegendFx(style) {
+  return style.accessory === "wings" || style.accessory === "flamecrown" || style.accessory === "sunburst" || style.neck === "goldchain" || style.neck === "diamond" || style.variant === "gold";
+}
+var BODY = "fFhbB";
+function applyLegendFx(rows, style, phase) {
+  if (!hasLegendFx(style))
+    return [...rows];
+  const grid = rows.map((r2) => [...r2]);
+  const ch = (bx, by) => rows[by * 2]?.[bx * 2] ?? ".";
+  const free = (bx, by) => bx >= 0 && bx < 16 && by >= 0 && by < 16 && ch(bx, by) === "." && grid[by * 2][bx * 2] === ".";
+  const set = (bx, by, c) => {
+    if (!free(bx, by))
+      return;
+    for (let dy = 0; dy < 2; dy++)
+      for (let dx = 0; dx < 2; dx++)
+        grid[by * 2 + dy][bx * 2 + dx] = c;
+  };
+  const blocks = (chars) => {
+    const out = [];
+    for (let by = 0; by < 16; by++)
+      for (let bx = 0; bx < 16; bx++)
+        if (chars.includes(ch(bx, by)) && ch(bx, by) !== ".")
+          out.push({ bx, by });
+    return out;
+  };
+  const DIGITS = "123456789";
+  const recolor = (bx, by, c) => {
+    for (let dy = 0; dy < 2; dy++)
+      for (let dx = 0; dx < 2; dx++)
+        grid[by * 2 + dy][bx * 2 + dx] = c;
+  };
+  const grow = (bx, by, c) => {
+    if (bx < 0 || bx >= 16 || by < 0 || by >= 16)
+      return;
+    const cur = grid[by * 2][bx * 2];
+    if (cur === "." || cur === "k")
+      recolor(bx, by, c);
+  };
+  if (style.accessory === "wings") {
+    const w = blocks(DIGITS);
+    if (w.length > 0) {
+      const ys = w.map((b) => b.by);
+      const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+      if (phase === 1) {
+        for (const b of w)
+          if (b.by <= mid && !"123456789".includes(ch(b.bx, b.by - 1)))
+            grow(b.bx, b.by - 1, ch(b.bx, b.by));
+      }
+    }
+  }
+  if (style.accessory === "flamecrown") {
+    const a = blocks(DIGITS);
+    const top = /* @__PURE__ */ new Map();
+    for (const b of a) {
+      top.set(b.bx, Math.min(top.get(b.bx) ?? 99, b.by));
+      if (phase === 1 && (ch(b.bx, b.by) === "1" || ch(b.bx, b.by) === "4"))
+        recolor(b.bx, b.by, ch(b.bx, b.by) === "1" ? "4" : "1");
+    }
+    for (const [bx, by] of top)
+      if ((bx + phase) % 2 === 0)
+        set(bx, by - 1 - phase, "7");
+  }
+  if (style.accessory === "sunburst") {
+    const a = blocks(DIGITS);
+    if (a.length > 0) {
+      for (const b of a)
+        if ((b.bx + phase) % 2 === 0 && (ch(b.bx, b.by) === "1" || ch(b.bx, b.by) === "4"))
+          recolor(b.bx, b.by, ch(b.bx, b.by) === "1" ? "7" : "2");
+      const minX = Math.min(...a.map((b) => b.bx));
+      const maxX = Math.max(...a.map((b) => b.bx));
+      const minY = Math.min(...a.map((b) => b.by));
+      if (phase === 0) {
+        set(minX - 1, minY, "7");
+        set(maxX + 1, minY + 1, "7");
+      } else {
+        set(minX - 1, minY + 1, "7");
+        set(maxX + 1, minY, "7");
+      }
+    }
+  }
+  if (style.neck === "goldchain" || style.neck === "diamond") {
+    const swap = style.neck === "goldchain" ? { u: "v", v: "u", x: "u" } : { c: "d", d: "c", j: "c" };
+    const n = blocks(Object.keys(swap).join(""));
+    if (n.length > 0 && phase === 1) {
+      const lowest = Math.max(...n.map((b) => b.by));
+      for (const b of n)
+        if (b.by >= lowest - 2)
+          recolor(b.bx, b.by, swap[ch(b.bx, b.by)]);
+    }
+  }
+  if (style.variant === "gold") {
+    for (let by = 0; by < 16; by++) {
+      for (let bx = 0; bx < 16; bx++) {
+        if (!BODY.includes(ch(bx, by)) || ch(bx, by) === ".")
+          continue;
+        if ((bx + by + phase * 4) % 8 === 0)
+          for (let dy = 0; dy < 2; dy++)
+            for (let dx = 0; dx < 2; dx++)
+              grid[by * 2 + dy][bx * 2 + dx] = "W";
+      }
+    }
+  }
+  return grid.map((r2) => r2.join(""));
+}
+var GOLD_SHEEN = "#fff6c0";
 
 // dist/shared/art/types.js
 var asTone = (v, fallback) => v === void 0 ? tone(fallback) : typeof v === "string" ? tone(v) : v;
@@ -2189,8 +2963,8 @@ function makeRig(spec, stage) {
     Y: (y) => GROUND - (GROUND - y) * size
   };
 }
-var lowered = (r, oy, ox = 0) => ({ ...r, X: (x) => r.X(x) + ox, Y: (y) => r.Y(y) + oy });
-var headChar = (r) => r.spec.kind === "duck" || r.spec.coloredHead ? "g" : "f";
+var lowered = (r2, oy, ox = 0) => ({ ...r2, X: (x) => r2.X(x) + ox, Y: (y) => r2.Y(y) + oy });
+var headChar = (r2) => r2.spec.kind === "duck" || r2.spec.coloredHead ? "g" : "f";
 function drawEye(g, ex0, ey0, kind) {
   const ex = ex0 - (ex0 & 1);
   const ey = ey0 - (ey0 & 1);
@@ -2225,10 +2999,10 @@ function drawEye(g, ex0, ey0, kind) {
       break;
   }
 }
-function drawBeak(g, r, bx, by, open) {
-  const wide = r.spec.kind === "duck";
-  const len = (wide ? 5 : 4) * Math.max(r.size, 0.85);
-  const hgt = (wide ? 4 : 3.6) * Math.max(r.size, 0.85);
+function drawBeak(g, r2, bx, by, open) {
+  const wide = r2.spec.kind === "duck";
+  const len = (wide ? 5 : 4) * Math.max(r2.size, 0.85);
+  const hgt = (wide ? 4 : 3.6) * Math.max(r2.size, 0.85);
   if (!open) {
     part(g, (t) => triangle(t, bx, by - hgt / 2, bx, by + hgt / 2, bx + len, by + hgt * 0.15, "p"), { outline: "k", shade: SHADE });
     return;
@@ -2237,7 +3011,7 @@ function drawBeak(g, r, bx, by, open) {
   part(g, (t) => triangle(t, bx, by + 1.6, bx, by + hgt / 2 + 1.8, bx + len * 0.8, by + 2.4, "P"), { outline: "k" });
   px(g, bx + 1, by + 1, "t");
 }
-function drawLegs(g, r, pose, hidden) {
+function drawLegs(g, r2, pose, hidden) {
   if (hidden)
     return;
   const pairs = [
@@ -2245,66 +3019,66 @@ function drawLegs(g, r, pose, hidden) {
     [pose.legs.fn, 17.4]
   ];
   for (const [l, x] of pairs) {
-    const lx = Math.round(r.X(x) + l.dx * r.size);
-    const top = Math.round(r.Y(26.5) + pose.crouch * r.size);
-    const bottom = GROUND - Math.round(l.lift * r.size);
+    const lx = Math.round(r2.X(x) + l.dx * r2.size);
+    const top = Math.round(r2.Y(26.5) + pose.crouch * r2.size);
+    const bottom = GROUND - Math.round(l.lift * r2.size);
     part(g, (t) => {
       rect(t, lx, top, 2, Math.max(1, bottom - top + 1), "p");
       rect(t, lx - 1, bottom, 5, 1, "p");
     }, { outline: "k" });
   }
 }
-function drawWing(g, r, pose, cx, cy) {
+function drawWing(g, r2, pose, cx, cy) {
   const w = pose.wing;
   part(g, (t) => {
     if (w <= 0) {
-      ellipse(t, cx, cy, (r.spec.kind === "duck" ? 5.4 : 4.6) * r.size, 3.5 * r.size, "a");
+      ellipse(t, cx, cy, (r2.spec.kind === "duck" ? 5.4 : 4.6) * r2.size, 3.5 * r2.size, "a");
     } else {
       const reach = w >= 2 ? 11 : 6;
-      line(t, cx + 2 * r.size, cy - 1 * r.size, cx - 4 * r.size, cy - reach * r.size, "a", 4.6 * r.size);
-      ellipse(t, cx - 4 * r.size, cy - reach * r.size, 2.4 * r.size, 2.8 * r.size, "a");
+      line(t, cx + 2 * r2.size, cy - 1 * r2.size, cx - 4 * r2.size, cy - reach * r2.size, "a", 4.6 * r2.size);
+      ellipse(t, cx - 4 * r2.size, cy - reach * r2.size, 2.4 * r2.size, 2.8 * r2.size, "a");
     }
   }, { outline: "k", shade: SHADE });
 }
-function drawFace(g, r, pose, head) {
+function drawFace(g, r2, pose, head) {
   const ex = Math.round(head.cx + head.rx * 0.22);
   const ey = Math.round(head.cy - head.ry * 0.25);
   drawEye(g, ex, ey, pose.eyes);
-  drawBeak(g, r, Math.round(head.cx + head.rx * 0.96), Math.round(head.cy + head.ry * 0.12), pose.mouth === "open" || pose.mouth === "chew");
-  drawNeckAccessory(g, r.spec.neck, head);
-  drawHeadAccessory(g, r.spec.accessory, head, [{ x: ex, y: ey }]);
+  drawBeak(g, r2, Math.round(head.cx + head.rx * 0.96), Math.round(head.cy + head.ry * 0.12), pose.mouth === "open" || pose.mouth === "chew");
+  drawNeckAccessory(g, r2.spec.neck, head);
+  drawHeadAccessory(g, r2.spec.accessory, head, [{ x: ex, y: ey }]);
 }
-function drawHead(g, r, pose) {
-  const k = r.size * r.headMod;
-  const head = { cx: r.X(20.6) + pose.headDx * r.size, cy: r.Y(14.2) + pose.headDy * r.size, rx: 6.9 * k, ry: 6.3 * k };
-  if (r.spec.kind === "duck") {
+function drawHead(g, r2, pose) {
+  const k = r2.size * r2.headMod;
+  const head = { cx: r2.X(20.6) + pose.headDx * r2.size, cy: r2.Y(14.2) + pose.headDy * r2.size, rx: 6.9 * k, ry: 6.3 * k };
+  if (r2.spec.kind === "duck") {
     part(g, (t) => ellipse(t, head.cx - 1.5 * k, head.cy + 4.4 * k, 4.4 * k, 4.6 * k, "g"), { outline: "k", shade: SHADE });
   }
-  const hc = headChar(r);
+  const hc = headChar(r2);
   part(g, (t) => {
     ellipse(t, head.cx, head.cy, head.rx, head.ry, hc);
-    if (r.spec.kind === "chick") {
+    if (r2.spec.kind === "chick") {
       markEllipse(t, head.cx + head.rx * 0.2, head.cy + head.ry * 0.55, head.rx * 0.7, head.ry * 0.4, "b");
     }
   }, { outline: "k", shade: SHADE });
-  if (hasTuft(r.spec)) {
+  if (hasTuft(r2.spec)) {
     for (const [dx, h] of [[0.4, 4]]) {
-      part(g, (t) => triangle(t, head.cx + dx * k - 1.4, head.cy - head.ry + 1.4, head.cx + dx * k + 1.4, head.cy - head.ry + 1.4, head.cx + dx * k, head.cy - head.ry - h * k + 1, headChar(r)), { outline: "k", shade: SHADE });
+      part(g, (t) => triangle(t, head.cx + dx * k - 1.4, head.cy - head.ry + 1.4, head.cx + dx * k + 1.4, head.cy - head.ry + 1.4, head.cx + dx * k, head.cy - head.ry - h * k + 1, headChar(r2)), { outline: "k", shade: SHADE });
     }
-    part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r)), { outline: null, shade: SHADE });
+    part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r2)), { outline: null, shade: SHADE });
   }
-  drawFace(g, r, pose, head);
+  drawFace(g, r2, pose, head);
   return head;
 }
-function drawBody(g, r, cx, cy, rx, ry) {
+function drawBody(g, r2, cx, cy, rx, ry) {
   part(g, (t) => {
     ellipse(t, cx, cy, rx, ry, "f");
     markEllipse(t, cx + rx * 0.25, cy + ry * 0.6, rx * 0.75, ry * 0.5, "b");
   }, { outline: "k", shade: SHADE });
-  void r;
+  void r2;
 }
-function drawFan(g, r, cx, cy, scale) {
-  const k = r.size * scale;
+function drawFan(g, r2, cx, cy, scale) {
+  const k = r2.size * scale;
   const fx = cx + 4 * k;
   const fy = cy - 5.8 * k;
   const frx = 8.4 * k;
@@ -2326,11 +3100,11 @@ function drawFan(g, r, cx, cy, scale) {
     ring(0.6, 100, 190, 3);
   }
 }
-function drawTail(g, r, cx, cy, up, fan = 1) {
-  const k = r.size;
-  const duck = r.spec.kind === "duck";
-  if (r.spec.fan) {
-    drawFan(g, r, cx, cy, fan);
+function drawTail(g, r2, cx, cy, up, fan = 1) {
+  const k = r2.size;
+  const duck = r2.spec.kind === "duck";
+  if (r2.spec.fan) {
+    drawFan(g, r2, cx, cy, fan);
     return;
   }
   part(g, (t) => {
@@ -2340,74 +3114,74 @@ function drawTail(g, r, cx, cy, up, fan = 1) {
       triangle(t, cx + 2 * k, cy - 1.2 * k, cx + 2 * k, cy + 4.4 * k, cx - 3.4 * k, cy - (1.2 + up) * k, "f");
   }, { outline: "k", shade: SHADE });
 }
-function standing(r, pose) {
+function standing(r2, pose) {
   const g = blank();
-  const rb = lowered(r, pose.crouch * r.size, pose.sway * r.size);
-  const duck = r.spec.kind === "duck";
-  drawLegs(g, r, pose, false);
+  const rb = lowered(r2, pose.crouch * r2.size, pose.sway * r2.size);
+  const duck = r2.spec.kind === "duck";
+  drawLegs(g, r2, pose, false);
   drawTail(g, rb, rb.X(5.4), rb.Y(duck ? 19.8 : 18.6), pose.tailAngle > 60 ? 2 : 0);
-  drawBody(g, rb, rb.X(14.2), rb.Y(21.4), (duck ? 9.8 : 9.2) * r.size * (r.baby ? 0.95 : 1), (duck ? 6.9 : 7.4) * r.size * (r.baby ? 0.95 : 1));
+  drawBody(g, rb, rb.X(14.2), rb.Y(21.4), (duck ? 9.8 : 9.2) * r2.size * (r2.baby ? 0.95 : 1), (duck ? 6.9 : 7.4) * r2.size * (r2.baby ? 0.95 : 1));
   drawWing(g, rb, pose, rb.X(12.2), rb.Y(21.4));
-  drawBackWings(g, wingKind(r.spec), rb.X(11), rb.Y(21.4) - 7 * r.size, r.size);
+  drawBackWings(g, wingKind(r2.spec), rb.X(11), rb.Y(21.4) - 7 * r2.size, r2.size);
   drawHead(g, rb, pose);
   return pose.dy === 0 ? g : shift(g, 0, pose.dy);
 }
-function sitting(r, pose) {
+function sitting(r2, pose) {
   const g = blank();
-  const rb = lowered(r, 0, 0);
-  const duck = r.spec.kind === "duck";
+  const rb = lowered(r2, 0, 0);
+  const duck = r2.spec.kind === "duck";
   drawTail(g, rb, rb.X(5.2), rb.Y(24), pose.tailAngle > 60 ? 2 : 0);
-  drawBody(g, rb, rb.X(14.4), rb.Y(24.6), (duck ? 10.2 : 9.8) * r.size, (duck ? 5.6 : 6) * r.size);
+  drawBody(g, rb, rb.X(14.4), rb.Y(24.6), (duck ? 10.2 : 9.8) * r2.size, (duck ? 5.6 : 6) * r2.size);
   drawWing(g, rb, { ...pose, wing: 0 }, rb.X(12.4), rb.Y(24.6));
-  drawBackWings(g, wingKind(r.spec), rb.X(11), rb.Y(24.6) - 6 * r.size, r.size);
+  drawBackWings(g, wingKind(r2.spec), rb.X(11), rb.Y(24.6) - 6 * r2.size, r2.size);
   const lowerPose = { ...pose, headDy: pose.headDy + 3 };
   drawHead(g, rb, lowerPose);
   return g;
 }
-function lying(r, pose) {
+function lying(r2, pose) {
   const g = blank();
-  const duck = r.spec.kind === "duck";
+  const duck = r2.spec.kind === "duck";
   const breath = pose.stretch;
-  drawTail(g, r, r.X(5), r.Y(26), 0, 0.5);
-  drawBody(g, r, r.X(14.8), r.Y(25.4 - breath * 0.4), (10.2 + breath * 0.4) * r.size, (5.8 + breath * 0.5) * r.size);
-  drawWing(g, r, { ...pose, wing: 0 }, r.X(12.6), r.Y(25.2));
-  drawBackWings(g, wingKind(r.spec), r.X(11), r.Y(25.4) - 5.5 * r.size, r.size);
-  const head = { cx: r.X(22), cy: r.Y(24), rx: 5.4 * r.size * r.headMod, ry: 4.8 * r.size * r.headMod };
-  part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r)), { outline: "k", shade: SHADE });
+  drawTail(g, r2, r2.X(5), r2.Y(26), 0, 0.5);
+  drawBody(g, r2, r2.X(14.8), r2.Y(25.4 - breath * 0.4), (10.2 + breath * 0.4) * r2.size, (5.8 + breath * 0.5) * r2.size);
+  drawWing(g, r2, { ...pose, wing: 0 }, r2.X(12.6), r2.Y(25.2));
+  drawBackWings(g, wingKind(r2.spec), r2.X(11), r2.Y(25.4) - 5.5 * r2.size, r2.size);
+  const head = { cx: r2.X(22), cy: r2.Y(24), rx: 5.4 * r2.size * r2.headMod, ry: 4.8 * r2.size * r2.headMod };
+  part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r2)), { outline: "k", shade: SHADE });
   const ex = Math.round(head.cx + head.rx * 0.2);
   drawEye(g, ex, Math.round(head.cy - 1.4), pose.eyes);
-  drawBeak(g, r, Math.round(head.cx + head.rx * 0.95), Math.round(head.cy + 0.6), false);
-  drawNeckAccessory(g, r.spec.neck, head);
-  drawHeadAccessory(g, r.spec.accessory, head, [{ x: ex, y: Math.round(head.cy - 1.4) }]);
+  drawBeak(g, r2, Math.round(head.cx + head.rx * 0.95), Math.round(head.cy + 0.6), false);
+  drawNeckAccessory(g, r2.spec.neck, head);
+  drawHeadAccessory(g, r2.spec.accessory, head, [{ x: ex, y: Math.round(head.cy - 1.4) }]);
   return g;
 }
-function curled(r, pose) {
+function curled(r2, pose) {
   const g = blank();
-  const duck = r.spec.kind === "duck";
-  drawTail(g, r, r.X(6), r.Y(24), 1, 0.5);
+  const duck = r2.spec.kind === "duck";
+  drawTail(g, r2, r2.X(6), r2.Y(24), 1, 0.5);
   part(g, (t) => {
-    ellipse(t, r.X(15.4), r.Y(21.6), 9.6 * r.size, 8.6 * r.size, "f");
-    markEllipse(t, r.X(15), r.Y(26), 6 * r.size, 3.4 * r.size, "b");
+    ellipse(t, r2.X(15.4), r2.Y(21.6), 9.6 * r2.size, 8.6 * r2.size, "f");
+    markEllipse(t, r2.X(15), r2.Y(26), 6 * r2.size, 3.4 * r2.size, "b");
   }, { outline: "k", shade: SHADE });
-  drawWing(g, r, { ...pose, wing: 0 }, r.X(11.8), r.Y(22));
-  drawBackWings(g, wingKind(r.spec), r.X(12.5), r.Y(21.6) - 8 * r.size + 2, r.size);
-  const head = { cx: r.X(19.8), cy: r.Y(16.4), rx: 6.3 * r.size * r.headMod, ry: 5.7 * r.size * r.headMod };
-  part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r)), { outline: "k", shade: SHADE });
-  drawFace(g, r, { ...pose, mouth: "none" }, head);
+  drawWing(g, r2, { ...pose, wing: 0 }, r2.X(11.8), r2.Y(22));
+  drawBackWings(g, wingKind(r2.spec), r2.X(12.5), r2.Y(21.6) - 8 * r2.size + 2, r2.size);
+  const head = { cx: r2.X(19.8), cy: r2.Y(16.4), rx: 6.3 * r2.size * r2.headMod, ry: 5.7 * r2.size * r2.headMod };
+  part(g, (t) => ellipse(t, head.cx, head.cy, head.rx, head.ry, headChar(r2)), { outline: "k", shade: SHADE });
+  drawFace(g, r2, { ...pose, mouth: "none" }, head);
   return g;
 }
-function hanging(r, pose) {
+function hanging(r2, pose) {
   const g = blank();
-  const sz = r.size;
-  const k = sz * r.headMod;
-  const drop = r.baby ? 3 : 0;
+  const sz = r2.size;
+  const k = sz * r2.headMod;
+  const drop = r2.baby ? 3 : 0;
   const Yh = (y) => y * sz + drop;
   const hx = CX;
   const hy = Yh(13);
   const hrx = 7.4 * k;
   const hry = 6.6 * k;
   const swing = pose.legs.bf.dx;
-  const duck = r.spec.kind === "duck";
+  const duck = r2.spec.kind === "duck";
   for (const sx of [-1, 1]) {
     const dx = sx * 2.6 * sz + (sx < 0 ? swing : -swing) * 0.6;
     part(g, (t) => rect(t, Math.round(hx + dx - 1), Math.round(Yh(27)), 3, 2, "p"), { outline: "k" });
@@ -2417,18 +3191,18 @@ function hanging(r, pose) {
     markEllipse(t, hx, Yh(23), 3.6 * sz, 4.2 * sz, "b");
   }, { outline: "k", shade: SHADE });
   drawHangArms(g, { cx: hx, reach: Math.max(hrx, 6.4 * sz) + 1.8, shoulderY: Yh(18.5), arm: "a", hand: "b", scale: sz, sway: swing });
-  part(g, (t) => ellipse(t, hx, hy, hrx, hry, headChar(r)), { outline: "k", shade: SHADE });
-  if (hasTuft(r.spec)) {
+  part(g, (t) => ellipse(t, hx, hy, hrx, hry, headChar(r2)), { outline: "k", shade: SHADE });
+  if (hasTuft(r2.spec)) {
     for (const dx of [0]) {
-      part(g, (t) => triangle(t, hx + dx - 1.2, hy - hry + 1.2, hx + dx + 1.2, hy - hry + 1.2, hx + dx, hy - hry - 2.6, headChar(r)), { outline: null });
+      part(g, (t) => triangle(t, hx + dx - 1.2, hy - hry + 1.2, hx + dx + 1.2, hy - hry + 1.2, hx + dx, hy - hry - 2.6, headChar(r2)), { outline: null });
     }
   }
   const ey = Math.round(hy - hry * 0.25);
   drawEye(g, Math.round(hx - 4.6 * k * 0.9), ey, pose.eyes);
   drawEye(g, Math.round(hx + 1.8 * k * 0.9), ey, pose.eyes);
   part(g, (t) => ellipse(t, hx, Math.round(hy + hry * 0.3), 2.4 * Math.max(sz, 0.85), 1.6 * Math.max(sz, 0.85), "p"), { outline: "k", shade: SHADE });
-  drawNeckAccessory(g, r.spec.neck, { cx: hx, cy: hy, rx: hrx, ry: hry });
-  drawHeadAccessory(g, r.spec.accessory, { cx: hx, cy: hy, rx: hrx, ry: hry }, [
+  drawNeckAccessory(g, r2.spec.neck, { cx: hx, cy: hy, rx: hrx, ry: hry });
+  drawHeadAccessory(g, r2.spec.accessory, { cx: hx, cy: hy, rx: hrx, ry: hry }, [
     { x: Math.round(hx - 4.6 * k * 0.9), y: ey },
     { x: Math.round(hx + 1.8 * k * 0.9), y: ey }
   ]);
@@ -2475,7 +3249,9 @@ var FRAME_NAMES = [
   "happyA",
   "happyB",
   "eatA",
-  "eatB"
+  "eatB",
+  "flyA",
+  "flyB"
 ];
 
 // dist/shared/art/bird-plan.js
@@ -2536,7 +3312,10 @@ function birdPlan() {
     happyA: stand({ wing: 2, eyes: "happy", mouth: "open", tailAngle: 80 }),
     happyB: stand({ wing: 1, eyes: "happy", mouth: "none", crouch: -1, tailAngle: 50 }),
     eatA: stand({ headDx: 3, headDy: 6, crouch: 1, eyes: "happy", mouth: "open", tailAngle: 60 }),
-    eatB: stand({ headDx: 3, headDy: 5, crouch: 1, eyes: "happy", mouth: "none", tailAngle: 40 })
+    eatB: stand({ headDx: 3, headDy: 5, crouch: 1, eyes: "happy", mouth: "none", tailAngle: 40 }),
+    // 날기: 날개를 활짝 올렸다가 반쯤 내린다. 발은 접어 올린다.
+    flyA: stand({ dy: -2, wing: 2, eyes: "happy", mouth: "open", legs: { ff: leg(), fn: leg(1, 4), bf: leg(), bn: leg(-1, 4) }, tailAngle: 65 }),
+    flyB: stand({ dy: -1, wing: 1, eyes: "happy", mouth: "none", legs: { ff: leg(), fn: leg(1, 4), bf: leg(), bn: leg(-1, 4) }, tailAngle: 50 })
   };
 }
 function birdFrames(spec, stage) {
@@ -2803,7 +3582,7 @@ function drawStreamers(g, noseX, noseY) {
 var GROUND2 = 30;
 var CX2 = 16;
 var DEFAULT_HEAD = { cx: 21.2, cy: 13.6, rx: 6.6, ry: 6.1 };
-var BODY = { cx: 12.5, cy: 20.5, rx: 8.4, ry: 5.2 };
+var BODY2 = { cx: 12.5, cy: 20.5, rx: 8.4, ry: 5.2 };
 function makeRig2(spec, stage) {
   const baby = stage === "baby";
   const size = baby ? 0.64 : 1;
@@ -2817,57 +3596,57 @@ function makeRig2(spec, stage) {
     Y: (y) => GROUND2 - (GROUND2 - y) * size
   };
 }
-var lowered2 = (r, oy) => ({ ...r, Y: (y) => r.Y(y) + oy });
+var lowered2 = (r2, oy) => ({ ...r2, Y: (y) => r2.Y(y) + oy });
 var rad = (deg) => deg * Math.PI / 180;
 var headOf = (spec) => spec.head ?? DEFAULT_HEAD;
-function drawLeg(g, r, x, topY, w, l, far, crouch) {
-  const stub = r.spec.legScale ?? (r.spec.shell ? 0.62 : 1);
-  const left = Math.round(r.X(x) + l.dx * r.size);
-  const top = Math.round(GROUND2 - (GROUND2 - r.Y(topY) - crouch * r.size) * r.legMod * stub);
-  const bottom = GROUND2 - Math.round(l.lift * r.size);
-  const width = Math.max(2, Math.round(w * r.size * (r.spec.shell ? 1.25 : 1)));
+function drawLeg(g, r2, x, topY, w, l, far, crouch) {
+  const stub = r2.spec.legScale ?? (r2.spec.shell ? 0.8 : 1);
+  const left = Math.round(r2.X(x) + l.dx * r2.size);
+  const top = Math.round(GROUND2 - (GROUND2 - r2.Y(topY) - crouch * r2.size) * r2.legMod * stub);
+  const bottom = GROUND2 - Math.round(l.lift * r2.size);
+  const width = Math.max(2, Math.round(w * r2.size * (r2.spec.shell ? 1.25 : 1)));
   const h = Math.max(1, bottom - top + 1);
   part(g, (t) => {
-    const shade = far && r.spec.legScale === void 0;
-    const c = r.spec.darkLegs ? shade ? "A" : "a" : shade ? "F" : "f";
+    const shade = far && r2.spec.legScale === void 0;
+    const c = r2.spec.darkLegs ? shade ? "A" : "a" : shade ? "F" : "f";
     rect(t, left, top, width, h, c);
     rect(t, left + width, bottom, 1, 1, c);
-    if (r.spec.socks && h > 3)
+    if (r2.spec.socks && h > 3)
       rect(t, left, bottom - 1, width + 1, 2, far ? "B" : "b");
-    if (r.spec.hooves && h > 3)
+    if (r2.spec.hooves && h > 3)
       rect(t, left, bottom - 1, width + 1, 2, far ? "A" : "a");
   }, { outline: "k", shade: far ? void 0 : SHADE });
 }
-function drawTail2(g, r, pose, root) {
-  const n = r.spec.tails ?? 1;
+function drawTail2(g, r2, pose, root) {
+  const n = r2.spec.tails ?? 1;
   if (n <= 1) {
-    drawTailOne(g, r, pose, root);
+    drawTailOne(g, r2, pose, root);
     return;
   }
   const step = 24;
   const order = Array.from({ length: n }, (_, i) => i - (n - 1) / 2).sort((a, b) => Math.abs(b) - Math.abs(a));
   for (const k of order)
-    drawTailOne(g, r, { ...pose, tailAngle: pose.tailAngle + 22 + k * step, tailCurl: pose.tailCurl + 10 + k * 6 }, root);
+    drawTailOne(g, r2, { ...pose, tailAngle: pose.tailAngle + 22 + k * step, tailCurl: pose.tailCurl + 10 + k * 6 }, root);
 }
-function drawTailOne(g, r, pose, root) {
-  const { tail } = r.spec;
+function drawTailOne(g, r2, pose, root) {
+  const { tail } = r2.spec;
   if (tail === "none")
     return;
-  const rx = r.X(root.x);
-  const ry = r.Y(root.y);
+  const rx = r2.X(root.x);
+  const ry = r2.Y(root.y);
   if (tail === "rabbit") {
-    part(g, (t) => ellipse(t, rx - 1, ry + 1, 3 * r.size + 0.5, 3 * r.size, "h"), { outline: "k" });
+    part(g, (t) => ellipse(t, rx - 1, ry + 1, 3 * r2.size + 0.5, 3 * r2.size, "h"), { outline: "k" });
     return;
   }
   if (tail === "turtle") {
-    part(g, (t) => triangle(t, rx, ry - 1, rx, ry + 2.5, rx - 4.5 * r.size - 1, ry + 2.5, "f"), { outline: "k", shade: SHADE });
+    part(g, (t) => triangle(t, rx, ry - 1, rx, ry + 2.5, rx - 4.5 * r2.size - 1, ry + 2.5, "f"), { outline: "k", shade: SHADE });
     return;
   }
-  const ts = r.spec.tailScale ?? 1;
-  const len = (tail === "cat" ? 4 : 3.2) * r.size * (1 + (ts - 1) * 0.6);
-  const thick = (tail === "cat" ? 4.3 : 3.4) * Math.max(r.size, 0.85) * ts;
+  const ts = r2.spec.tailScale ?? 1;
+  const len = (tail === "cat" ? 4 : 3.2) * r2.size * (1 + (ts - 1) * 0.6);
+  const thick = (tail === "cat" ? 4.3 : 3.4) * Math.max(r2.size, 0.85) * ts;
   const pts = [[rx, ry]];
-  const bend = r.spec.tailBend ?? { angle: 0, curl: 0 };
+  const bend = r2.spec.tailBend ?? { angle: 0, curl: 0 };
   let ang = 180 - (pose.tailAngle + bend.angle);
   const curl = pose.tailCurl + bend.curl;
   for (let i = 0; i < 3; i++) {
@@ -2879,17 +3658,17 @@ function drawTailOne(g, r, pose, root) {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i];
       const b = pts[i + 1];
-      line(t, a[0], a[1], b[0], b[1], r.spec.tailColor ?? "f", thick);
+      line(t, a[0], a[1], b[0], b[1], r2.spec.tailColor ?? "f", thick);
     }
   }, { outline: "k", shade: SHADE });
-  if (r.spec.markings === "tiger")
+  if (r2.spec.markings === "tiger")
     for (let i = 1; i < pts.length; i++)
       paintFur(g, pts[i][0] - 1, pts[i][1] - 2, 2, 4, "a");
-  if (r.spec.ringTail === "tip") {
+  if (r2.spec.ringTail === "tip") {
     const end = pts[pts.length - 1];
     const prev = pts[pts.length - 2];
     paintFur(g, (end[0] + prev[0]) / 2 - 1.5, (end[1] + prev[1]) / 2 - 2, 4, 4, "a");
-  } else if (r.spec.ringTail) {
+  } else if (r2.spec.ringTail) {
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
       const b = pts[i];
@@ -2900,12 +3679,12 @@ function drawTailOne(g, r, pose, root) {
     }
   }
 }
-function drawEars(g, r, pose, head) {
-  const { ears } = r.spec;
+function drawEars(g, r2, pose, head) {
+  const { ears } = r2.spec;
   if (ears === "none" || ears === "dog")
     return;
   const top = head.cy - head.ry;
-  const k = r.size * r.headMod;
+  const k = r2.size * r2.headMod;
   if (ears === "round") {
     const e = head.rx / 6.6;
     const lift = pose.ears === "back" ? 1.4 : 0;
@@ -2939,8 +3718,8 @@ function drawEars(g, r, pose, head) {
   ear(head.cx - 2.8 * k, true);
   ear(head.cx + 1.2 * k, false);
 }
-function drawDogEars(g, r, pose, head) {
-  const k = r.size * r.headMod;
+function drawDogEars(g, r2, pose, head) {
+  const k = r2.size * r2.headMod;
   const top = head.cy - head.ry;
   const lift = pose.ears === "up" ? -1.8 : pose.ears === "back" ? 0.8 : 0;
   const back = pose.ears === "back" ? -1.8 : 0;
@@ -3001,17 +3780,17 @@ function drawMouth(g, nx, ny, kind) {
       break;
   }
 }
-function drawHead2(g, r, pose, hc) {
-  const spec = r.spec;
-  const k = r.size * r.headMod;
+function drawHead2(g, r2, pose, hc) {
+  const spec = r2.spec;
+  const k = r2.size * r2.headMod;
   const head = {
-    cx: r.X(hc.cx) + pose.headDx * r.size,
-    cy: r.Y(hc.cy) + pose.headDy * r.size,
+    cx: r2.X(hc.cx) + pose.headDx * r2.size,
+    cy: r2.Y(hc.cy) + pose.headDy * r2.size,
     rx: hc.rx * k,
     ry: hc.ry * k
   };
   const small = head.ry < 4.6;
-  drawEars(g, r, pose, head);
+  drawEars(g, r2, pose, head);
   drawMane(g, spec.mane, head);
   part(g, (t) => {
     ellipse(t, head.cx, head.cy, head.rx, head.ry, spec.darkFace ? "a" : "f");
@@ -3022,7 +3801,7 @@ function drawHead2(g, r, pose, hc) {
     markEllipse(t, head.cx + head.rx * 0.5, head.cy + head.ry * 0.55, head.rx * 0.5, head.ry * 0.4, "b");
   }, { outline: "k", shade: SHADE });
   if (spec.ears === "dog")
-    drawDogEars(g, r, pose, head);
+    drawDogEars(g, r2, pose, head);
   const eyeX = Math.round(head.cx + head.rx * (spec.eyeAt ?? 0.28));
   const eyeY = Math.round(head.cy - head.ry * 0.2);
   const noseX = Math.round(head.cx + head.rx * (spec.snout ? 1.3 : 0.88));
@@ -3041,13 +3820,42 @@ function drawHead2(g, r, pose, hc) {
     line(g, noseX - 3, noseY + 1, noseX - 1, noseY - 1, "k");
   }
 }
-function drawBody2(g, r, pose) {
-  const { spec } = r;
+var SHELL = { cx: 12.8, rx: 10.2, top: 12, base: 25 };
+function drawShell(g, r2, pose) {
+  const cx = r2.X(SHELL.cx - pose.stretch * 1.2);
+  const rx = (SHELL.rx + pose.stretch * 1.4) * r2.size * (r2.baby ? 0.94 : 1);
+  const base = Math.round(r2.Y(SHELL.base));
+  const top = r2.Y(SHELL.top);
+  const h = base - top;
+  part(g, (t) => {
+    ellipse(t, cx, base, rx, h, "a");
+    for (let y = base + 1; y < t.length; y++)
+      t[y].fill(".");
+    const u = blank();
+    line(u, cx - rx * 0.3, top + h * 0.1, cx - rx * 0.44, base - 2, "A", 2);
+    line(u, cx + rx * 0.3, top + h * 0.1, cx + rx * 0.44, base - 2, "A", 2);
+    line(u, cx - rx * 0.3, top + h * 0.46, cx + rx * 0.3, top + h * 0.46, "A", 2);
+    for (let y = 0; y < u.length; y++) {
+      for (let x = 0; x < u[y].length; x++) {
+        if (u[y][x] === "A" && t[y]?.[x] === "a" && y < base - 1)
+          t[y][x] = "A";
+      }
+    }
+    markEllipse(t, cx - rx * 0.5, top + h * 0.3, rx * 0.2, h * 0.16, "h");
+    mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, "b");
+  }, { outline: "k", shade: SHADE });
+}
+function drawBody2(g, r2, pose) {
+  const { spec } = r2;
+  if (spec.shell) {
+    drawShell(g, r2, pose);
+    return;
+  }
   const m = spec.bodyScale ?? { rx: 1, ry: 1 };
-  const cx = r.X(BODY.cx - pose.stretch * 1.2);
-  const cy = r.Y(BODY.cy);
-  const rx = (BODY.rx + pose.stretch * 1.8) * r.size * m.rx * (r.baby ? 0.92 : 1);
-  const ry = BODY.ry * r.size * m.ry * (r.baby ? 0.95 : 1);
+  const cx = r2.X(BODY2.cx - pose.stretch * 1.2);
+  const cy = r2.Y(BODY2.cy);
+  const rx = (BODY2.rx + pose.stretch * 1.8) * r2.size * m.rx * (r2.baby ? 0.92 : 1);
+  const ry = BODY2.ry * r2.size * m.ry * (r2.baby ? 0.95 : 1);
   part(g, (t) => {
     ellipse(t, cx, cy, rx, ry, spec.shell ? "a" : "f");
     if (spec.shell) {
@@ -3057,125 +3865,130 @@ function drawBody2(g, r, pose) {
       markEllipse(t, cx + rx * 0.12, cy + ry * 0.62, rx * 0.86, ry * 0.5, "b");
       if (spec.stripes) {
         for (let i = -1; i <= 2; i++)
-          rect(t, Math.round(cx - rx * 0.25 + i * 3 * r.size), Math.round(cy - ry), 2, Math.max(3, Math.round(ry * 0.85)), "a");
+          rect(t, Math.round(cx - rx * 0.25 + i * 3 * r2.size), Math.round(cy - ry), 2, Math.max(3, Math.round(ry * 0.85)), "a");
       }
       if (spec.patch)
         markEllipse(t, cx - rx * 0.25, cy - ry * 0.45, rx * 0.5, ry * 0.5, "a");
     }
   }, { outline: "k", shade: SHADE });
 }
-function standing2(r, pose) {
+function standing2(r2, pose) {
   const g = blank();
-  const { spec } = r;
+  const { spec } = r2;
   const m = spec.bodyScale ?? { rx: 1, ry: 1 };
-  const rb = lowered2(r, pose.crouch * r.size);
-  const legTop = BODY.cy + BODY.ry * m.ry - 2;
+  const rb = lowered2(r2, pose.crouch * r2.size);
+  const legTop = spec.shell ? SHELL.base - 1.2 : BODY2.cy + BODY2.ry * m.ry - 2;
   const s = pose.stretch;
   const c = pose.crouch;
-  drawLeg(g, r, 14.6 + s * 1.2, legTop, 3, pose.legs.ff, true, c);
-  drawLeg(g, r, 10.2 - s * 1.2, legTop, 3, pose.legs.bf, true, c);
-  drawTail2(g, rb, pose, { x: BODY.cx - BODY.rx * m.rx + 1 - s * 1.2, y: BODY.cy - 1.5 });
-  drawBody2(g, rb, pose);
-  drawBackWings(g, wingKind(spec), r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
-  drawBackCrest(g, spec.crest, r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
-  if (spec.haunch) {
-    part(g, (t) => ellipse(t, r.X(8.4 - s * 1.2) + pose.legs.bn.dx * r.size, rb.Y(23.6) - pose.legs.bn.lift * r.size, 4.6 * r.size, 4.4 * r.size, "f"), { outline: "k", shade: SHADE });
+  const lx = spec.shell ? { ff: 14.4, bf: 8, fn: 18.6, bn: 4.4 } : { ff: 14.6, bf: 10.2, fn: 18.8, bn: 6.4 };
+  drawLeg(g, r2, lx.ff + s * 1.2, legTop, 3, pose.legs.ff, true, c);
+  drawLeg(g, r2, lx.bf - s * 1.2, legTop, 3, pose.legs.bf, true, c);
+  drawTail2(g, rb, pose, spec.shell ? { x: SHELL.cx - SHELL.rx + 2 - s * 1.2, y: SHELL.base - 1.4 } : { x: BODY2.cx - BODY2.rx * m.rx + 1 - s * 1.2, y: BODY2.cy - 1.5 });
+  if (spec.shell) {
+    const hd = headOf(spec);
+    part(g, (t) => ellipse(t, rb.X(SHELL.cx + SHELL.rx - 1.2 + s * 1.2), rb.Y(hd.cy + 1.2), 3.6 * r2.size, 2.6 * r2.size * r2.headMod, "f"), { outline: "k", shade: SHADE });
   }
-  drawLeg(g, r, 18.8 + s * 1.2, legTop, 3, pose.legs.fn, false, c);
+  drawBody2(g, rb, pose);
+  drawBackWings(g, wingKind(spec), r2.X(BODY2.cx - s * 1.2) - 1, rb.Y(BODY2.cy) - BODY2.ry * m.ry * r2.size + 1, r2.size);
+  drawBackCrest(g, spec.crest, r2.X(BODY2.cx - s * 1.2) - 1, rb.Y(BODY2.cy) - BODY2.ry * m.ry * r2.size + 1, r2.size);
+  if (spec.haunch) {
+    part(g, (t) => ellipse(t, r2.X(8.4 - s * 1.2) + pose.legs.bn.dx * r2.size, rb.Y(23.6) - pose.legs.bn.lift * r2.size, 4.6 * r2.size, 4.4 * r2.size, "f"), { outline: "k", shade: SHADE });
+  }
+  drawLeg(g, r2, lx.fn + s * 1.2, legTop, 3, pose.legs.fn, false, c);
   if (!spec.haunch) {
-    drawLeg(g, r, 6.4 - s * 1.2, legTop, 3, pose.legs.bn, false, c);
+    drawLeg(g, r2, lx.bn - s * 1.2, legTop, 3, pose.legs.bn, false, c);
   } else {
-    part(g, (t) => ellipse(t, r.X(9.4 - s * 1.2) + pose.legs.bn.dx * r.size, GROUND2 - pose.legs.bn.lift * r.size - 1, 3.8 * r.size, 1.6 * r.size, "f"), { outline: "k", shade: SHADE });
+    part(g, (t) => ellipse(t, r2.X(9.4 - s * 1.2) + pose.legs.bn.dx * r2.size, GROUND2 - pose.legs.bn.lift * r2.size - 1, 3.8 * r2.size, 1.6 * r2.size, "f"), { outline: "k", shade: SHADE });
   }
   const h = headOf(spec);
   drawHead2(g, rb, pose, { ...h, cx: h.cx + s * 1.2 });
   return pose.dy === 0 ? g : shift(g, 0, pose.dy);
 }
-function sitting2(r, pose) {
-  if (r.spec.shell)
-    return standing2(r, { ...pose, crouch: 2, legs: { ff: { dx: 0, lift: 0 }, fn: { dx: 0, lift: 0 }, bf: { dx: 0, lift: 0 }, bn: { dx: 0, lift: 0 } } });
+function sitting2(r2, pose) {
+  if (r2.spec.shell)
+    return standing2(r2, { ...pose, crouch: 2, legs: { ff: { dx: 0, lift: 0 }, fn: { dx: 0, lift: 0 }, bf: { dx: 0, lift: 0 }, bn: { dx: 0, lift: 0 } } });
   const g = blank();
-  const { spec } = r;
-  drawTail2(g, r, { ...pose, tailAngle: pose.tailAngle - 25 }, { x: 7, y: 27.2 });
-  part(g, (t) => rect(t, r.X(15.2), r.Y(22), Math.max(2, 3 * r.size), GROUND2 - r.Y(22), "F"), { outline: "k" });
+  const { spec } = r2;
+  drawTail2(g, r2, { ...pose, tailAngle: pose.tailAngle - 25 }, { x: 7, y: 27.2 });
+  part(g, (t) => rect(t, r2.X(15.2), r2.Y(22), Math.max(2, 3 * r2.size), GROUND2 - r2.Y(22), "F"), { outline: "k" });
   part(g, (t) => {
-    ellipse(t, r.X(13), r.Y(21.5), 6.2 * r.size, 8 * r.size, "f");
-    markEllipse(t, r.X(15), r.Y(24), 3.2 * r.size, 5 * r.size, "b");
+    ellipse(t, r2.X(13), r2.Y(21.5), 6.2 * r2.size, 8 * r2.size, "f");
+    markEllipse(t, r2.X(15), r2.Y(24), 3.2 * r2.size, 5 * r2.size, "b");
     if (spec.stripes)
       for (let i = 0; i < 3; i++)
-        rect(t, r.X(8.5 + i * 2.2), r.Y(14.5 + i * 0.2), 2, 3.6 * r.size, "a");
+        rect(t, r2.X(8.5 + i * 2.2), r2.Y(14.5 + i * 0.2), 2, 3.6 * r2.size, "a");
     if (spec.patch)
-      markEllipse(t, r.X(10), r.Y(17), 3 * r.size, 3.4 * r.size, "a");
+      markEllipse(t, r2.X(10), r2.Y(17), 3 * r2.size, 3.4 * r2.size, "a");
   }, { outline: "k", shade: SHADE });
-  drawBackWings(g, wingKind(spec), r.X(11), r.Y(21.5) - 8 * r.size + 3, r.size);
-  drawBackCrest(g, spec.crest, r.X(11), r.Y(21.5) - 8 * r.size + 3, r.size);
-  part(g, (t) => ellipse(t, r.X(10.6), r.Y(26.4), 5 * r.size, 3.6 * r.size, "f"), { outline: "k", shade: SHADE });
-  part(g, (t) => ellipse(t, r.X(16.4), r.Y(29.2), 3.2 * r.size, 1.5 * r.size, "f"), { outline: "k", shade: SHADE });
-  part(g, (t) => rect(t, r.X(18.2), r.Y(21.5), Math.max(2, 3 * r.size), GROUND2 - r.Y(21.5), "f"), { outline: "k", shade: SHADE });
+  drawBackWings(g, wingKind(spec), r2.X(11), r2.Y(21.5) - 8 * r2.size + 3, r2.size);
+  drawBackCrest(g, spec.crest, r2.X(11), r2.Y(21.5) - 8 * r2.size + 3, r2.size);
+  part(g, (t) => ellipse(t, r2.X(10.6), r2.Y(26.4), 5 * r2.size, 3.6 * r2.size, "f"), { outline: "k", shade: SHADE });
+  part(g, (t) => ellipse(t, r2.X(16.4), r2.Y(29.2), 3.2 * r2.size, 1.5 * r2.size, "f"), { outline: "k", shade: SHADE });
+  part(g, (t) => rect(t, r2.X(18.2), r2.Y(21.5), Math.max(2, 3 * r2.size), GROUND2 - r2.Y(21.5), "f"), { outline: "k", shade: SHADE });
   const h = headOf(spec);
-  drawHead2(g, r, pose, { ...h, cx: h.cx - 2, cy: h.cy - 1.4 });
+  drawHead2(g, r2, pose, { ...h, cx: h.cx - 2, cy: h.cy - 1.4 });
   return pose.dy === 0 ? g : shift(g, 0, pose.dy);
 }
-function lying2(r, pose) {
+function lying2(r2, pose) {
   const g = blank();
-  const { spec } = r;
+  const { spec } = r2;
   const breath = pose.stretch;
   if (spec.shell) {
-    drawTail2(g, r, pose, { x: 4.8, y: 27 });
+    drawTail2(g, r2, pose, { x: 4.8, y: 27 });
     part(g, (t) => {
-      ellipse(t, r.X(13.5), r.Y(26.6 - breath * 0.4), (10.4 + breath * 0.4) * r.size, (4.6 + breath * 0.5) * r.size, "a");
-      markEllipse(t, r.X(13.5), r.Y(25), 5 * r.size, 2.2 * r.size, "A");
+      ellipse(t, r2.X(13.5), r2.Y(26.6 - breath * 0.4), (10.4 + breath * 0.4) * r2.size, (4.6 + breath * 0.5) * r2.size, "a");
+      markEllipse(t, r2.X(13.5), r2.Y(25), 5 * r2.size, 2.2 * r2.size, "A");
     }, { outline: "k", shade: SHADE });
-    drawHead2(g, r, { ...pose, headDx: 0, headDy: 0 }, { cx: 23.4, cy: 27.4, rx: 3.6, ry: 3.2 });
+    drawHead2(g, r2, { ...pose, headDx: 0, headDy: 0 }, { cx: 23.4, cy: 27.4, rx: 3.6, ry: 3.2 });
     return g;
   }
-  drawTail2(g, r, { ...pose, tailAngle: 8, tailCurl: -10 }, { x: 4.5, y: 26.6 });
+  drawTail2(g, r2, { ...pose, tailAngle: 8, tailCurl: -10 }, { x: 4.5, y: 26.6 });
   part(g, (t) => {
-    ellipse(t, r.X(13.2), r.Y(25.2 - breath * 0.4), (10 + breath * 0.5) * r.size, (4.8 + breath * 0.5) * r.size, "f");
-    markEllipse(t, r.X(14), r.Y(28), 8 * r.size, 2.2 * r.size, "b");
+    ellipse(t, r2.X(13.2), r2.Y(25.2 - breath * 0.4), (10 + breath * 0.5) * r2.size, (4.8 + breath * 0.5) * r2.size, "f");
+    markEllipse(t, r2.X(14), r2.Y(28), 8 * r2.size, 2.2 * r2.size, "b");
     if (spec.stripes)
       for (let i = 0; i < 3; i++)
-        rect(t, r.X(8 + i * 3), r.Y(21), 2, 2, "a");
+        rect(t, r2.X(8 + i * 3), r2.Y(21), 2, 2, "a");
     if (spec.patch)
-      markEllipse(t, r.X(9), r.Y(23), 3.4 * r.size, 2 * r.size, "a");
+      markEllipse(t, r2.X(9), r2.Y(23), 3.4 * r2.size, 2 * r2.size, "a");
   }, { outline: "k", shade: SHADE });
-  drawBackWings(g, wingKind(spec), r.X(11), r.Y(25.2) - 4.8 * r.size + 1, r.size);
-  drawBackCrest(g, spec.crest, r.X(11), r.Y(25.2) - 4.8 * r.size + 1, r.size);
-  part(g, (t) => ellipse(t, r.X(22.5), r.Y(28.2), 5 * r.size, 2.2 * r.size, "f"), { outline: "k", shade: SHADE });
+  drawBackWings(g, wingKind(spec), r2.X(11), r2.Y(25.2) - 4.8 * r2.size + 1, r2.size);
+  drawBackCrest(g, spec.crest, r2.X(11), r2.Y(25.2) - 4.8 * r2.size + 1, r2.size);
+  part(g, (t) => ellipse(t, r2.X(22.5), r2.Y(28.2), 5 * r2.size, 2.2 * r2.size, "f"), { outline: "k", shade: SHADE });
   const h = headOf(spec);
-  drawHead2(g, r, { ...pose, headDx: 0, headDy: 0 }, { cx: 21.2, cy: 22.4, rx: h.rx - 0.2, ry: h.ry - 0.6 });
+  drawHead2(g, r2, { ...pose, headDx: 0, headDy: 0 }, { cx: 21.2, cy: 22.4, rx: h.rx - 0.2, ry: h.ry - 0.6 });
   return g;
 }
-function curled2(r, pose) {
+function curled2(r2, pose) {
   const g = blank();
-  const { spec } = r;
-  drawTail2(g, r, { ...pose, tailAngle: -20, tailCurl: 28 }, { x: 5, y: 26 });
+  const { spec } = r2;
+  drawTail2(g, r2, { ...pose, tailAngle: -20, tailCurl: 28 }, { x: 5, y: 26 });
   part(g, (t) => {
-    ellipse(t, r.X(15.4), r.Y(21.6), 9.4 * r.size, 8.6 * r.size, spec.shell ? "a" : "f");
+    ellipse(t, r2.X(15.4), r2.Y(21.6), 9.4 * r2.size, 8.6 * r2.size, spec.shell ? "a" : "f");
     if (spec.shell) {
-      markEllipse(t, r.X(14), r.Y(19.5), 5 * r.size, 4 * r.size, "A");
+      markEllipse(t, r2.X(14), r2.Y(19.5), 5 * r2.size, 4 * r2.size, "A");
     } else {
-      markEllipse(t, r.X(15), r.Y(26), 6 * r.size, 3.4 * r.size, "b");
+      markEllipse(t, r2.X(15), r2.Y(26), 6 * r2.size, 3.4 * r2.size, "b");
       if (spec.stripes)
         for (let i = 0; i < 3; i++)
-          rect(t, r.X(8 + i * 2.6), r.Y(14), 2, 3, "a");
+          rect(t, r2.X(8 + i * 2.6), r2.Y(14), 2, 3, "a");
       if (spec.patch)
-        markEllipse(t, r.X(10), r.Y(17), 3.4 * r.size, 3.2 * r.size, "a");
+        markEllipse(t, r2.X(10), r2.Y(17), 3.4 * r2.size, 3.2 * r2.size, "a");
     }
   }, { outline: "k", shade: SHADE });
-  drawBackWings(g, wingKind(spec), r.X(12), r.Y(21.6) - 8.6 * r.size + 2, r.size);
-  drawBackCrest(g, spec.crest, r.X(12), r.Y(21.6) - 8.6 * r.size + 2, r.size);
+  drawBackWings(g, wingKind(spec), r2.X(12), r2.Y(21.6) - 8.6 * r2.size + 2, r2.size);
+  drawBackCrest(g, spec.crest, r2.X(12), r2.Y(21.6) - 8.6 * r2.size + 2, r2.size);
   const h = spec.shell ? { cx: 23, cy: 24, rx: 4, ry: 3.6 } : { ...headOf(spec), cx: 19.6, cy: 16.6, rx: 6.2, ry: 5.7 };
-  drawHead2(g, r, { ...pose, eyes: pose.eyes, headDx: 0, headDy: 0 }, h);
+  drawHead2(g, r2, { ...pose, eyes: pose.eyes, headDx: 0, headDy: 0 }, h);
   return g;
 }
-function hanging2(r, pose) {
+function hanging2(r2, pose) {
   const g = blank();
-  const { spec } = r;
-  const k = r.size * r.headMod;
-  const sz = r.size;
+  const { spec } = r2;
+  const k = r2.size * r2.headMod;
+  const sz = r2.size;
   const X = (x) => CX2 + (x - CX2) * sz;
-  const drop = r.baby ? 3 : 0;
+  const drop = r2.baby ? 3 : 0;
   const Yh = (y) => y * sz + drop;
   const hx = CX2;
   const hy = Yh(12.4);
@@ -3330,7 +4143,10 @@ function quadPlan(gait) {
     happyA: stand2({ eyes: "happy", mouth: "open", tailAngle: 80 }),
     happyB: stand2({ eyes: "happy", mouth: "smile", tailAngle: 50, crouch: -1 }),
     eatA: stand2({ crouch: 1, headDx: 3, headDy: 5, eyes: "happy", mouth: "chew", ears: "back", tailAngle: 35 }),
-    eatB: stand2({ crouch: 1, headDx: 3, headDy: 3, eyes: "happy", mouth: "none", ears: "back", tailAngle: 50 })
+    eatB: stand2({ crouch: 1, headDx: 3, headDy: 3, eyes: "happy", mouth: "none", ears: "back", tailAngle: 50 }),
+    // 날기: 날개 달린 동물(용·전설 단계)이 떠 있는 모습. 다리를 모으고 몸을 쭉 편다.
+    flyA: stand2({ dy: -2, stretch: 0.5, legs: { ff: leg(3, 4), fn: leg(3, 4), bf: leg(-3, 4), bn: leg(-3, 4) }, eyes: "happy", mouth: "open", ears: "back", tailAngle: 30 }),
+    flyB: stand2({ dy: -1, stretch: 0.7, legs: { ff: leg(4, 3), fn: leg(4, 3), bf: leg(-4, 3), bn: leg(-4, 3) }, eyes: "happy", mouth: "smile", ears: "back", tailAngle: 20 })
   };
   return plan;
 }
@@ -3426,7 +4242,7 @@ var TURTLE = {
   shell: true,
   haunch: false,
   socks: false,
-  head: { cx: 25.2, cy: 22, rx: 4.8, ry: 4.4 },
+  head: { cx: 25.4, cy: 19.8, rx: 4.2, ry: 3.8 },
   bodyScale: { rx: 1.06, ry: 1.12 }
 };
 var FOX = {
@@ -3667,7 +4483,7 @@ var TORTOISE = {
   shell: true,
   haunch: false,
   socks: false,
-  head: { cx: 25.2, cy: 22, rx: 4.8, ry: 4.4 },
+  head: { cx: 25.4, cy: 19.8, rx: 4.2, ry: 3.8 },
   bodyScale: { rx: 1.06, ry: 1.12 }
 };
 var QILIN = {
@@ -4098,6 +4914,87 @@ var KANGAROO = {
   darkLegs: true
   // 손발이 짙은 붉은캥거루
 };
+var MOUSE = {
+  look: makeLook({
+    fur: "#b3adaa",
+    outline: "#3d3436",
+    belly: tone("#f1ebe6"),
+    accent: tone("#eaa9b8"),
+    inner: tone("#f4a6b8"),
+    nose: "#f08aa0",
+    eye: "#2b2326"
+  }),
+  ears: "round",
+  tail: "dog",
+  snout: false,
+  whiskers: true,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 20.6, cy: 15.4, rx: 7.2, ry: 5.8 },
+  eyeAt: 0.14,
+  bodyScale: { rx: 0.92, ry: 0.92 },
+  legScale: 0.6,
+  tailScale: 0.5,
+  tailColor: "F",
+  tailBend: { angle: -18, curl: 8 }
+};
+var TIGER = {
+  look: makeLook({
+    fur: "#f0a23c",
+    outline: "#3a2414",
+    belly: tone("#fff1d6"),
+    accent: tone("#2b1d14"),
+    inner: tone("#ffe0bd"),
+    nose: "#e8758c",
+    eye: "#2b1d14"
+  }),
+  ears: "round",
+  tail: "cat",
+  snout: false,
+  whiskers: false,
+  stripes: true,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  markings: "tiger",
+  mane: "ruff",
+  ringTail: true,
+  head: { cx: 20.8, cy: 14, rx: 8.2, ry: 6.8 },
+  eyeAt: 0.1,
+  bodyScale: { rx: 1.14, ry: 1 },
+  legScale: 0.92,
+  tailScale: 1.15
+};
+var GOAT = {
+  look: makeLook({
+    fur: "#eee7d8",
+    outline: "#4a3a2e",
+    belly: tone("#fffaf0"),
+    accent: tone("#8a7d70"),
+    inner: tone("#f0c3b6"),
+    beak: tone("#7d6a4f"),
+    nose: "#6e5a52",
+    eye: "#2f2620"
+  }),
+  ears: "cat",
+  tail: "rabbit",
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21.4, cy: 13.2, rx: 6, ry: 6.2 },
+  bodyScale: { rx: 1.02, ry: 0.96 },
+  legScale: 1.15,
+  horns: "pair",
+  hooves: true
+};
 
 // dist/shared/art/props.js
 var PROPS = ["none", "ball", "bone", "fish", "balloon", "pot", "butterfly", "lantern", "dragonegg", "yarn", "kite", "snowman", "cloud", "lollipop", "umbrella", "mushroom", "trophy", "crystalball", "xmastree", "giftbox", "rudolf", "santaclaus", "xmassnowman"];
@@ -4143,11 +5040,11 @@ var PROP_COLORS = {
   umbrella: { a: "#ff6b8b", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
   mushroom: { a: "#e5484d", b: "#f4e8d0", w: "#ffffff", k: "#3b2f2f" },
   trophy: { a: "#ffd34a", b: "#c98a1a", w: "#fff6c8", k: "#3b2f2f" },
-  xmastree: { a: "#2f9e4f", b: "#8a5a2b", w: "#ffd34a", k: "#3b2f2f" },
-  giftbox: { a: "#e5484d", b: "#ffd34a", w: "#ffffff", k: "#3b2f2f" },
-  rudolf: { a: "#a0643a", b: "#e8d2a0", w: "#ff3b3b", k: "#3b2f2f" },
-  santaclaus: { a: "#e5484d", b: "#ffd2a8", w: "#ffffff", k: "#3b2f2f" },
-  xmassnowman: { a: "#ffffff", b: "#e5484d", w: "#ff9b2e", k: "#3b2f2f" },
+  xmastree: { a: "#2f9e4f", b: "#8a5a2b", w: "#ffd34a", c: "#1f7a3a", d: "#e5484d", e: "#4a9bff", k: "#3b2f2f" },
+  giftbox: { a: "#e5484d", b: "#ffd34a", w: "#ffffff", c: "#b52a30", k: "#3b2f2f" },
+  rudolf: { a: "#a0643a", b: "#e8d2a0", w: "#ff3b3b", c: "#6b4226", d: "#ffd34a", e: "#ffffff", f: "#e5484d", g: "#ff9a9a", k: "#3b2f2f" },
+  santaclaus: { a: "#e5484d", b: "#ffd2a8", w: "#ffffff", c: "#8a5a2b", d: "#ffd34a", k: "#3b2f2f" },
+  xmassnowman: { a: "#ffffff", b: "#e5484d", w: "#ff9b2e", c: "#cfe3f5", d: "#2f9e4f", k: "#3b2f2f" },
   crystalball: { a: "#8a7bff", b: "#c9b8ff", w: "#ffffff", k: "#3b2f2f" }
 };
 var DRAW = {
@@ -4169,13 +5066,13 @@ var DRAW = {
   // 뼈다귀: 한쪽 끝이 까딱까딱
   bone: (g, ph) => {
     const l = ph === 0 ? 0 : 1;
-    const r = ph === 0 ? 1 : 0;
-    rect(g, 3, 5 + (l + r) / 2, 10, 4, "a");
+    const r2 = ph === 0 ? 1 : 0;
+    rect(g, 3, 5 + (l + r2) / 2, 10, 4, "a");
     ellipse(g, 3, 4 + l, 2.2, 2.2, "a");
     ellipse(g, 3, 9 + l, 2.2, 2.2, "a");
-    ellipse(g, 12, 4 + r, 2.2, 2.2, "a");
-    ellipse(g, 12, 9 + r, 2.2, 2.2, "a");
-    rect(g, 4, 8 + (l + r) / 2, 8, 1, "b");
+    ellipse(g, 12, 4 + r2, 2.2, 2.2, "a");
+    ellipse(g, 12, 9 + r2, 2.2, 2.2, "a");
+    rect(g, 4, 8 + (l + r2) / 2, 8, 1, "b");
     px(g, 2, 3 + l, "w");
   },
   // 생선: 몸 왼쪽이 머리, 꼬리가 좌우로 살랑살랑
@@ -4371,80 +5268,103 @@ var DRAW = {
       px(g, 13, 7, "w");
     }
   },
-  // 크리스마스 트리: 꼭대기 별과 장식 불빛이 번갈아 반짝
+  // 크리스마스 트리: 세 겹 가지, 꼭대기 별, 알록달록한 장식 불빛이 돌아가며 반짝
   xmastree: (g, ph) => {
-    triangle(g, 7, 2, 3, 6, 11, 6, "a");
-    triangle(g, 7, 5, 2, 10, 12, 10, "a");
-    triangle(g, 7, 8, 1, 13, 13, 13, "a");
-    rect(g, 6, 13, 3, 2, "b");
     px(g, 7, 0, "w");
-    px(g, 6, 1, "w");
-    px(g, 8, 1, "w");
-    px(g, 7, 1, "w");
-    px(g, ph === 0 ? 5 : 9, 7, "w");
-    px(g, ph === 0 ? 9 : 4, 11, "w");
-    px(g, ph === 0 ? 6 : 8, 10, "w");
+    rect(g, 6, 1, 3, 1, "w");
+    px(g, 7, 2, "w");
+    triangle(g, 7.5, 3, 4, 6.5, 11, 6.5, "a");
+    triangle(g, 7.5, 4.5, 2.5, 10, 12.5, 10, "a");
+    triangle(g, 7.5, 7.5, 0.5, 13, 14.5, 13, "a");
+    rect(g, 5, 6, 5, 1, "c");
+    rect(g, 3, 9, 9, 1, "c");
+    rect(g, 1, 12, 13, 1, "c");
+    rect(g, 6, 13, 3, 2, "b");
+    const lights = [[8, 5], [5, 8], [10, 8], [3, 11], [7, 11], [12, 11]];
+    const colors = ["d", "w", "e"];
+    lights.forEach(([x, y], n) => px(g, x, y, colors[(n + ph) % 3]));
   },
-  // 선물 상자: 리본이 살짝 들썩
+  // 선물 상자: 큰 리본, 그늘, 뚜껑이 들썩이며 반짝
   giftbox: (g, ph) => {
     const t = ph === 0 ? 0 : 1;
-    rect(g, 2, 7 - t, 11, 3, "a");
-    rect(g, 3, 10 - t, 9, 5 + t, "a");
-    rect(g, 7, 7 - t, 1, 8 + t, "b");
-    rect(g, 2, 9 - t, 11, 1, "b");
-    px(g, 5, 6 - t, "b");
-    px(g, 6, 5 - t, "b");
-    px(g, 9, 6 - t, "b");
-    px(g, 8, 5 - t, "b");
-    px(g, 4, 11, "w");
-  },
-  // 루돌프: 빨간 코가 깜빡
-  rudolf: (g, ph) => {
-    line(g, 4, 0, 4, 3, "b");
-    line(g, 4, 1, 2, 0, "b");
-    line(g, 11, 0, 11, 3, "b");
-    line(g, 11, 1, 13, 0, "b");
-    ellipse(g, 7.5, 5.5, 3.8, 3.2, "a");
-    px(g, 6, 4, "k");
-    px(g, 9, 4, "k");
-    px(g, 7, 7, "w");
-    px(g, 8, 7, "w");
+    rect(g, 2, 9, 11, 6, "a");
+    rect(g, 2, 13, 11, 2, "c");
+    rect(g, 1, 6 - t, 13, 3, "a");
+    rect(g, 1, 8 - t, 13, 1, "c");
+    rect(g, 6, 6 - t, 3, 3, "b");
+    rect(g, 6, 9, 3, 6, "b");
+    ellipse(g, 4.5, 4.2 - t, 2.4, 1.9, "b");
+    ellipse(g, 10.5, 4.2 - t, 2.4, 1.9, "b");
+    rect(g, 6, 4 - t, 3, 3, "b");
+    px(g, 3, 7 - t, "w");
+    px(g, 3, 10, "w");
     if (ph === 1) {
-      px(g, 7, 6, "w");
-      px(g, 8, 6, "w");
+      px(g, 14, 3, "w");
+      px(g, 13, 2, "w");
+      px(g, 14, 2, "w");
+      px(g, 1, 3, "w");
     }
-    ellipse(g, 7.5, 11, 4.5, 2.6, "a");
-    rect(g, 5, 11, 5, 2, "b");
-    rect(g, 4, 13, 2, 2, "a");
-    rect(g, 10, 13, 2, 2, "a");
   },
-  // 산타 할아버지: 한 팔을 흔든다
+  // 루돌프: 뿔, 방울 목도리, 코가 깜빡(1 단계에서 환하게 빛난다)
+  rudolf: (g, ph) => {
+    line(g, 4, 3, 3, 0, "c");
+    line(g, 3.5, 1.5, 1.5, 1, "c");
+    line(g, 11, 3, 12, 0, "c");
+    line(g, 11.5, 1.5, 13.5, 1, "c");
+    rect(g, 2, 4, 2, 2, "a");
+    rect(g, 12, 4, 2, 2, "a");
+    ellipse(g, 7.5, 6, 3.8, 3.2, "a");
+    px(g, 6, 5, "k");
+    px(g, 9, 5, "k");
+    ellipse(g, 7.5, 8.2, 2.3, 1.4, "b");
+    rect(g, 7, 7, 2, 2, ph === 0 ? "w" : "g");
+    px(g, 7, 7, "e");
+    ellipse(g, 7.5, 12, 4.6, 2.6, "a");
+    rect(g, 5, 12, 5, 2, "b");
+    rect(g, 4, 9, 8, 1, "f");
+    px(g, 7, 10, "d");
+    rect(g, 3, 13, 2, 2, "c");
+    rect(g, 11, 13, 2, 2, "c");
+    if (ph === 1) {
+      px(g, 5, 7, "g");
+      px(g, 10, 7, "g");
+    }
+  },
+  // 산타 할아버지: 모자 방울과 함께 한 팔을 흔들고, 허리띠 버클이 반짝
   santaclaus: (g, ph) => {
-    triangle(g, 7, 0, 4, 4, 10, 4, "a");
-    px(g, ph === 0 ? 10 : 9, 1, "w");
+    triangle(g, 7.5, 1, 4.5, 4.5, 10.5, 4.5, "a");
+    rect(g, ph === 0 ? 10 : 9, ph === 0 ? 2 : 3, 2, 2, "w");
     rect(g, 4, 4, 7, 1, "w");
     rect(g, 5, 5, 5, 2, "b");
     px(g, 6, 5, "k");
     px(g, 9, 5, "k");
-    ellipse(g, 7.5, 8, 3, 2, "w");
+    ellipse(g, 7.5, 8, 3.2, 2, "w");
     rect(g, 4, 9, 7, 4, "a");
     rect(g, 4, 11, 7, 1, "k");
+    px(g, 7, 11, "d");
     rect(g, 2, 10, 2, 3, "a");
+    px(g, 2, 13, "w");
+    px(g, 3, 13, "w");
     rect(g, 11, ph === 0 ? 10 : 8, 2, 3, "a");
+    rect(g, 11, ph === 0 ? 13 : 7, 2, 1, "w");
     rect(g, 4, 13, 3, 2, "k");
     rect(g, 8, 13, 3, 2, "k");
+    ellipse(g, 0.6, 12, 1.3, 2, "c");
   },
-  // 크리스마스 눈사람: 산타 모자와 빨간 목도리, 팔이 까딱
+  // 크리스마스 눈사람: 산타 모자, 줄무늬 목도리, 단추, 팔이 까딱
   xmassnowman: (g, ph) => {
     ellipse(g, 7, 11, 5, 4.2, "a");
     ellipse(g, 7, 5.5, 3.4, 3.2, "a");
-    triangle(g, 7, 0, 4, 3, 10, 3, "b");
+    rect(g, 10, 11, 2, 3, "c");
+    triangle(g, 7.5, 0, 4.5, 3.3, 10.5, 3.3, "b");
     px(g, 7, 0, "a");
-    rect(g, 4, 3, 7, 1, "a");
-    rect(g, 4, 8, 7, 1, "b");
+    px(g, 8, 0, "a");
+    for (let x = 4; x <= 10; x++)
+      px(g, x, 8, x % 2 === 0 ? "b" : "d");
     rect(g, 9, 9, 2, 3, "b");
+    px(g, 9, 10, "d");
     px(g, 6, 5, "k");
-    px(g, 9, 5, "k");
+    px(g, 8, 5, "k");
     px(g, 7, 6, "w");
     px(g, 8, 6, "w");
     px(g, 7, 11, "k");
@@ -4498,7 +5418,7 @@ function propFrames(prop) {
       });
     });
   }
-  const cropped = frames.map((rows) => rows.slice(y0, y1 + 1).map((r) => r.slice(x0, x1 + 1)));
+  const cropped = frames.map((rows) => rows.slice(y0, y1 + 1).map((r2) => r2.slice(x0, x1 + 1)));
   cache.set(prop, cropped);
   return cropped;
 }
@@ -4543,7 +5463,10 @@ var DESIGNS = {
   wolf: { kind: "quad", spec: WOLF, gait: "trot", skin: "f" },
   horse: { kind: "quad", spec: HORSE, gait: "trot", skin: "f" },
   koala: { kind: "quad", spec: KOALA, gait: "trot", skin: "f" },
-  kangaroo: { kind: "quad", spec: KANGAROO, gait: "trot", skin: "f" }
+  kangaroo: { kind: "quad", spec: KANGAROO, gait: "trot", skin: "f" },
+  mouse: { kind: "quad", spec: MOUSE, gait: "trot", skin: "f" },
+  goat: { kind: "quad", spec: GOAT, gait: "trot", skin: "f" },
+  tiger: { kind: "quad", spec: TIGER, gait: "trot", skin: "f" }
 };
 var R = (id, name, rarity) => ({ id, name, rarity });
 var SPECIES = [
@@ -4554,6 +5477,7 @@ var SPECIES = [
   R("chick", "\uBCD1\uC544\uB9AC", "common"),
   R("duck", "\uC624\uB9AC", "common"),
   R("fox", "\uC5EC\uC6B0", "common"),
+  R("mouse", "\uC950", "common"),
   R("hamster", "\uD584\uC2A4\uD130", "uncommon"),
   R("bear", "\uACF0", "uncommon"),
   R("pig", "\uB3FC\uC9C0", "uncommon"),
@@ -4561,6 +5485,7 @@ var SPECIES = [
   R("hedgehog", "\uACE0\uC2B4\uB3C4\uCE58", "uncommon"),
   R("deer", "\uC0AC\uC2B4", "uncommon"),
   R("cow", "\uC816\uC18C", "uncommon"),
+  R("goat", "\uC5FC\uC18C", "uncommon"),
   R("owl", "\uBD80\uC5C9\uC774", "rare"),
   R("sheep", "\uC591", "rare"),
   R("otter", "\uC218\uB2EC", "rare"),
@@ -4577,6 +5502,7 @@ var SPECIES = [
   R("lion", "\uC0AC\uC790", "special"),
   R("koala", "\uCF54\uC54C\uB77C", "special"),
   R("kangaroo", "\uCEA5\uAC70\uB8E8", "special"),
+  R("tiger", "\uD638\uB791\uC774", "special"),
   R("dragon", "\uC6A9", "legend"),
   R("unicorn", "\uC720\uB2C8\uCF58", "legend"),
   R("kumiho", "\uAD6C\uBBF8\uD638", "legend"),
@@ -4603,7 +5529,7 @@ function chunkAll(frames) {
 }
 var cache2 = /* @__PURE__ */ new Map();
 function spriteSet(id, stage, style = DEFAULT_STYLE) {
-  const key = stage === "egg" ? "egg" : [id, stage === "legend" && !hasLegendForm(id) ? "adult" : stage, style.variant, style.accessory, style.neck ?? "none", style.effect ?? "none", style.effect && style.effect !== "none" ? style.effectPhase ?? 0 : 0].join("/");
+  const key = stage === "egg" ? "egg" : [id, stage === "legend" && !hasLegendForm(id) ? "adult" : stage, style.variant, style.accessory, style.neck ?? "none", style.effect ?? "none", style.effect && style.effect !== "none" || hasLegendFx(style) ? style.effectPhase ?? 0 : 0].join("/");
   const cached = cache2.get(key);
   if (cached)
     return cached;
@@ -4617,8 +5543,10 @@ function spriteSet(id, stage, style = DEFAULT_STYLE) {
     const look = tintLook(d.spec.look, style.variant);
     const frames = d.kind === "quad" ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage);
     const chunked = chunkAll(frames);
-    const withEffect = style.effect && style.effect !== "none" ? Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect, style.effectPhase ?? 0)])) : chunked;
-    made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect) }, frames: withEffect, skin: d.skin };
+    const phase = style.effectPhase ?? 0;
+    const legendFx = hasLegendFx(style) ? Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyLegendFx(v, style, phase)])) : chunked;
+    const withEffect = style.effect && style.effect !== "none" ? Object.fromEntries(Object.entries(legendFx).map(([k, v]) => [k, applyEffect(v, style.effect, phase)])) : legendFx;
+    made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect), ...style.variant === "gold" ? { W: GOLD_SHEEN } : {} }, frames: withEffect, skin: d.skin };
   }
   cache2.set(key, made);
   return made;

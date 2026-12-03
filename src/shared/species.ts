@@ -20,7 +20,7 @@ import { EGG_LOOK, eggFrames } from './art/egg.js';
 import { type Frames } from './art/frames.js';
 import { quadFrames, type Gait } from './art/quad-plan.js';
 import { type QuadSpec } from './art/quadruped.js';
-import { ALPACA, ARCTICFOX, AZURE, BEAR, CAT, COW, DEER, DOG, DRAGON, FOX, HAMSTER, HEDGEHOG, HORSE, KANGAROO, KOALA, KUMIHO, LION, OTTER, PANDA, PIG, QILIN, RABBIT, RACCOON, REDPANDA, SHEEP, SQUIRREL, TORTOISE, TURTLE, UNICORN, WHITETIGER, WOLF } from './art/quad-species.js';
+import { ALPACA, ARCTICFOX, AZURE, BEAR, CAT, COW, DEER, DOG, DRAGON, FOX, GOAT, HAMSTER, HEDGEHOG, HORSE, KANGAROO, KOALA, KUMIHO, LION, MOUSE, OTTER, PANDA, PIG, QILIN, RABBIT, RACCOON, REDPANDA, SHEEP, SQUIRREL, TIGER, TORTOISE, TURTLE, UNICORN, WHITETIGER, WOLF } from './art/quad-species.js';
 import { paletteOf, type Look } from './art/types.js';
 import { SIZE } from './pixel.js';
 import { hasLegendFormRarity, type Rarity } from './rarity.js';
@@ -73,7 +73,11 @@ export type SpeciesId =
   | 'wolf'
   | 'horse'
   | 'koala'
-  | 'kangaroo';
+  | 'kangaroo'
+  // 2026-12 기본 팩 보충(거북이·펭귄이 바다 팩으로 옮겨 가는 자리): 일반 쥐·고급 염소·특별 호랑이
+  | 'mouse'
+  | 'goat'
+  | 'tiger';
 /** 전설(legend)은 히든 동물만 가는 성체 다음 단계다. 히든이 아닌 동물에게 요청하면 성체 그림을 쓴다. */
 export type SpriteStage = 'egg' | 'baby' | 'adult' | 'legend';
 
@@ -136,6 +140,9 @@ const DESIGNS: Record<SpeciesId, Design> = {
   horse: { kind: 'quad', spec: HORSE, gait: 'trot', skin: 'f' },
   koala: { kind: 'quad', spec: KOALA, gait: 'trot', skin: 'f' },
   kangaroo: { kind: 'quad', spec: KANGAROO, gait: 'trot', skin: 'f' },
+  mouse: { kind: 'quad', spec: MOUSE, gait: 'trot', skin: 'f' },
+  goat: { kind: 'quad', spec: GOAT, gait: 'trot', skin: 'f' },
+  tiger: { kind: 'quad', spec: TIGER, gait: 'trot', skin: 'f' },
 };
 
 const R = (id: SpeciesId, name: string, rarity: Rarity): Species => ({ id, name, rarity });
@@ -148,6 +155,7 @@ export const SPECIES: readonly Species[] = [
   R('chick', '병아리', 'common'),
   R('duck', '오리', 'common'),
   R('fox', '여우', 'common'),
+  R('mouse', '쥐', 'common'),
   R('hamster', '햄스터', 'uncommon'),
   R('bear', '곰', 'uncommon'),
   R('pig', '돼지', 'uncommon'),
@@ -155,6 +163,7 @@ export const SPECIES: readonly Species[] = [
   R('hedgehog', '고슴도치', 'uncommon'),
   R('deer', '사슴', 'uncommon'),
   R('cow', '젖소', 'uncommon'),
+  R('goat', '염소', 'uncommon'),
   R('owl', '부엉이', 'rare'),
   R('sheep', '양', 'rare'),
   R('otter', '수달', 'rare'),
@@ -171,6 +180,7 @@ export const SPECIES: readonly Species[] = [
   R('lion', '사자', 'special'),
   R('koala', '코알라', 'special'),
   R('kangaroo', '캥거루', 'special'),
+  R('tiger', '호랑이', 'special'),
   R('dragon', '용', 'legend'),
   R('unicorn', '유니콘', 'legend'),
   R('kumiho', '구미호', 'legend'),

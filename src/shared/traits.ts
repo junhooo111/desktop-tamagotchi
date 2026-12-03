@@ -62,6 +62,9 @@ export const BASE_TRAITS: Readonly<Record<SpeciesId, Base>> = {
   deer: T(1.2, 1.8, 1.1),
   rabbit: T(1.2, 1.6, 1.3),
   squirrel: T(1.2, 1.7, 1.6),
+  mouse: T(1.1, 1.5, 1.6), // 작고 재빠르며 부산하다
+  goat: T(1, 1.5, 1.2), // 가볍게 뛰어다니는 편
+  tiger: T(1.1, 1.9, 0.9), // 평소엔 느긋하다가 뛰면 빠르다
   wolf: T(1.2, 1.7, 1.2),
   kangaroo: T(1.2, 1.8, 1.4),
   horse: T(1.4, 2, 1.3),

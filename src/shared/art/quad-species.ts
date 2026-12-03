@@ -822,3 +822,92 @@ export const KANGAROO: QuadSpec = {
   tailBend: { angle: -35, curl: 0 },
   darkLegs: true, // 손발이 짙은 붉은캥거루
 };
+
+// ---- 2026-12 기본 팩 보충 3종(거북이·펭귄이 바다 팩으로 옮겨 가는 자리) ----
+
+/** 쥐: 작고 둥근 몸, 얼굴에 비해 큰 동그란 귀, 가늘고 긴 회색 꼬리, 수염 */
+export const MOUSE: QuadSpec = {
+  look: makeLook({
+    fur: '#b3adaa',
+    outline: '#3d3436',
+    belly: tone('#f1ebe6'),
+    accent: tone('#eaa9b8'),
+    inner: tone('#f4a6b8'),
+    nose: '#f08aa0',
+    eye: '#2b2326',
+  }),
+  ears: 'round',
+  tail: 'dog',
+  snout: false,
+  whiskers: true,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 20.6, cy: 15.4, rx: 7.2, ry: 5.8 },
+  eyeAt: 0.14,
+  bodyScale: { rx: 0.92, ry: 0.92 },
+  legScale: 0.6,
+  tailScale: 0.5,
+  tailColor: 'F',
+  tailBend: { angle: -18, curl: 8 },
+};
+
+/** 호랑이: 주황 털에 검은 줄무늬, 동글한 귀, 볼 털, 줄무늬 꼬리 */
+export const TIGER: QuadSpec = {
+  look: makeLook({
+    fur: '#f0a23c',
+    outline: '#3a2414',
+    belly: tone('#fff1d6'),
+    accent: tone('#2b1d14'),
+    inner: tone('#ffe0bd'),
+    nose: '#e8758c',
+    eye: '#2b1d14',
+  }),
+  ears: 'round',
+  tail: 'cat',
+  snout: false,
+  whiskers: false,
+  stripes: true,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  markings: 'tiger',
+  mane: 'ruff',
+  ringTail: true,
+  head: { cx: 20.8, cy: 14, rx: 8.2, ry: 6.8 },
+  eyeAt: 0.1,
+  bodyScale: { rx: 1.14, ry: 1.0 },
+  legScale: 0.92,
+  tailScale: 1.15,
+};
+
+/** 염소: 크림색 털, 뒤로 휜 한 쌍의 뿔, 옆으로 처진 귀, 발굽 */
+export const GOAT: QuadSpec = {
+  look: makeLook({
+    fur: '#eee7d8',
+    outline: '#4a3a2e',
+    belly: tone('#fffaf0'),
+    accent: tone('#8a7d70'),
+    inner: tone('#f0c3b6'),
+    beak: tone('#7d6a4f'),
+    nose: '#6e5a52',
+    eye: '#2f2620',
+  }),
+  ears: 'cat',
+  tail: 'rabbit',
+  snout: true,
+  whiskers: false,
+  stripes: false,
+  patch: false,
+  shell: false,
+  haunch: false,
+  socks: false,
+  head: { cx: 21.4, cy: 13.2, rx: 6, ry: 6.2 },
+  bodyScale: { rx: 1.02, ry: 0.96 },
+  legScale: 1.15,
+  horns: 'pair',
+  hooves: true,
+};

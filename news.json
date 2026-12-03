@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.33.0-new-animals",
+      "date": "2026-12-03",
+      "title": "새 동물 3종: 쥐, 염소, 호랑이",
+      "body": "뽑기에 쥐(일반), 염소(고급), 호랑이(특별)가 들어왔어요. 동물은 모두 42종이 됐고, 종마다 걷는 속도와 고유 행동이 달라요.",
+      "en": {
+        "title": "Three new animals: Mouse, Goat and Tiger",
+        "body": "The gacha now has a Mouse (Common), a Goat (Uncommon) and a Tiger (Special). There are 42 animals in total, and each has its own speed and signature move."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.33.0"
+    },
+    {
       "id": "v0.32.0-cosmetics-polish",
       "date": "2026-12-03",
       "title": "꾸미기를 다듬고 전설 꾸미기가 움직여요",
@@ -318,17 +329,6 @@
         "body": "The menu used to appear a while after you right-clicked the pet. It now opens right away."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.2"
-    },
-    {
-      "id": "v0.20.1-website",
-      "date": "2026-11-28",
-      "title": "웹사이트가 열렸어요",
-      "body": "dotchi-pet.vercel.app 에서 내 컬렉션을 보고 뽑기·경매장·친구를 웹에서도 할 수 있어요. 이름은 Dotchi Pet 으로 통일됐어요.",
-      "en": {
-        "title": "The website is open",
-        "body": "At dotchi-pet.vercel.app you can browse your collection and use gacha, the auction house and friends on the web. The name is now Dotchi Pet."
-      },
-      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.1"
     }
   ]
 }
