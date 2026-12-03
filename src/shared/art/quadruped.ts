@@ -7,7 +7,7 @@
  *
  * 자세(shape): stand 서기 · sit 앉기 · lie 엎드리기 · curl 공처럼 말기 · hang 정면으로 매달리기
  */
-import { blank, ellipse, line, markEllipse, part, px, rect, shift, toRows, triangle, type Grid } from '../pixel.js';
+import { blank, ellipse, line, mark, markEllipse, part, px, rect, shift, toRows, triangle, type Grid } from '../pixel.js';
 import { drawBackWings, drawHeadAccessory, drawHorns, wingKind, type Accessory, type Horns } from './accessory.js';
 import { drawNeckAccessory, type Neck } from './extras.js';
 import { drawBackCrest, drawMane, drawMarkings, drawStreamers, paintFur, type Crest, type Mane, type Markings } from './hidden.js';
@@ -129,7 +129,7 @@ function drawLeg(
   far: boolean,
   crouch: number,
 ): void {
-  const stub = r.spec.legScale ?? (r.spec.shell ? 0.62 : 1);
+  const stub = r.spec.legScale ?? (r.spec.shell ? 0.8 : 1);
   const left = Math.round(r.X(x) + l.dx * r.size);
   const top = Math.round(GROUND - (GROUND - r.Y(topY) - crouch * r.size) * r.legMod * stub);
   const bottom = GROUND - Math.round(l.lift * r.size);
@@ -391,9 +391,49 @@ function drawHead(g: Grid, r: Rig, pose: Pose, hc: HeadDims): void {
   }
 }
 
+/** 거북 등딱지의 설계 공간 치수: 높이가 폭의 절반쯤 되는 둥근 돔 */
+const SHELL = { cx: 12.8, rx: 10.2, top: 12, base: 25 };
+
+/**
+ * 거북의 등딱지: 둥근 돔 + 등갑 이음선 + 윗면 하이라이트 + 아래 테두리(배딱지).
+ * 납작한 타원 대신 위로 솟은 돔이어야 거북이로 읽힌다. 그림은 결국 16칸으로 뭉쳐지므로 무늬는 굵고 단순하게 둔다.
+ */
+function drawShell(g: Grid, r: Rig, pose: Pose): void {
+  const cx = r.X(SHELL.cx - pose.stretch * 1.2);
+  const rx = (SHELL.rx + pose.stretch * 1.4) * r.size * (r.baby ? 0.94 : 1);
+  const base = Math.round(r.Y(SHELL.base));
+  const top = r.Y(SHELL.top);
+  const h = base - top;
+  part(
+    g,
+    (t) => {
+      ellipse(t, cx, base, rx, h, 'a');
+      for (let y = base + 1; y < t.length; y++) (t[y] as string[]).fill('.'); // 돔 아래쪽은 잘라 낸다
+      // 등갑 이음선: 세 장으로 나뉜 등딱지(양옆 선은 아래로 갈수록 벌어진다)
+      const u = blank();
+      line(u, cx - rx * 0.3, top + h * 0.1, cx - rx * 0.44, base - 2, 'A', 2);
+      line(u, cx + rx * 0.3, top + h * 0.1, cx + rx * 0.44, base - 2, 'A', 2);
+      line(u, cx - rx * 0.3, top + h * 0.46, cx + rx * 0.3, top + h * 0.46, 'A', 2);
+      for (let y = 0; y < u.length; y++) {
+        for (let x = 0; x < (u[y] as string[]).length; x++) {
+          if ((u[y] as string[])[x] === 'A' && t[y]?.[x] === 'a' && y < base - 1) (t[y] as string[])[x] = 'A';
+        }
+      }
+      markEllipse(t, cx - rx * 0.5, top + h * 0.3, rx * 0.2, h * 0.16, 'h'); // 둥근 등의 윗면 빛
+      // 아래 테두리: 배딱지가 살짝 보이는 밝은 띠
+      mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, 'b');
+    },
+    { outline: 'k', shade: SHADE },
+  );
+}
+
 /** 몸통: 타원 + 배 + 무늬. */
 function drawBody(g: Grid, r: Rig, pose: Pose): void {
   const { spec } = r;
+  if (spec.shell) {
+    drawShell(g, r, pose);
+    return;
+  }
   const m = spec.bodyScale ?? { rx: 1, ry: 1 };
   const cx = r.X(BODY.cx - pose.stretch * 1.2);
   const cy = r.Y(BODY.cy);
@@ -426,13 +466,20 @@ function standing(r: Rig, pose: Pose): Grid {
   const { spec } = r;
   const m = spec.bodyScale ?? { rx: 1, ry: 1 };
   const rb = lowered(r, pose.crouch * r.size);
-  const legTop = BODY.cy + BODY.ry * m.ry - 2;
+  const legTop = spec.shell ? SHELL.base - 1.2 : BODY.cy + BODY.ry * m.ry - 2;
   const s = pose.stretch;
   const c = pose.crouch;
 
-  drawLeg(g, r, 14.6 + s * 1.2, legTop, 3, pose.legs.ff, true, c);
-  drawLeg(g, r, 10.2 - s * 1.2, legTop, 3, pose.legs.bf, true, c);
-  drawTail(g, rb, pose, { x: BODY.cx - BODY.rx * m.rx + 1 - s * 1.2, y: BODY.cy - 1.5 });
+  // 거북은 등딱지가 길쭉해서 앞다리 둘·뒷다리 둘을 떨어뜨려 놓아야 네 다리가 따로 보인다
+  const lx = spec.shell ? { ff: 14.4, bf: 8, fn: 18.6, bn: 4.4 } : { ff: 14.6, bf: 10.2, fn: 18.8, bn: 6.4 };
+  drawLeg(g, r, lx.ff + s * 1.2, legTop, 3, pose.legs.ff, true, c);
+  drawLeg(g, r, lx.bf - s * 1.2, legTop, 3, pose.legs.bf, true, c);
+  drawTail(g, rb, pose, spec.shell ? { x: SHELL.cx - SHELL.rx + 2 - s * 1.2, y: SHELL.base - 1.4 } : { x: BODY.cx - BODY.rx * m.rx + 1 - s * 1.2, y: BODY.cy - 1.5 });
+  if (spec.shell) {
+    // 등딱지 앞에서 쭉 뻗어 나온 목(머리보다 먼저, 등딱지보다 나중에 가려지도록)
+    const hd = headOf(spec);
+    part(g, (t) => ellipse(t, rb.X(SHELL.cx + SHELL.rx - 1.2 + s * 1.2), rb.Y(hd.cy + 1.2), 3.6 * r.size, 2.6 * r.size * r.headMod, 'f'), { outline: 'k', shade: SHADE });
+  }
   drawBody(g, rb, pose);
   drawBackWings(g, wingKind(spec), r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
   drawBackCrest(g, spec.crest, r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
@@ -443,9 +490,9 @@ function standing(r: Rig, pose: Pose): Grid {
       { outline: 'k', shade: SHADE },
     );
   }
-  drawLeg(g, r, 18.8 + s * 1.2, legTop, 3, pose.legs.fn, false, c);
+  drawLeg(g, r, lx.fn + s * 1.2, legTop, 3, pose.legs.fn, false, c);
   if (!spec.haunch) {
-    drawLeg(g, r, 6.4 - s * 1.2, legTop, 3, pose.legs.bn, false, c);
+    drawLeg(g, r, lx.bn - s * 1.2, legTop, 3, pose.legs.bn, false, c);
   } else {
     part(
       g,

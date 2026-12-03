@@ -147,3 +147,62 @@ describe('resolvePose: 날기', () => {
     expect(resolvePose(view({ mode: 'fall' }), 0).frame).toBe('fall');
   });
 });
+
+describe('resolvePose: 종 고유 행동', () => {
+  const at = (play: MotionView['play'], age: number, over: Partial<MotionView> = {}) => resolvePose(view({ mode: 'play', play, since: 1_000, ...over }), 1_000 + age);
+
+  it('소리 내기: 입을 열었다 닫으며 음표 효과를 낸다', () => {
+    expect([0, 240, 480].map((a) => at('call', a).frame)).toEqual(['happyA', 'idleA', 'happyA']);
+    expect(at('call', 0).fx).toBe('notes');
+  });
+
+  it('미끄러지기: 배를 깔고 눕고 빙판 효과를 낸다', () => {
+    expect(at('slide', 100)).toMatchObject({ frame: 'sleepA', fx: 'ice', zzz: false });
+  });
+
+  it('덮치기: 웅크려 엉덩이를 씰룩이다가 도약해 포물선을 그린다', () => {
+    expect(at('pounce', 100).frame).toBe('jumpCrouch');
+    expect(at('pounce', 100).dy).toBe(0);
+    const peak = at('pounce', 1_400 * 0.8);
+    expect(peak.frame).toBe('jumpPeak');
+    expect(peak.dy).toBeLessThan(0);
+  });
+
+  it('크게 뛰며 나아가기: 일반 점프보다 높이 뛴다', () => {
+    expect(at('bound', 350).dy).toBeLessThanOrEqual(-8);
+    expect(at('bound', 0).frame).toBe('jumpCrouch');
+  });
+
+  it('빙글빙글: 달리는 프레임으로 방향을 계속 바꾼다', () => {
+    expect(at('spin', 0).orientation.flip).toBe(false);
+    expect(at('spin', 300).orientation.flip).toBe(true);
+    expect(at('spin', 0).frame).toMatch(/^run/);
+  });
+
+  it('몸 털기는 한동안 좌우로 떨다가 멈춘다', () => {
+    const shaking = [0, 45, 90, 135].map((a) => at('shake', a).dx);
+    expect(new Set(shaking).size).toBeGreaterThan(1);
+    expect(at('shake', 1_300).dx).toBe(0);
+  });
+
+  it('먹기: 열매는 먹이를 놓고, 잎사귀는 잎 효과를 낸다', () => {
+    expect(at('munch', 0)).toMatchObject({ food: true, fx: 'none' });
+    expect(at('leaf', 0)).toMatchObject({ food: false, fx: 'leaf' });
+  });
+
+  it('물에 둥둥(거품)·뽐내기(반짝임)·뒹굴기', () => {
+    expect(at('float', 0)).toMatchObject({ frame: 'sleepA', bubbles: true, zzz: false });
+    expect(at('display', 0)).toMatchObject({ fx: 'sparkle' });
+    expect(at('wallow', 0).frame).toMatch(/^sleep/);
+  });
+
+  it('숨기: 몸을 말고 있다가 빼꼼 내다본다', () => {
+    expect(at('hide', 500).frame).toBe('curl');
+    expect(at('hide', 2_500).frame).toMatch(/^idle/);
+  });
+
+  it('기존 놀이와 일반 동작은 효과가 없다', () => {
+    expect(at('hop', 0).fx).toBe('none');
+    expect(resolvePose(view(), 0).fx).toBe('none');
+  });
+});

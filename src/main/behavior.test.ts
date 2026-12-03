@@ -453,3 +453,52 @@ describe('종별 움직임 특성', () => {
     expect(t.mode).toBe('dizzy');
   });
 });
+
+describe('종 고유 행동', () => {
+  const sigs = ['slide', 'call'] as const;
+
+  it('쉬다가 고유 행동을 고르면 그 놀이를 시작한다(고유 행동이 없는 종은 고르지 않는다)', () => {
+    const kinds = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const r = step(base({ mode: 'idle', until: 0 }), ctxOf({ rng: seq(i / 200, ((i * 37) % 100) / 100, 0.5, 0.5, 0.5, 0.5), signatures: sigs }));
+      if (r.mode === 'play') kinds.add(r.play);
+    }
+    expect(kinds.has('slide')).toBe(true);
+    expect(kinds.has('call')).toBe(true);
+    for (let i = 0; i < 200; i++) {
+      const r = step(base({ mode: 'idle', until: 0 }), ctxOf({ rng: seq(i / 200, 0.5, 0.5, 0.5, 0.5, 0.5) }));
+      if (r.mode === 'play') expect(['hop', 'roll', 'look']).toContain(r.play);
+    }
+  });
+
+  it('놀아 주기(메뉴)는 고유 행동이 있는 종이면 주로 그것을 보여 준다', () => {
+    expect(trigger(base(), 'play', ctxOf({ rng: seq(0.1, 0.1), signatures: ['slide'] })).play).toBe('slide');
+    expect(trigger(base(), 'play', ctxOf({ rng: seq(0.9, 0.1), signatures: ['slide'] })).play).toBe('hop'); // 40% 는 공통 놀이
+    expect(trigger(base(), 'play', ctxOf({ rng: seq(0.1, 0.1) })).play).toBe('hop');
+  });
+
+  it('미끄러지기는 빠르게 앞으로 나아가되 화면 밖으로 나가지 않는다', () => {
+    const sliding = base({ mode: 'play', play: 'slide', dir: 'right', x: 100, since: 10_000, until: 99_999 });
+    expect(step(sliding, ctxOf({ dtMs: 1000 })).x).toBeCloseTo(100 + SPEED.slide);
+    expect(step({ ...sliding, x: 990 }, ctxOf({ dtMs: 1000 })).x).toBe(1000 - SIZE);
+    expect(SPEED.slide).toBeGreaterThan(SPEED.run);
+  });
+
+  it('덮치기는 웅크려 노리는 동안 제자리이고 도약할 때만 앞으로 나간다', () => {
+    const p = base({ mode: 'play', play: 'pounce', dir: 'right', x: 100, since: 10_000, until: 99_999 });
+    expect(step(p, ctxOf({ now: 10_100, dtMs: 1000 })).x).toBe(100);
+    expect(step(p, ctxOf({ now: 10_000 + 1_200, dtMs: 1000 })).x).toBeGreaterThan(100);
+  });
+
+  it('통통 뛰며 나아가기는 종의 뛰는 속도 배율을 따른다', () => {
+    const b = base({ mode: 'play', play: 'bound', dir: 'right', x: 100, since: 10_000, until: 99_999 });
+    const t = (run: number) => ({ walk: 1, run, fly: 1, energy: 1, canFly: false });
+    expect(step(b, ctxOf({ dtMs: 1000, traits: t(2) })).x).toBeGreaterThan(step(b, ctxOf({ dtMs: 1000, traits: t(1) })).x);
+  });
+
+  it('제자리 놀이(소리·털기·먹기 …)는 움직이지 않는다', () => {
+    for (const play of ['call', 'shake', 'munch', 'leaf', 'float', 'display', 'hide', 'wallow', 'spin'] as const) {
+      expect(step(base({ mode: 'play', play, x: 100, since: 10_000, until: 99_999 }), ctxOf({ dtMs: 1000 })).x, play).toBe(100);
+    }
+  });
+});

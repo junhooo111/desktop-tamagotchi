@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.30.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.31.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -55,7 +55,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 
 | | |
 |---|---|
-| What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult. Each animal moves at its own pace (a turtle is slow and laid-back, a horse is fast), and birds and winged animals really fly (peacocks, penguins and chicks cannot) |
+| What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult. Each animal moves at its own pace (a turtle is slow and laid-back, a horse is fast), and birds and winged animals really fly (peacocks, penguins and chicks cannot). Every animal also has its own signature moves (penguins belly-slide, parrots sing) |
 | Collecting | Collect 39 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
 | Dressing up | 37 accessories, 12 neck items, 9 effects, 22 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades, earned through achievements or gacha. A closet-style screen lets you try them on |
 | Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |

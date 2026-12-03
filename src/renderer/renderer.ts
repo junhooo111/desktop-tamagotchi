@@ -142,6 +142,7 @@ function drawGlyph(rows: readonly string[], x: number, y: number, unit: number, 
 const NOTE = ['..##', '..#.', '..#.', '##..', '##..'];
 const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
 const BERRY = ['..G..', '.###.', '#####', '#####', '.###.'];
+const LEAF = ['...##', '..###', '.###.', '###..', '#.#..'];
 
 /** 좋아서 하트 두 개가 머리 위로 떠오르며 사라진다. */
 function drawHearts(centerX: number, top: number, now: number, unit: number): void {
@@ -152,6 +153,28 @@ function drawHearts(centerX: number, top: number, now: number, unit: number): vo
 }
 
 const STAR = ['.#.', '###', '.#.'];
+
+/** 소리를 낼 때 음표 세 개가 머리 위로 떠오르며 사라진다. */
+function drawNotes(centerX: number, top: number, now: number, unit: number): void {
+  const colors = ['#7a5cff', '#ff6b8b', '#2fa8ff'];
+  colors.forEach((color, i) => {
+    const t = ((now / 1_100 + i / 3) % 1 + 1) % 1;
+    drawGlyph(NOTE, Math.round(centerX + (i - 1) * 9 * unit + Math.sin(t * 6 + i) * 2 * unit - 2 * unit), Math.round(top - 4 * unit - t * 12 * unit), unit, color, 1 - t * 0.7);
+  });
+}
+
+/** 미끄러질 때 바닥에 깔린 빙판과, 뒤로 흩날리는 얼음 조각. */
+function drawIce(fig: { x0: number; x1: number }, groundY: number, flip: boolean, now: number, unit: number): void {
+  ctx.globalAlpha = 0.6;
+  ctx.fillStyle = '#cfefff';
+  ctx.fillRect(Math.round(fig.x0 - 6 * unit), Math.round(groundY - 2 * unit), Math.round(fig.x1 - fig.x0 + 12 * unit), Math.round(2 * unit));
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 3; i++) {
+    const phase = ((now / 260 + i / 3) % 1 + 1) % 1;
+    const x = flip ? fig.x1 + (2 + i * 5) * unit : fig.x0 - (2 + i * 5) * unit - 3 * unit;
+    drawGlyph(STAR, Math.round(x), Math.round(groundY - (4 + (i % 2) * 4) * unit - phase * 3 * unit), unit, '#aeeaff', 1 - phase * 0.8);
+  }
+}
 
 /** 전설 단계의 오라: 몸 둘레에서 금빛 반짝임이 깜빡인다. */
 function drawAura(rect: { x: number; y: number; size: number }, now: number): void {
@@ -264,6 +287,13 @@ function draw(now: number): void {
   if (pose.zzz) drawZzz({ x: rect.x, y: top, size: rect.size }, now);
   if (pose.alert) drawAlert(centerX, top, Math.floor(now / 300) % 2 === 0 ? 0 : -2);
   if (pose.hearts) drawHearts(centerX, top, now, scale);
+  if (pose.fx === 'notes') drawNotes(centerX, top, now, scale);
+  if (pose.fx === 'sparkle' && view.stage !== 'legend') drawAura({ x: offsetX, y: offsetY, size: rect.size }, now);
+  if (pose.fx === 'ice' && figure) drawIce(figure, rect.y + rect.size, pose.orientation.flip, now, scale);
+  if (pose.fx === 'leaf' && figure) {
+    const front = pose.orientation.flip ? figure.x0 - 5 * scale - 1 : figure.x1 + 1;
+    drawGlyph(LEAF, Math.round(front), Math.round(rect.y + rect.size - 5 * scale - 1), scale, '#4fae5a');
+  }
   if (pose.dizzy) drawDizzy(centerX, top, now, scale);
   drawCompanion(view, pose, rect, scale, now);
   drawPropNear(view, pose, rect, scale, now);

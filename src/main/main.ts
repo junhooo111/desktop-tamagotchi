@@ -140,6 +140,7 @@ import {
 } from './behavior.js';
 import { FEED_PORT_DEFAULT, startFeedServer, type FeedServer } from './feed-server.js';
 import { COUPON_MAX_USE } from '../shared/fusion.js';
+import { signaturesOf } from '../shared/signatures.js';
 import { traitsOf } from '../shared/traits.js';
 import { petTargetFor } from './inspect-target.js';
 import { loadGrowth, saveGrowth } from './growth-store.js';
@@ -362,9 +363,8 @@ function currentView(): PetView {
 // ---- FE 지식 말풍선 ----
 
 function tipPayload(tip: Tip): TipBubble {
-  const seen = progress.tipsSeen.includes(tip.id);
   const text = tipText(tip, currentLang());
-  return { title: text.title, body: text.body, code: text.code, xp: seen ? 0 : LEARN_XP.tip };
+  return { title: text.title, body: text.body, code: text.code, xp: LEARN_XP.tip };
 }
 
 function sendTip(): void {
@@ -393,20 +393,18 @@ function earnLearningCoins(kinds: Array<'confirm' | 'quiz_bonus' | 'fixed' | 'ti
   });
 }
 
-/** 말풍선의 `확인`: 처음 읽는 지식이면 경험치를 주고, 말풍선을 지운다. */
+/** 말풍선의 `확인`: 읽은 지식이어도(모두 읽은 뒤에도) 확인할 때마다 경험치와 게임머니를 주고, 말풍선을 지운다. */
 function confirmTip(): void {
   const current = pendingTip;
   if (!current) return;
   const firstRead = !progress.tipsSeen.includes(current.tip.id);
   missionReport('learn');
-  if (firstRead) {
-    const result = learn(applyElapsedInPlace(), 'tip');
-    pet = result.pet;
-    say(result.message);
-    earnLearningCoins(['tip']);
-    persist();
-    updateTray();
-  }
+  const result = learn(applyElapsedInPlace(), 'tip');
+  pet = result.pet;
+  say(result.message);
+  earnLearningCoins(['tip']);
+  persist();
+  updateTray();
   progress = markTipSeen(progress, current.tip.id);
   persistProgress();
   if (firstRead) recordGrowth({ kind: 'tip' });
@@ -766,6 +764,8 @@ function stepContext(now: number, dtMs: number): StepContext {
     stage: stageOf(pet),
     // 종마다 다른 걸음 빠르기·활동성·날기(지금 보이는 모습 기준: 전설 단계 날개는 보일 때부터 난다)
     traits: traitsOf(pet.speciesId, effectiveStage(stageOf(pet), settings.displayStage)),
+    // 종마다 고유한 행동(펭귄 미끄러지기·앵무새 노래 …)
+    signatures: signaturesOf(pet.speciesId, stageOf(pet)),
   };
 }
 

@@ -5,7 +5,7 @@
  * 행동: 가만히(idle) · 걷기 · 뛰기 · 졸기 · 자기 · 벽 타기 · 미끄러지기 · 놀기 ·
  *       마우스에 매달리기 · 떨어지기 · 잡혀 있기(carried)
  */
-import type { Dir, Mode, PlayKind, Surface } from '../shared/motion.js';
+import { POUNCE_MS, POUNCE_WIND, type Dir, type Mode, type PlayKind, type Surface } from '../shared/motion.js';
 import type { Stage } from '../shared/pet.js';
 import { DEFAULT_TRAITS, type MoveTraits } from '../shared/traits.js';
 
@@ -65,10 +65,12 @@ export interface StepContext {
   stage: Stage;
   /** 이 종의 움직임 특성(속도 배율·활동성·날 수 있는지). 없으면 모두 평균이다. */
   traits?: MoveTraits;
+  /** 이 종 고유의 행동들(펭귄의 미끄러지기·앵무새의 노래 …). 없으면 공통 놀이만 한다. */
+  signatures?: readonly PlayKind[];
 }
 
 /** 초당 이동 픽셀 */
-export const SPEED = { walk: 35, run: 100, climb: 28, slip: 100, roll: 32, fly: 90 } as const;
+export const SPEED = { walk: 35, run: 100, climb: 28, slip: 100, roll: 32, fly: 90, slide: 150, bound: 70, pounce: 170 } as const;
 /** 날 때 이 높이(px)보다 느리게 떨어진다: 날 수 있는 동물이 떨어질 때의 최대 낙하 속도 */
 export const GLIDE_VY = 140;
 /** 이 거리(펫 크기 배수)보다 멀리 뛰어가야 하면 날 수 있는 동물은 날아간다 */
@@ -104,7 +106,23 @@ export const WASH_MS = 3_000;
 /** 산책 중 마우스 옆에서 이만큼(펫 크기 배수) 떨어져 따라간다 */
 const FOLLOW_GAP = 1.4;
 
-const PLAY_MS: Record<PlayKind, number> = { hop: 1_800, roll: 1_600, look: 2_400 };
+const PLAY_MS: Record<PlayKind, number> = {
+  hop: 1_800,
+  roll: 1_600,
+  look: 2_400,
+  call: 2_800,
+  slide: 1_500,
+  pounce: 2_800,
+  bound: 2_100,
+  spin: 1_800,
+  shake: 1_600,
+  munch: 2_400,
+  leaf: 3_000,
+  float: 3_200,
+  display: 2_600,
+  hide: 3_000,
+  wallow: 2_400,
+};
 
 const rand = (rng: () => number, lo: number, hi: number): number => lo + rng() * (hi - lo);
 const horizontal = (d: Dir): Dir => (d === 'left' ? 'left' : 'right');
@@ -235,6 +253,13 @@ function startTravel(
 
 function startPlay(s: BehaviorState, ctx: StepContext, kind: PlayKind): BehaviorState {
   return { ...s, mode: 'play', play: kind, surface: 'floor', dir: horizontal(s.dir), since: ctx.now, until: ctx.now + PLAY_MS[kind] };
+}
+
+/** 이 종 고유의 행동 중 하나(없으면 null). 있을 때만 난수를 쓴다. */
+function pickSignature(ctx: StepContext): PlayKind | null {
+  const sigs = ctx.signatures;
+  if (!sigs || sigs.length === 0) return null;
+  return sigs[Math.min(sigs.length - 1, Math.floor(ctx.rng() * sigs.length))] ?? null;
 }
 
 function randomPlay(rng: () => number, egg: boolean): PlayKind {
@@ -435,7 +460,8 @@ export function trigger(s: BehaviorState, what: Trigger, ctx: StepContext): Beha
     case 'climb':
       return startWallRoute(s, ctx);
     case 'play':
-      return startPlay(s, ctx, randomPlay(ctx.rng, false));
+      // 고유 행동이 있는 종은 절반 넘게 그것을 보여 준다
+      return startPlay(s, ctx, (ctx.signatures?.length && ctx.rng() < 0.6 ? pickSignature(ctx) : null) ?? randomPlay(ctx.rng, false));
   }
 }
 
@@ -564,6 +590,8 @@ function stepIdle(s: BehaviorState, ctx: StepContext): BehaviorState {
     [10 / e, () => ({ ...s, mode: 'sit', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 4_000, 9_000) / e })],
     [8 / e, () => ({ ...s, mode: 'doze', surface: 'floor', since: ctx.now, until: ctx.now + rand(ctx.rng, 3_000, 7_000) })],
     [14 * e, () => startPlay(s, ctx, randomPlay(ctx.rng, false))],
+    // 이 종만의 행동(펭귄은 미끄러지고 앵무새는 노래한다)
+    [(ctx.signatures?.length ?? 0) > 0 ? 12 * e : 0, () => startPlay(s, ctx, pickSignature(ctx) ?? 'hop')],
     // 날 수 있는 동물은 벽을 기어오르는 대신 날아다닌다
     [(flies ? 3 : 13) * e, () => startWallRoute(s, ctx)],
     [flies ? 14 * e : 0, () => startRoute(s, ctx, 'fly')],
@@ -637,12 +665,31 @@ function stepSlip(s: BehaviorState, ctx: StepContext): BehaviorState {
   return { ...s, y };
 }
 
+/** 놀면서 앞으로 나아가는 속도(px/s). 제자리에서 하는 놀이는 0 이다. */
+function playSpeed(s: BehaviorState, ctx: StepContext): number {
+  const t = traitsOf(ctx);
+  switch (s.play) {
+    case 'roll':
+      return SPEED.roll * t.walk;
+    case 'slide':
+      return SPEED.slide;
+    case 'bound':
+      return SPEED.bound * t.run;
+    case 'pounce':
+      // 웅크려 노리는 동안은 제자리, 도약할 때만 앞으로 튀어 나간다
+      return ((ctx.now - s.since) % POUNCE_MS) / POUNCE_MS >= POUNCE_WIND ? SPEED.pounce * t.run : 0;
+    default:
+      return 0;
+  }
+}
+
 function stepPlay(s: BehaviorState, ctx: StepContext): BehaviorState {
   if (ctx.now >= s.until) return toIdle(s, ctx, 800, 2_500);
-  if (s.play !== 'roll') return s;
+  const speed = playSpeed(s, ctx);
+  if (speed === 0) return s;
   const area = currentArea(s, ctx);
   const dirSign = s.dir === 'left' ? -1 : 1;
-  let x = s.x + (dirSign * SPEED.roll * traitsOf(ctx).walk * ctx.dtMs) / 1000;
+  let x = s.x + (dirSign * speed * ctx.dtMs) / 1000;
   if (area) x = Math.min(Math.max(x, area.x), area.x + area.width - ctx.size);
   return { ...s, x };
 }

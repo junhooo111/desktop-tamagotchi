@@ -3,7 +3,7 @@
  * 렌더러는 이 결과대로 그리기만 한다. 몸의 움직임(웅크림·다리·꼬리·귀)은 프레임 그림 안에 들어 있고,
  * 여기서는 어떤 프레임을 얼마나 빠르게 돌려 쓸지와 화면 위치 보정만 정한다.
  */
-import { orientationOf, type Dir, type Mode, type Orientation, type PlayKind, type Surface } from './motion.js';
+import { BOUND_MS, orientationOf, POUNCE_MS, POUNCE_WIND, type Dir, type Mode, type Orientation, type PlayKind, type Surface } from './motion.js';
 import type { FrameName } from './art/frames.js';
 
 export interface MotionView {
@@ -16,6 +16,9 @@ export interface MotionView {
   /** 날 수 있는 모습인가(날개 달린 종). 떨어질 때 허둥대지 않고 날개를 펴서 내려온다. */
   flies?: boolean;
 }
+
+/** 몸 밖에 덧그리는 효과: 음표(소리) · 반짝임(뽐내기) · 빙판과 얼음 조각(미끄러지기) · 잎사귀(먹기) */
+export type PoseFx = 'none' | 'notes' | 'sparkle' | 'ice' | 'leaf';
 
 export interface Pose {
   frame: FrameName;
@@ -37,6 +40,8 @@ export interface Pose {
   dizzy: boolean;
   /** 씻는 중이라 거품이 떠오른다 */
   bubbles: boolean;
+  /** 종 고유 행동의 효과 */
+  fx: PoseFx;
 }
 
 const WALK: readonly FrameName[] = ['walk1', 'walk2', 'walk3', 'walk4'];
@@ -82,6 +87,7 @@ export function resolvePose(v: MotionView, now: number): Pose {
     food: false,
     dizzy: false,
     bubbles: false,
+    fx: 'none',
     ...extra,
   });
   const blink = now % 3600 < 140;
@@ -155,5 +161,51 @@ function playPose(
       const dir = Math.floor(age / LOOK_MS) % 2 === 0 ? v.dir : opposite(v.dir);
       return make(pick(IDLE, age, 650), { orientation: orientationOf(v.surface, dir) });
     }
+    // ---- 종 고유 행동: 새 그림 없이 기존 프레임·움직임·효과로 보여 준다 ----
+    case 'call': {
+      // 부리·입을 열었다 닫으며 음표를 날린다
+      const open = Math.floor(age / 240) % 2 === 0;
+      return make(open ? 'happyA' : 'idleA', { dy: open ? -1 : 0, fx: 'notes' });
+    }
+    case 'slide':
+      // 배를 깔고 빙판 위를 쭉 미끄러진다(이동은 behavior)
+      return make('sleepA', { dy: 1, fx: 'ice' });
+    case 'pounce': {
+      const p = (age % POUNCE_MS) / POUNCE_MS;
+      if (p < POUNCE_WIND) return make('jumpCrouch', { dx: Math.floor(age / 90) % 2 === 0 ? 1 : -1 }); // 엉덩이를 씰룩
+      const q = (p - POUNCE_WIND) / (1 - POUNCE_WIND);
+      return make(q < 0.3 ? 'jumpUp' : q < 0.7 ? 'jumpPeak' : 'jumpDown', { dy: 0 - Math.round(6 * Math.sin(Math.PI * q)) });
+    }
+    case 'bound': {
+      // 일반 점프보다 빠르고 높게, 앞으로 나아가며 통통 뛴다
+      const p = (age % BOUND_MS) / BOUND_MS;
+      const frame: FrameName = p < 0.15 ? 'jumpCrouch' : p < 0.4 ? 'jumpUp' : p < 0.65 ? 'jumpPeak' : p < 0.9 ? 'jumpDown' : 'jumpCrouch';
+      const arc = p >= 0.15 && p < 0.9 ? Math.sin((Math.PI * (p - 0.15)) / 0.75) : 0;
+      return make(frame, { dy: 0 - Math.round(9 * arc) });
+    }
+    case 'spin': {
+      // 제자리에서 뛰며 자꾸 방향을 바꾼다(꼬리를 잡으려는 듯)
+      const flipped = Math.floor(age / 260) % 2 === 1;
+      return make(pick(RUN, age, 80), { orientation: { flip: base.flip !== flipped, quarter: base.quarter } });
+    }
+    case 'shake': {
+      // 부르르 털다가 멈춘다
+      const shaking = age % 1_600 < 1_100;
+      return make(pick(IDLE, age, 650), { dx: shaking ? (Math.floor(age / 45) % 2 === 0 ? 1 : -1) : 0 });
+    }
+    case 'munch':
+      return make(pick(EAT, age, 240), { food: true });
+    case 'leaf':
+      return make(pick(EAT, age, 300), { fx: 'leaf' });
+    case 'float':
+      // 물에 누워 거품 속에서 둥실둥실
+      return make('sleepA', { bubbles: true, dy: Math.round(Math.sin(age / 450)) });
+    case 'display':
+      return make(pick(HAPPY, age, 200), { fx: 'sparkle', dy: Math.floor(age / 200) % 2 === 0 ? -1 : 0, dx: Math.round(Math.sin(age / 120)) });
+    case 'hide':
+      // 몸을 말아 숨었다가 빼꼼 내다본다
+      return age % 3_000 < 1_900 ? make('curl', { dx: Math.floor(age / 500) % 2 === 0 ? 0 : 1 }) : make(pick(IDLE, age, 650));
+    case 'wallow':
+      return make(pick(SLEEP, age, 400), { dx: Math.floor(age / 140) % 2 === 0 ? 1 : -1 });
   }
 }

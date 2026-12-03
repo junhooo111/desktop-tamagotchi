@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.31.0-signature-moves",
+      "date": "2026-12-03",
+      "title": "동물마다 고유한 행동이 생겼어요",
+      "body": "펭귄은 배로 미끄러지고 앵무새는 노래해요. 고양이는 덮치고 토끼는 통통 뛰고 수달은 물에 둥둥 떠요. 거북이는 등딱지를 새로 다듬었고, FE 지식은 다 읽은 뒤에도 확인할 때마다 보상을 줘요.",
+      "en": {
+        "title": "Every animal has its own signature moves",
+        "body": "Penguins belly-slide and parrots sing. Cats pounce, rabbits bound, otters float. The turtle got a new shell, and FE tips now give rewards every time you confirm, even after reading them all."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.31.0"
+    },
+    {
       "id": "v0.30.0-movement-treats",
       "date": "2026-12-02",
       "title": "동물마다 움직임이 달라지고 새가 날아요",
@@ -318,17 +329,6 @@
         "body": "The app is now called Dotchi. Your pet data and login carry over. You can turn on anonymous error reports in Settings (off by default)."
       },
       "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.20.0"
-    },
-    {
-      "id": "v0.19.1-polish",
-      "date": "2026-11-28",
-      "title": "친구 카드와 옷장 화면을 다듬었어요",
-      "body": "친구 카드의 버튼 글자가 꺾이던 것을 고치고, 옷장 미리보기에서 소품이 펫을 가리지 않게 했어요. 설정의 친구 펫 안내도 바로잡았어요.",
-      "en": {
-        "title": "Friend card and wardrobe polish",
-        "body": "Fixed friend-card button text wrapping, made props stop covering the pet in the wardrobe preview, and corrected the friend pet setting text."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.19.1"
     }
   ]
 }

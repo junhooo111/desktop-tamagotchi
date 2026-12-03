@@ -90,7 +90,7 @@ export const TURTLE: QuadSpec = {
   shell: true,
   haunch: false,
   socks: false,
-  head: { cx: 25.2, cy: 22, rx: 4.8, ry: 4.4 },
+  head: { cx: 25.4, cy: 19.8, rx: 4.2, ry: 3.8 },
   bodyScale: { rx: 1.06, ry: 1.12 },
 };
 
@@ -354,7 +354,7 @@ export const TORTOISE: QuadSpec = {
   shell: true,
   haunch: false,
   socks: false,
-  head: { cx: 25.2, cy: 22, rx: 4.8, ry: 4.4 },
+  head: { cx: 25.4, cy: 19.8, rx: 4.2, ry: 3.8 },
   bodyScale: { rx: 1.06, ry: 1.12 },
 };
 
