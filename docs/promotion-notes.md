@@ -64,6 +64,8 @@ A species is a small spec (body shape, ears, tail, colors), not a drawing. The e
 
 Hats, neck items, effects and props are placed on top of the generated frames, so every outfit works on every animal and every pose. Color variants are palette tints.
 
+Headwear is drawn relative to each animal's head size and then snapped to the same 2x2-pixel grid as the body, so a cap, a chef hat or a pair of wings keeps the animals' pixel size instead of looking sharper than the pet wearing it. Legendary items go one step further: they animate when worn (wings flap, flame crowns flicker, necklaces glint) by post-processing the finished frames in two phases.
+
 (여기에 `docs/images/gif/wardrobe.gif` 또는 `zoo.gif`)
 
 ## Why this was worth it
@@ -78,6 +80,9 @@ Code: https://github.com/junhooo111/dotchi-pet
 (본문 영어 문장은 올리기 전에 직접 읽고 어색한 부분을 고칠 것. 코드 예시와 숫자는 저장소 코드에서 확인해서 채우기.)
 
 ## 개발 쪽 현황(참고)
+- v0.30.0: 종별 이동속도·활동성, 새 종류는 날아다님.
+- v0.31.0: 종마다 고유 행동(펭귄은 배로 미끄러지기, 앵무새는 노래 등 39종 모두), 거북이·현무 그림 다듬기, FE 지식 확인 보상. 홍보 글에 "동물마다 습성에 맞는 행동이 있다"를 넣을 수 있음.
+- v0.32.0(2026-12-03): 머리·목 장식을 동물과 같은 도트 크기로 다시 그림, 전설 꾸미기 고유 애니메이션(날개 파닥·불꽃 왕관 일렁임 등), 크리스마스 소품 보강, 친구 펫도 벽타기·매달리기. 영상·GIF 에 전설 꾸미기를 입은 모습을 쓰면 눈에 잘 띔(docs/images/gif/wardrobe.gif 는 아직 옛 그림이라 다시 만들지 확인).
 - v0.29.0: 크리스마스 이벤트(2026-12-02 12:00 ~ 12-27 0시 KST). 하루 1개씩 한정 꾸미기 6종.
 - v0.29.1: 내 펫 목록 초상화가 꾸미기를 입고 움직임.
 - 이벤트 선물이 실제 계정에 잘 오는지는 12시 이후 확인 필요(SQL 테스트로만 검증함).
