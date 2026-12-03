@@ -5,6 +5,7 @@
 import { mix, type Tone } from './color.js';
 import { ACCESSORIES, ACCESSORY_COLORS, type Accessory } from './accessory.js';
 import { EFFECT_COLORS, NECK_COLORS, type Effect, type Neck } from './extras.js';
+import { FINE_ACCENT } from './accessory-fine.js';
 import type { Look } from './types.js';
 
 export type Variant = 'default' | 'pastel' | 'deep' | 'mono' | 'sepia' | 'sakura' | 'ocean' | 'gold';
@@ -75,7 +76,24 @@ export function tintLook(look: Look, variant: Variant): Look {
 /** 팔레트에 더할 목 장식 색(N, M)과 1칸 디테일 색(Q 밝은 면, R 어두운 면) */
 export function neckPalette(neck: Neck | undefined): Record<string, string> {
   const c = NECK_COLORS[neck ?? 'none'];
-  return { ...c, Q: mix(c.N, '#ffffff', 0.65), R: mix(c.N, '#2a1f33', 0.4) };
+  const accent = neck === 'rainbowscarf' ? '#ffd34a' : c.M;
+  const sub = neck === 'daisychain' ? '#5fb55f' : c.M;
+  return {
+    ...c,
+    Q: mix(c.N, '#ffffff', 0.65),
+    R: mix(c.N, '#2a1f33', 0.4),
+    // 1칸 도트 목 장식(accessory-fine.ts): y 윤곽, c·d·j 주색, l·q·s 보조색, u·v·x 포인트색
+    y: '#2a1f33',
+    c: c.N,
+    d: mix(c.N, '#ffffff', 0.5),
+    j: mix(c.N, '#2a1f33', 0.3),
+    l: sub,
+    q: mix(sub, '#ffffff', 0.5),
+    s: mix(sub, '#2a1f33', 0.3),
+    u: accent,
+    v: mix(accent, '#ffffff', 0.5),
+    x: mix(accent, '#2a1f33', 0.3),
+  };
 }
 
 /** 팔레트에 더할 효과 색(U, V) */
@@ -86,5 +104,21 @@ export function effectPalette(effect: Effect | undefined): Record<string, string
 /** 팔레트에 더할 장식 색(X, Y)과 1칸 디테일 색(H 밝은 면, S 어두운 면) */
 export function accessoryPalette(acc: Accessory): Record<string, string> {
   const c = ACCESSORY_COLORS[acc];
-  return { ...c, H: mix(c.X, '#ffffff', 0.65), S: mix(c.X, '#2a1f33', 0.4) };
+  const accent = FINE_ACCENT[acc] ?? '#ffd34a';
+  const warm = acc === 'halo'; // 후광은 어두워지지 않고 따뜻한 금빛으로
+  const shades = (base: string, n: number): Record<string, string> => ({
+    [n]: base,
+    [n + 1]: mix(base, '#ffffff', 0.5),
+    [n + 2]: warm ? mix(base, '#ff9a1f', 0.55) : mix(base, '#2a1f33', 0.3),
+  });
+  return {
+    ...c,
+    H: mix(c.X, '#ffffff', 0.65),
+    S: mix(c.X, '#2a1f33', 0.4),
+    // 1칸 도트 머리 장식(accessory-fine.ts): 0 윤곽, 1~3 주색, 4~6 보조색, 7~9 포인트색(각 묶음은 기본·밝은 면·어두운 면)
+    '0': '#2a1f33',
+    ...shades(c.X, 1),
+    ...shades(c.Y, 4),
+    ...shades(accent, 7),
+  };
 }

@@ -313,11 +313,14 @@ let companionX = 0;
 let companionKey = '';
 
 /** 2x2 로 뭉친 그림이라 절반 크기는 칸을 건너뛰어 그리면 된다(2x2 블록에서 먼저 보이는 색을 쓴다). */
-function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: { x: number; size: number }, scale: number, now: number): void {
+function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: { x: number; y: number; size: number }, scale: number, now: number): void {
   const c = v.companion;
-  if (!c || v.surface !== 'floor' || v.mode === 'hang') return;
+  if (!c) return;
+  // 바닥에서는 내 펫 뒤를 따라다니고, 벽을 타면 같은 벽에 붙어 같이 기어오르고, 마우스에 매달리면 옆에서 같이 매달린다.
+  const onWall = v.surface === 'wallL' || v.surface === 'wallR';
+  const hanging = v.mode === 'hang' && !onWall;
+  const floor = !onWall && !hanging;
   const sheet = spriteSet(c.speciesId, c.stage, { variant: c.variant ?? 'default', accessory: c.accessory ?? 'none', neck: c.neck ?? 'none', effect: c.effect ?? 'none', effectPhase: effectPhaseAt(now) });
-  const rows = sheet.frames[pose.frame] ?? sheet.frames.idleA;
   const size = rect.size / 2;
   // 내 펫이 바라보는 쪽의 반대편(뒤)에 선다. 처음 나타날 때는 바로 그 자리에서 시작한다.
   const behind = pose.orientation.flip ? 1 : -1;
@@ -333,11 +336,19 @@ function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: {
   // 25초마다 3초 동안 친구 펫이 신나서 통통 뛰며 음표를 띄운다("안녕!")
   const greeting = now % 25_000 < 3_000 && v.mode === 'idle';
   const hop = v.mode === 'walk' ? -Math.abs(Math.round(Math.sin(now / 130 + 1) * 2)) : happy || greeting ? -Math.abs(Math.round(Math.sin(now / 110) * 3)) : 0;
-  const x0 = Math.round(rect.x + rect.size / 2 + companionX - size / 2);
-  const y0 = WINDOW.height - size + hop * scale;
   const cell = Math.max(1, scale);
-  // 걸을 때는 내 펫과 같은 방향을 보고, 가만히 있을 때는 내 펫 쪽을 마주 본다
-  const faceFlip = v.mode === 'idle' ? !pose.orientation.flip : pose.orientation.flip;
+  // 바닥: 내 펫 뒤 / 벽: 같은 벽에 붙어 내 펫 바로 위 / 매달리기: 내 펫 뒤(옆)에서 같은 높이로 대롱대롱
+  const x0 = onWall
+    ? Math.round(v.surface === 'wallL' ? rect.x : rect.x + rect.size - size)
+    : Math.round(rect.x + rect.size / 2 + companionX - size / 2);
+  const y0 = onWall
+    ? Math.round(rect.y - size - 2 * cell)
+    : hanging
+      ? Math.round(rect.y + Math.sin(now / 520 + 1.3) * cell)
+      : WINDOW.height - size + hop * scale;
+  // 걸을 때는 내 펫과 같은 방향을 보고, 가만히 있을 때는 내 펫 쪽을 마주 본다. 벽에서는 내 펫과 같은 자세로 돌려서 그린다.
+  const faceFlip = floor && v.mode === 'idle' ? !pose.orientation.flip : pose.orientation.flip;
+  const rows = orientRows(sheet.frames[pose.frame] ?? sheet.frames.idleA, faceFlip, pose.orientation.quarter);
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {
       let ch = '.';
@@ -350,11 +361,11 @@ function drawCompanion(v: PetView, pose: ReturnType<typeof resolvePose>, rect: {
       }
       const color = ch === '.' ? undefined : sheet.palette[ch];
       if (!color) continue;
-      const px = faceFlip ? 15 - x : x;
       ctx.fillStyle = color;
-      ctx.fillRect(x0 + px * cell, y0 + y * cell, cell, cell);
+      ctx.fillRect(x0 + x * cell, y0 + y * cell, cell, cell);
     }
   }
+  if (!floor) return;
   // 친구가 낀 소품도 절반 크기로 친구 펫 곁에 둔다(친구 펫 뒤쪽 바닥, 떠 있는 소품은 머리 옆)
   if (c.prop && c.prop !== 'none') {
     const { w, h } = propSize(c.prop);

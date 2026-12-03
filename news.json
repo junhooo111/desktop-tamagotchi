@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.32.0-cosmetics-polish",
+      "date": "2026-12-03",
+      "title": "꾸미기를 다듬고 전설 꾸미기가 움직여요",
+      "body": "머리·목 장식을 동물과 같은 도트 크기로 다시 그렸어요(야구모자 챙, 요리사 모자, 하트 더듬이, 넓은 날개 등). 전설 꾸미기는 입으면 날개가 파닥이고 왕관이 일렁여요. 크리스마스 소품도 더 예쁘게 다듬었어요.",
+      "en": {
+        "title": "Polished cosmetics, and legendary ones now move",
+        "body": "Headwear and neck items are redrawn at the animals’ pixel size (cap visor, chef hat, heart antenna, wider wings and more). Legendary cosmetics animate when worn: wings flap, crowns flicker. The Christmas props got a polish too."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.32.0"
+    },
+    {
       "id": "v0.31.0-signature-moves",
       "date": "2026-12-03",
       "title": "동물마다 고유한 행동이 생겼어요",
@@ -318,17 +329,6 @@
         "body": "At dotchi-pet.vercel.app you can browse your collection and use gacha, the auction house and friends on the web. The name is now Dotchi Pet."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.1"
-    },
-    {
-      "id": "v0.20.0-dotchi",
-      "date": "2026-11-28",
-      "title": "이름이 Dotchi 로 바뀌었어요",
-      "body": "앱 이름이 Dotchi 로 바뀌었어요. 펫 기록과 로그인은 그대로 이어져요. 설정에서 익명 오류 보내기를 켤 수 있어요(기본은 꺼짐).",
-      "en": {
-        "title": "We are now called Dotchi",
-        "body": "The app is now called Dotchi. Your pet data and login carry over. You can turn on anonymous error reports in Settings (off by default)."
-      },
-      "url": "https://github.com/junhooo111/desktop-tamagotchi/releases/tag/v0.20.0"
     }
   ]
 }

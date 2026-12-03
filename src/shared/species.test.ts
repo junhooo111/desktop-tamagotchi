@@ -256,7 +256,7 @@ describe('꾸미기 스타일(색 변형·장식)', () => {
   it('왕관·리본·선글라스는 눈을 감은 자는 그림에도 따라간다(머리를 따라다닌다)', () => {
     for (const accessory of ['crown', 'ribbon', 'glasses'] as const) {
       const set = spriteSet('cat', 'adult', { variant: 'default', accessory });
-      expect(frame(set.frames.sleepA), accessory).toContain(accessory === 'glasses' ? 'Y' : 'X');
+      expect(frame(set.frames.sleepA), accessory).toMatch(/[0-9]/);
     }
   });
 
@@ -265,7 +265,7 @@ describe('꾸미기 스타일(색 변형·장식)', () => {
       for (const accessory of ['ribbon', 'crown', 'sprout', 'flower', 'partyhat', 'halo'] as const) {
         const set = spriteSet(id, stage, { variant: 'default', accessory });
         for (const [name, rows] of Object.entries(set.frames)) {
-          expect(frame(rows), `${stage} ${accessory} ${name}`).toMatch(/[XY]/);
+          expect(frame(rows), `${stage} ${accessory} ${name}`).toMatch(/[0-9]/); // 머리 장식은 1칸 도트 팔레트(숫자 글자)로 그린다
         }
       }
     }
@@ -274,7 +274,7 @@ describe('꾸미기 스타일(색 변형·장식)', () => {
   it('리본은 크게(가로 10칸 이상) 그려 작은 화면에서도 잘 보인다', () => {
     for (const id of IDS) {
       const rows = spriteSet(id, 'adult', { variant: 'default', accessory: 'ribbon' }).frames.idleA;
-      const xs = rows.flatMap((r) => [...r].map((c, x) => (c === 'X' || c === 'Y' ? x : -1))).filter((x) => x >= 0);
+      const xs = rows.flatMap((r) => [...r].map((c, x) => (/[0-9]/.test(c) ? x : -1))).filter((x) => x >= 0);
       expect(Math.max(...xs) - Math.min(...xs) + 1, id).toBeGreaterThanOrEqual(10);
     }
   });

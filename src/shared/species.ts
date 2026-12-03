@@ -12,6 +12,7 @@ import { tone } from './art/color.js';
 import { chunky } from './art/chunky.js';
 import { accessoryPalette, DEFAULT_STYLE, effectPalette, neckPalette, tintLook, type PetStyle } from './art/style.js';
 import { applyEffect } from './art/extras.js';
+import { applyLegendFx, GOLD_SHEEN, hasLegendFx } from './art/legend-fx.js';
 import { birdFrames } from './art/bird-plan.js';
 import { type BirdSpec } from './art/bird.js';
 import { CHICK, DUCK, GRIFFIN, OWL, PARROT, PEACOCK, PENGUIN, PHOENIX } from './art/bird-species.js';
@@ -208,7 +209,7 @@ const cache = new Map<string, SpriteSet>();
 
 /** 종·단계·스타일에 맞는 스프라이트. 알 단계는 종·스타일과 상관없이 같은 알이다. */
 export function spriteSet(id: SpeciesId, stage: SpriteStage, style: PetStyle = DEFAULT_STYLE): SpriteSet {
-  const key = stage === 'egg' ? 'egg' : [id, stage === 'legend' && !hasLegendForm(id) ? 'adult' : stage, style.variant, style.accessory, style.neck ?? 'none', style.effect ?? 'none', style.effect && style.effect !== 'none' ? (style.effectPhase ?? 0) : 0].join('/');
+  const key = stage === 'egg' ? 'egg' : [id, stage === 'legend' && !hasLegendForm(id) ? 'adult' : stage, style.variant, style.accessory, style.neck ?? 'none', style.effect ?? 'none', (style.effect && style.effect !== 'none') || hasLegendFx(style) ? (style.effectPhase ?? 0) : 0].join('/');
   const cached = cache.get(key);
   if (cached) return cached;
   let made: SpriteSet;
@@ -221,8 +222,10 @@ export function spriteSet(id: SpeciesId, stage: SpriteStage, style: PetStyle = D
     const look = tintLook(d.spec.look, style.variant);
     const frames = d.kind === 'quad' ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage);
     const chunked = chunkAll(frames);
-    const withEffect = style.effect && style.effect !== 'none' ? (Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyEffect(v, style.effect, style.effectPhase ?? 0)])) as Frames) : chunked;
-    made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect) }, frames: withEffect, skin: d.skin };
+    const phase = style.effectPhase ?? 0;
+    const legendFx = hasLegendFx(style) ? (Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyLegendFx(v, style, phase)])) as Frames) : chunked;
+    const withEffect = style.effect && style.effect !== 'none' ? (Object.fromEntries(Object.entries(legendFx).map(([k, v]) => [k, applyEffect(v, style.effect, phase)])) as Frames) : legendFx;
+    made = { palette: { ...paletteOf(look), ...accessoryPalette(style.accessory), ...neckPalette(style.neck), ...effectPalette(style.effect), ...(style.variant === 'gold' ? { W: GOLD_SHEEN } : {}) }, frames: withEffect, skin: d.skin };
   }
   cache.set(key, made);
   return made;

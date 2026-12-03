@@ -78,11 +78,11 @@ export const PROP_COLORS: Record<Exclude<Prop, 'none'>, Record<string, string>> 
   umbrella: { a: '#ff6b8b', b: '#ffd34a', w: '#ffffff', k: '#3b2f2f' },
   mushroom: { a: '#e5484d', b: '#f4e8d0', w: '#ffffff', k: '#3b2f2f' },
   trophy: { a: '#ffd34a', b: '#c98a1a', w: '#fff6c8', k: '#3b2f2f' },
-  xmastree: { a: '#2f9e4f', b: '#8a5a2b', w: '#ffd34a', k: '#3b2f2f' },
-  giftbox: { a: '#e5484d', b: '#ffd34a', w: '#ffffff', k: '#3b2f2f' },
-  rudolf: { a: '#a0643a', b: '#e8d2a0', w: '#ff3b3b', k: '#3b2f2f' },
-  santaclaus: { a: '#e5484d', b: '#ffd2a8', w: '#ffffff', k: '#3b2f2f' },
-  xmassnowman: { a: '#ffffff', b: '#e5484d', w: '#ff9b2e', k: '#3b2f2f' },
+  xmastree: { a: '#2f9e4f', b: '#8a5a2b', w: '#ffd34a', c: '#1f7a3a', d: '#e5484d', e: '#4a9bff', k: '#3b2f2f' },
+  giftbox: { a: '#e5484d', b: '#ffd34a', w: '#ffffff', c: '#b52a30', k: '#3b2f2f' },
+  rudolf: { a: '#a0643a', b: '#e8d2a0', w: '#ff3b3b', c: '#6b4226', d: '#ffd34a', e: '#ffffff', f: '#e5484d', g: '#ff9a9a', k: '#3b2f2f' },
+  santaclaus: { a: '#e5484d', b: '#ffd2a8', w: '#ffffff', c: '#8a5a2b', d: '#ffd34a', k: '#3b2f2f' },
+  xmassnowman: { a: '#ffffff', b: '#e5484d', w: '#ff9b2e', c: '#cfe3f5', d: '#2f9e4f', k: '#3b2f2f' },
   crystalball: { a: '#8a7bff', b: '#c9b8ff', w: '#ffffff', k: '#3b2f2f' },
 };
 
@@ -312,80 +312,102 @@ const DRAW: Record<Exclude<Prop, 'none'>, Draw> = {
       px(g, 13, 7, 'w');
     }
   },
-  // 크리스마스 트리: 꼭대기 별과 장식 불빛이 번갈아 반짝
+  // 크리스마스 트리: 세 겹 가지, 꼭대기 별, 알록달록한 장식 불빛이 돌아가며 반짝
   xmastree: (g, ph) => {
-    triangle(g, 7, 2, 3, 6, 11, 6, 'a');
-    triangle(g, 7, 5, 2, 10, 12, 10, 'a');
-    triangle(g, 7, 8, 1, 13, 13, 13, 'a');
+    px(g, 7, 0, 'w'); // 별
+    rect(g, 6, 1, 3, 1, 'w');
+    px(g, 7, 2, 'w');
+    triangle(g, 7.5, 3, 4, 6.5, 11, 6.5, 'a');
+    triangle(g, 7.5, 4.5, 2.5, 10, 12.5, 10, 'a');
+    triangle(g, 7.5, 7.5, 0.5, 13, 14.5, 13, 'a');
+    rect(g, 5, 6, 5, 1, 'c'); // 가지 아랫면 그늘
+    rect(g, 3, 9, 9, 1, 'c');
+    rect(g, 1, 12, 13, 1, 'c');
     rect(g, 6, 13, 3, 2, 'b'); // 기둥
-    px(g, 7, 0, 'w');
-    px(g, 6, 1, 'w');
-    px(g, 8, 1, 'w');
-    px(g, 7, 1, 'w');
-    px(g, ph === 0 ? 5 : 9, 7, 'w');
-    px(g, ph === 0 ? 9 : 4, 11, 'w');
-    px(g, ph === 0 ? 6 : 8, 10, 'w');
+    const lights: [number, number][] = [[8, 5], [5, 8], [10, 8], [3, 11], [7, 11], [12, 11]];
+    const colors = ['d', 'w', 'e'];
+    lights.forEach(([x, y], n) => px(g, x, y, colors[(n + ph) % 3]!));
   },
-  // 선물 상자: 리본이 살짝 들썩
+  // 선물 상자: 큰 리본, 그늘, 뚜껑이 들썩이며 반짝
   giftbox: (g, ph) => {
     const t = ph === 0 ? 0 : 1;
-    rect(g, 2, 7 - t, 11, 3, 'a'); // 뚜껑
-    rect(g, 3, 10 - t, 9, 5 + t, 'a'); // 몸통
-    rect(g, 7, 7 - t, 1, 8 + t, 'b'); // 세로 리본
-    rect(g, 2, 9 - t, 11, 1, 'b'); // 가로 리본
-    px(g, 5, 6 - t, 'b');
-    px(g, 6, 5 - t, 'b');
-    px(g, 9, 6 - t, 'b');
-    px(g, 8, 5 - t, 'b');
-    px(g, 4, 11, 'w');
-  },
-  // 루돌프: 빨간 코가 깜빡
-  rudolf: (g, ph) => {
-    line(g, 4, 0, 4, 3, 'b');
-    line(g, 4, 1, 2, 0, 'b');
-    line(g, 11, 0, 11, 3, 'b');
-    line(g, 11, 1, 13, 0, 'b');
-    ellipse(g, 7.5, 5.5, 3.8, 3.2, 'a'); // 머리
-    px(g, 6, 4, 'k');
-    px(g, 9, 4, 'k');
-    px(g, 7, 7, 'w');
-    px(g, 8, 7, 'w');
+    rect(g, 2, 9, 11, 6, 'a'); // 몸통
+    rect(g, 2, 13, 11, 2, 'c');
+    rect(g, 1, 6 - t, 13, 3, 'a'); // 뚜껑
+    rect(g, 1, 8 - t, 13, 1, 'c');
+    rect(g, 6, 6 - t, 3, 3, 'b'); // 세로 리본
+    rect(g, 6, 9, 3, 6, 'b');
+    ellipse(g, 4.5, 4.2 - t, 2.4, 1.9, 'b'); // 리본 고리
+    ellipse(g, 10.5, 4.2 - t, 2.4, 1.9, 'b');
+    rect(g, 6, 4 - t, 3, 3, 'b'); // 매듭
+    px(g, 3, 7 - t, 'w');
+    px(g, 3, 10, 'w');
     if (ph === 1) {
-      px(g, 7, 6, 'w');
-      px(g, 8, 6, 'w');
+      px(g, 14, 3, 'w');
+      px(g, 13, 2, 'w');
+      px(g, 14, 2, 'w');
+      px(g, 1, 3, 'w');
     }
-    ellipse(g, 7.5, 11, 4.5, 2.6, 'a'); // 몸
-    rect(g, 5, 11, 5, 2, 'b'); // 배
-    rect(g, 4, 13, 2, 2, 'a');
-    rect(g, 10, 13, 2, 2, 'a');
   },
-  // 산타 할아버지: 한 팔을 흔든다
+  // 루돌프: 뿔, 방울 목도리, 코가 깜빡(1 단계에서 환하게 빛난다)
+  rudolf: (g, ph) => {
+    line(g, 4, 3, 3, 0, 'c'); // 뿔
+    line(g, 3.5, 1.5, 1.5, 1, 'c');
+    line(g, 11, 3, 12, 0, 'c');
+    line(g, 11.5, 1.5, 13.5, 1, 'c');
+    rect(g, 2, 4, 2, 2, 'a'); // 귀
+    rect(g, 12, 4, 2, 2, 'a');
+    ellipse(g, 7.5, 6, 3.8, 3.2, 'a'); // 머리
+    px(g, 6, 5, 'k');
+    px(g, 9, 5, 'k');
+    ellipse(g, 7.5, 8.2, 2.3, 1.4, 'b'); // 주둥이
+    rect(g, 7, 7, 2, 2, ph === 0 ? 'w' : 'g'); // 코
+    px(g, 7, 7, 'e');
+    ellipse(g, 7.5, 12, 4.6, 2.6, 'a'); // 몸
+    rect(g, 5, 12, 5, 2, 'b');
+    rect(g, 4, 9, 8, 1, 'f'); // 목도리
+    px(g, 7, 10, 'd'); // 방울
+    rect(g, 3, 13, 2, 2, 'c'); // 발굽
+    rect(g, 11, 13, 2, 2, 'c');
+    if (ph === 1) {
+      px(g, 5, 7, 'g');
+      px(g, 10, 7, 'g');
+    }
+  },
+  // 산타 할아버지: 모자 방울과 함께 한 팔을 흔들고, 허리띠 버클이 반짝
   santaclaus: (g, ph) => {
-    triangle(g, 7, 0, 4, 4, 10, 4, 'a'); // 모자
-    px(g, ph === 0 ? 10 : 9, 1, 'w'); // 방울
-    rect(g, 4, 4, 7, 1, 'w');
+    triangle(g, 7.5, 1, 4.5, 4.5, 10.5, 4.5, 'a'); // 모자
+    rect(g, ph === 0 ? 10 : 9, ph === 0 ? 2 : 3, 2, 2, 'w'); // 방울
+    rect(g, 4, 4, 7, 1, 'w'); // 털단
     rect(g, 5, 5, 5, 2, 'b'); // 얼굴
     px(g, 6, 5, 'k');
     px(g, 9, 5, 'k');
-    ellipse(g, 7.5, 8, 3, 2, 'w'); // 수염
+    ellipse(g, 7.5, 8, 3.2, 2, 'w'); // 수염
     rect(g, 4, 9, 7, 4, 'a'); // 몸
     rect(g, 4, 11, 7, 1, 'k'); // 허리띠
-    rect(g, 2, 10, 2, 3, 'a'); // 팔
-    rect(g, 11, ph === 0 ? 10 : 8, 2, 3, 'a');
+    px(g, 7, 11, 'd');
+    rect(g, 2, 10, 2, 3, 'a'); // 한쪽 팔
+    px(g, 2, 13, 'w');
+    px(g, 3, 13, 'w');
+    rect(g, 11, ph === 0 ? 10 : 8, 2, 3, 'a'); // 흔드는 팔
+    rect(g, 11, ph === 0 ? 13 : 7, 2, 1, 'w'); // 장갑
     rect(g, 4, 13, 3, 2, 'k'); // 장화
     rect(g, 8, 13, 3, 2, 'k');
+    ellipse(g, 0.6, 12, 1.3, 2, 'c'); // 선물 자루
   },
-  // 크리스마스 눈사람: 산타 모자와 빨간 목도리, 팔이 까딱
+  // 크리스마스 눈사람: 산타 모자, 줄무늬 목도리, 단추, 팔이 까딱
   xmassnowman: (g, ph) => {
     ellipse(g, 7, 11, 5, 4.2, 'a');
     ellipse(g, 7, 5.5, 3.4, 3.2, 'a');
-    triangle(g, 7, 0, 4, 3, 10, 3, 'b'); // 모자
+    rect(g, 10, 11, 2, 3, 'c'); // 그늘
+    triangle(g, 7.5, 0, 4.5, 3.3, 10.5, 3.3, 'b'); // 모자
     px(g, 7, 0, 'a');
-    rect(g, 4, 3, 7, 1, 'a');
-    rect(g, 4, 8, 7, 1, 'b'); // 목도리
+    px(g, 8, 0, 'a');
+    for (let x = 4; x <= 10; x++) px(g, x, 8, x % 2 === 0 ? 'b' : 'd'); // 목도리
     rect(g, 9, 9, 2, 3, 'b');
+    px(g, 9, 10, 'd');
     px(g, 6, 5, 'k');
-    px(g, 9, 5, 'k');
+    px(g, 8, 5, 'k');
     px(g, 7, 6, 'w');
     px(g, 8, 6, 'w');
     px(g, 7, 11, 'k');

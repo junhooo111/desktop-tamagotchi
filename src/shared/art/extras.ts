@@ -9,6 +9,7 @@
  */
 import { part, rect, type Grid } from '../pixel.js';
 import { fineDetail } from './detail.js';
+import { drawFineNeck } from './accessory-fine.js';
 
 export type Neck = 'none' | 'bell' | 'scarf' | 'bowtie' | 'pearl' | 'starpendant' | 'goldchain' | 'daisychain' | 'necktie' | 'medal' | 'rainbowscarf' | 'diamond' | 'candycane';
 
@@ -91,6 +92,7 @@ const NECK_ROWS: Record<Exclude<Neck, 'none'>, readonly string[]> = {
 /** 목 장식. 머리 윗선이 아니라 턱 밑에 걸고, 머리를 그리기 전에 불러서 머리가 위를 덮게 한다. */
 export function drawNeckAccessory(g: Grid, neck: Neck | undefined, head: { cx: number; cy: number; rx: number; ry: number }): void {
   if (!neck || neck === 'none') return;
+  if (drawFineNeck(g, neck, head)) return;
   const rows = NECK_ROWS[neck];
   const width = (rows[0]?.length ?? 0) * 2;
   const x = even(head.cx - head.rx * 0.2) - Math.round(width / 2);

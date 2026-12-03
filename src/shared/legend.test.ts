@@ -59,9 +59,9 @@ describe('히든 동물 그림', () => {
 
   it('전설 단계도 꾸미기 장식이 따라다닌다(날개 장식이면 장식 날개가 우선)', () => {
     const crowned = spriteSet('dragon', 'legend', { variant: 'default', accessory: 'crown' });
-    for (const rows of Object.values(crowned.frames)) expect(rows.join(''), '왕관').toMatch(/X|Y|p/);
+    for (const rows of Object.values(crowned.frames)) expect(rows.join(''), '왕관').toMatch(/[0-9Xp]/);
     const withWings = spriteSet('dragon', 'legend', { variant: 'default', accessory: 'wings' });
-    expect(withWings.frames.idleA.join('')).toContain('X'); // 장식 날개(파란색)가 그려진다
+    expect(withWings.frames.idleA.join('')).toMatch(/[0-9]/); // 장식 날개(파란색)가 그려진다
   });
 });
 

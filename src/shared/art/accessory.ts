@@ -9,6 +9,7 @@
  */
 import { blank, line, part, px, rect, triangle, type Grid } from '../pixel.js';
 import { fineDetail } from './detail.js';
+import { drawFineHeadwear, drawFineWings } from './accessory-fine.js';
 import { PITY_RESETS_ON, type Rarity } from '../rarity.js';
 import { cosmeticRarity } from '../cosmetics.js';
 
@@ -106,7 +107,7 @@ export const ACCESSORY_COLORS: Record<Accessory, { X: string; Y: string }> = {
   sprout: { X: '#6fcf6f', Y: '#2f9a45' },
   flower: { X: '#ff9ecb', Y: '#ffd04a' },
   partyhat: { X: '#5ab8ff', Y: '#ff6b8b' },
-  halo: { X: '#fff3a0', Y: '#ffd04a' },
+  halo: { X: '#fff08a', Y: '#ffd04a' },
   cap: { X: '#e5484d', Y: '#8f1f27' },
   witch: { X: '#6a3fc8', Y: '#ffd84a' },
   chef: { X: '#ffffff', Y: '#cfd6e6' },
@@ -192,6 +193,7 @@ function ringBlocks(t: Grid, cx: number, cy: number, rIn: number, rOut: number, 
 
 /** 머리에 쓰는 장식: 모자류는 머리 위에, 안경류는 눈 둘레에 그린다. eyes 는 눈(2x2)의 왼쪽 위 칸이다. */
 export function drawHeadAccessory(g: Grid, acc: Accessory | undefined, head: HeadGeom, eyes: readonly { x: number; y: number }[]): void {
+  if (drawFineHeadwear(g, acc, head, eyes)) return;
   fineNow = acc !== undefined && acc !== 'none' && isHighGrade(cosmeticRarity('accessory', acc));
   switch (acc) {
     case 'crown':
@@ -425,11 +427,7 @@ export function drawBackWings(g: Grid, acc: WingKind | undefined, x: number, y: 
   const bx = even(x);
   const by = even(y);
   if (acc === 'wings') {
-    // 꾸미기 날개: 어깨에서 위·뒤로 펼친 깃털 날개. 깃이 한 겹씩 계단처럼 늘어나고 Y 색 깃줄이 보인다(2칸 단위 도트).
-    const rows = ['XXY....', 'XXXY...', 'XYXXY..', '.XXYXXY', '..XXYXX', '...XXXX'];
-    part(g, (t) => cells(t, bx - 12, Math.max(0, by - 11), rows), { outline: 'k' });
-    fineDetail(g, bx - 12, Math.max(0, by - 11), rows, { hi: 'H', sh: 'S' }, 'X', 'Y'); // 날개는 전설 등급: 깃털 윗면에 밝은 줄
-    void s;
+    drawFineWings(g, bx, by, size);
     return;
   }
   part(
