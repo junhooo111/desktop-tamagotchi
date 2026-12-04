@@ -95,6 +95,12 @@ export const SLIP_PER_SEC = 0.12;
 export const ALERT_MS = 90_000;
 /** 이 높이(px) 이상에서 떨어져 바닥에 닿으면 기절한다 */
 export const FAINT_FALL_PX = 300;
+/** 날다가 실수로 떨어질 확률(초당). 낮게 날 때는 떨어져도 기절할 높이가 안 돼서 건너뛴다. */
+export const TUMBLE_PER_SEC = 0.035;
+/** 떨어져 기절하려면 땅에서 이만큼(펫 크기 배) 이상 떠 있어야 한다 */
+export const TUMBLE_MIN_HEIGHT = 0.6;
+/** 떨어지는 동안 날던 방향으로 밀려가는 속도(px/s) */
+const TUMBLE_DRIFT_PX = 60;
 /** 기절해서 헤롱헤롱하는 시간 */
 export const DIZZY_MS = 4_500;
 /** 산책 시간(ms)의 범위. 이 시간 동안 마우스를 따라다니다가 지친다. */
@@ -355,7 +361,7 @@ export function isOccupied(s: BehaviorState, now: number): boolean {
 /** 산책을 시작한다: 정해진 시간 동안 마우스를 따라다닌다. 쉬는 중이거나 이미 산책 중이면 그대로. */
 export function startStroll(s: BehaviorState, ctx: StepContext): BehaviorState {
   if (ctx.stage === 'egg' || s.strollUntil > ctx.now || ctx.now < s.restUntil) return s;
-  if (s.mode === 'carried' || s.mode === 'fall' || s.mode === 'dizzy' || s.then !== 'none') return s;
+  if (s.mode === 'carried' || s.mode === 'fall' || s.mode === 'tumble' || s.mode === 'dizzy' || s.then !== 'none') return s;
   return {
     ...s,
     mode: 'idle',
@@ -516,6 +522,7 @@ export function step(s: BehaviorState, ctx: StepContext): BehaviorState {
     case 'hang':
       return stepHang(s, ctx);
     case 'fall':
+    case 'tumble':
       return stepFall(s, ctx);
     case 'alert':
       return ctx.now < s.until ? s : toIdle(s, ctx, 1_000, 3_000);
@@ -619,6 +626,15 @@ function stepTravel(s: BehaviorState, ctx: StepContext): BehaviorState {
   const dist = Math.hypot(dx, dy);
   const stepPx = (travelSpeed(s.mode === 'run' || s.mode === 'fly' ? s.mode : 'walk', ctx) * ctx.dtMs) / 1000;
 
+  // 날다가 가끔 실수로 떨어진다(낮게 날 때는 건너뛴다)
+  if (s.mode === 'fly' && s.then === 'none') {
+    const area = currentArea(s, ctx);
+    const height = area ? area.y + area.height - ctx.size - s.y : 0;
+    if (height >= ctx.size * TUMBLE_MIN_HEIGHT && ctx.rng() < (TUMBLE_PER_SEC * ctx.dtMs) / 1000) {
+      return { ...s, mode: 'tumble', since: ctx.now, vy: 0, fallFrom: s.y };
+    }
+  }
+
   if (dist <= stepPx) {
     const arrived = { ...s, x: targetX, y: targetY, targetX, targetY };
     if (s.then === 'climb') return startClimb(arrived, ctx);
@@ -706,15 +722,20 @@ function stepFall(s: BehaviorState, ctx: StepContext): BehaviorState {
   if (!area) return toIdle(s, ctx, 1_000, 2_500);
   const ground = area.y + area.height - ctx.size;
   // 날 수 있는 동물은 날개를 펴서 천천히 내려오고, 아무리 높아도 기절하지 않는다.
-  const glide = traitsOf(ctx).canFly;
+  const tumbling = s.mode === 'tumble';
+  const glide = traitsOf(ctx).canFly && !tumbling;
   const vy = glide ? Math.min(GLIDE_VY, s.vy + (GRAVITY * ctx.dtMs) / 1000) : s.vy + (GRAVITY * ctx.dtMs) / 1000;
   const y = s.y + (vy * ctx.dtMs) / 1000;
+  // 떨어지는 동안 날던 방향으로 조금 밀려간다
+  const x = tumbling ? s.x + (s.dir === 'left' ? -1 : 1) * (TUMBLE_DRIFT_PX * ctx.dtMs) / 1000 : s.x;
   if (y >= ground) {
+    // 날다 실수로 떨어졌으면 바닥에서 반드시 기절한다
+    if (tumbling) return { ...s, x, y: ground, vy: 0, mode: 'dizzy', surface: 'floor', since: ctx.now, until: ctx.now + DIZZY_MS, then: 'none' };
     // 높은 데서 떨어졌으면 기절해서 헤롱헤롱한다.
     if (!glide && ground - s.fallFrom >= FAINT_FALL_PX) {
       return { ...s, y: ground, vy: 0, mode: 'dizzy', surface: 'floor', since: ctx.now, until: ctx.now + DIZZY_MS, then: 'none' };
     }
     return toIdle({ ...s, y: ground }, ctx, 1_000, 2_500);
   }
-  return { ...s, y, vy };
+  return { ...s, x, y, vy };
 }

@@ -118,6 +118,9 @@ export function resolvePose(v: MotionView, now: number): Pose {
     case 'fall':
       // 날 수 있는 동물은 날개를 퍼덕이며 내려온다
       return v.flies ? make(pick(FLY, now, 90), { dy: -1 }) : make('fall');
+    case 'tumble':
+      // 날개를 못 펴고 버둥거리며 떨어진다
+      return make('fall', { dx: Math.round(Math.sin(now / 90) * 1.5) });
     case 'fly':
       // 날개를 퍼덕이며 위아래로 살짝 출렁인다
       return make(pick(FLY, now, 110), { dy: Math.round(Math.sin(now / 230) * 1.5) - 1 });

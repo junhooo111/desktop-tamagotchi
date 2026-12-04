@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALERT_MS,
+  DIZZY_MS,
   GRAVITY,
   HANG_AFTER_MS,
   SPEED,
@@ -451,6 +452,43 @@ describe('종별 움직임 특성', () => {
     let t = base({ mode: 'fall', x: 100, y: 0, vy: 0, fallFrom: 0 });
     for (let i = 0; i < 400 && t.mode === 'fall'; i++) t = step(t, ctxOf({ dtMs: 33 }));
     expect(t.mode).toBe('dizzy');
+  });
+});
+
+describe('날다가 실수로 떨어지기', () => {
+  const flyer = (over: Partial<BehaviorState> = {}): BehaviorState => base({ mode: 'fly', x: 300, y: 200, targetX: 800, targetY: 200, dir: 'right', ...over });
+  const flies = { traits: { walk: 1, run: 1, fly: 1, energy: 1, canFly: true } };
+
+  it('높이 떠서 날다가 가끔 떨어진다(확률이 낮으면 계속 난다)', () => {
+    expect(step(flyer(), ctxOf({ ...flies, rng: () => 0.001 })).mode).toBe('tumble');
+    expect(step(flyer(), ctxOf({ ...flies, rng: () => 0.9 })).mode).toBe('fly');
+  });
+
+  it('땅 가까이 낮게 날 때는 떨어지지 않는다', () => {
+    const low = flyer({ y: 800 - SIZE - 5 });
+    expect(step(low, ctxOf({ ...flies, rng: () => 0.001 })).mode).toBe('fly');
+  });
+
+  it('마우스에 매달리러 가는 길에는 떨어지지 않는다', () => {
+    expect(step(flyer({ then: 'hang' }), ctxOf({ ...flies, rng: () => 0.001, cursorIdleMs: 5_000 })).mode).toBe('fly');
+  });
+
+  it('떨어지는 동안 날개를 못 펴서 점점 빨라지고, 바닥에 닿으면 반드시 기절한다', () => {
+    let s = flyer({ mode: 'tumble', vy: 0, fallFrom: 200 });
+    const ctx = ctxOf({ ...flies });
+    let maxVy = 0;
+    for (let i = 0; i < 400 && s.mode === 'tumble'; i++) {
+      s = step(s, ctx);
+      maxVy = Math.max(maxVy, s.vy);
+    }
+    expect(maxVy).toBeGreaterThan(140); // 활강(140)과 달리 가속한다
+    expect(s).toMatchObject({ mode: 'dizzy', surface: 'floor', y: 800 - SIZE });
+    expect(s.x).toBeGreaterThan(300); // 날던 방향으로 조금 밀려간다
+    expect(s.until - s.since).toBe(DIZZY_MS);
+  });
+
+  it('날 수 없는 동물은 날지 않으니 떨어지지도 않는다', () => {
+    expect(step(base({ mode: 'run', x: 300, y: 200, targetX: 800, targetY: 200 }), ctxOf({ rng: () => 0.001 })).mode).toBe('run');
   });
 });
 

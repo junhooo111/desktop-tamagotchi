@@ -206,3 +206,11 @@ describe('resolvePose: 종 고유 행동', () => {
     expect(resolvePose(view(), 0).fx).toBe('none');
   });
 });
+
+describe('날다 떨어지기(tumble)', () => {
+  it('날개를 못 펴고 떨어지는 그림(fall)이고 버둥거린다', () => {
+    const view = { mode: 'tumble', surface: 'floor', dir: 'right', stage: 'adult', flies: true, speciesId: 'chick' } as never;
+    expect(resolvePose(view, 1000).frame).toBe('fall');
+    expect(resolvePose(view, 141).dx).not.toBe(resolvePose(view, 0).dx);
+  });
+});

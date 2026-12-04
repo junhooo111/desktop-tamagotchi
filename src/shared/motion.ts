@@ -15,6 +15,8 @@ export type Mode =
   | 'play'
   | 'hang'
   | 'fall'
+  /** 날다가 실수로 떨어진다(날개를 못 펴고 그냥 떨어져 바닥에서 기절한다) */
+  | 'tumble'
   | 'carried'
   /** 검사에서 문제를 찾아 그 자리에서 사용자를 기다린다 */
   | 'alert'
