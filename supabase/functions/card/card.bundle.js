@@ -3008,10 +3008,20 @@ function drawEye(g, ex0, ey0, kind) {
 }
 function drawBeak(g, r2, bx, by, open) {
   const wide = r2.spec.kind === "duck";
-  const len = (wide ? 5 : 4) * Math.max(r2.size, 0.85);
-  const hgt = (wide ? 4 : 3.6) * Math.max(r2.size, 0.85);
+  const bill = r2.spec.bill;
+  const grow = bill === "pouch" ? 2.4 : bill === "long" ? 1.7 : 1;
+  const len = (wide ? 5 : 4) * Math.max(r2.size, 0.85) * grow;
+  const hgt = (wide ? 4 : 3.6) * Math.max(r2.size, 0.85) * (bill === "pouch" ? 0.7 : 1);
+  if (bill === "pouch") {
+    const drop = open ? 3.4 : 2.2;
+    part(g, (t) => ellipse(t, bx + len * 0.42, by + hgt * 0.55 + drop * 0.5, len * 0.46, hgt * 0.5 + drop, "P"), { outline: "k" });
+    part(g, (t) => triangle(t, bx, by - hgt / 2, bx, by + hgt / 2, bx + len, by + hgt * 0.1, "p"), { outline: "k", shade: SHADE });
+    return;
+  }
   if (!open) {
     part(g, (t) => triangle(t, bx, by - hgt / 2, bx, by + hgt / 2, bx + len, by + hgt * 0.15, "p"), { outline: "k", shade: SHADE });
+    if (bill === "long")
+      part(g, (t) => rect(t, bx + len - 1, by + hgt * 0.15, 2, 2, "p"), { outline: "k" });
     return;
   }
   part(g, (t) => triangle(t, bx, by - hgt / 2 - 0.4, bx, by + 0.4, bx + len, by - hgt * 0.1, "p"), { outline: "k", shade: SHADE });
@@ -3631,17 +3641,17 @@ var lowered2 = (r2, oy) => ({ ...r2, Y: (y) => r2.Y(y) + oy });
 var rad = (deg) => deg * Math.PI / 180;
 var headOf = (spec) => spec.head ?? DEFAULT_HEAD;
 function drawLeg(g, r2, x, topY, w, l, far, crouch) {
-  const stub = r2.spec.legScale ?? (r2.spec.shell ? 0.8 : 1);
+  const stub = r2.spec.legScale ?? (r2.spec.shell ? 0.8 : r2.spec.flippers ? 0.5 : 1);
   const left = Math.round(r2.X(x) + l.dx * r2.size);
   const top = Math.round(GROUND2 - (GROUND2 - r2.Y(topY) - crouch * r2.size) * r2.legMod * stub);
   const bottom = GROUND2 - Math.round(l.lift * r2.size);
-  const width = Math.max(2, Math.round(w * r2.size * (r2.spec.shell ? 1.25 : 1)));
+  const width = Math.max(2, Math.round(w * r2.size * (r2.spec.shell ? 1.25 : r2.spec.flippers ? 1.5 : 1)));
   const h = Math.max(1, bottom - top + 1);
   part(g, (t) => {
     const shade = far && r2.spec.legScale === void 0;
     const c = r2.spec.darkLegs ? shade ? "A" : "a" : shade ? "F" : "f";
     rect(t, left, top, width, h, c);
-    rect(t, left + width, bottom, 1, 1, c);
+    rect(t, left + width, bottom, r2.spec.flippers ? 3 : 1, r2.spec.flippers ? 2 : 1, c);
     if (r2.spec.socks && h > 3)
       rect(t, left, bottom - 1, width + 1, 2, far ? "B" : "b");
     if (r2.spec.hooves && h > 3)
@@ -3865,10 +3875,33 @@ function drawHead2(g, r2, pose, hc) {
   drawMarkings(g, spec.markings, head, eyeX, eyeY);
   drawNeckAccessory(g, spec.neck, head);
   drawHeadAccessory(g, spec.accessory, head, [{ x: eyeX, y: eyeY }]);
+  if (spec.tusks) {
+    for (const dx of [-3, 0]) {
+      part(g, (t) => rect(t, noseX + dx, noseY + 3, 2, 5, "b"), { outline: "k" });
+    }
+  }
   if (spec.whiskers) {
     line(g, noseX - 3, noseY + 3, noseX, noseY + 4, "k");
     line(g, noseX - 3, noseY + 1, noseX - 1, noseY - 1, "k");
   }
+}
+function drawClaws(g, r2, pose) {
+  const s = pose.stretch;
+  const claw = (x, y, lift) => {
+    const cx = r2.X(x + s * 1.2);
+    const cy = r2.Y(y) - lift * r2.size;
+    const base = { x: r2.X(SHELL.cx + SHELL.rx - 2 + s * 1.2), y: r2.Y(SHELL.top + 6) };
+    part(g, (t) => {
+      line(t, base.x, base.y, cx, cy + 2, "a", 2.4);
+      ellipse(t, cx, cy, 4.4 * r2.size, 3.8 * r2.size, "f");
+      const nx = Math.round(cx + 1);
+      const ny = Math.round(cy - 3.8 * r2.size);
+      for (let i = 0; i < 4; i++)
+        t[ny + i]?.splice(nx, 1, ".");
+    }, { outline: "k", shade: SHADE });
+  };
+  claw(26, 10.6, pose.legs.fn.lift);
+  claw(16.4, 9.8, pose.legs.ff.lift);
 }
 var SHELL = { cx: 12.8, rx: 10.2, top: 12, base: 25 };
 function drawShell(g, r2, pose) {
@@ -3881,6 +3914,25 @@ function drawShell(g, r2, pose) {
     ellipse(t, cx, base, rx, h, "a");
     for (let y = base + 1; y < t.length; y++)
       t[y].fill(".");
+    if (r2.spec.shellStyle === "spiral") {
+      const sx = cx - rx * 0.12;
+      const sy = top + h * 0.6;
+      markEllipse(t, sx, sy, rx * 0.78, h * 0.62, "A");
+      markEllipse(t, sx + rx * 0.04, sy, rx * 0.58, h * 0.46, "a");
+      markEllipse(t, sx + rx * 0.08, sy, rx * 0.4, h * 0.3, "A");
+      markEllipse(t, sx + rx * 0.12, sy, rx * 0.2, h * 0.15, "a");
+      markEllipse(t, cx - rx * 0.5, top + h * 0.3, rx * 0.18, h * 0.12, "h");
+      mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, "b");
+      return;
+    }
+    if (r2.spec.shellStyle === "crab") {
+      markEllipse(t, cx - rx * 0.35, top + h * 0.3, rx * 0.2, h * 0.14, "h");
+      mark(t, Math.round(cx + rx * 0.1), Math.round(top + h * 0.45), 2, 2, "A");
+      mark(t, Math.round(cx - rx * 0.3), Math.round(top + h * 0.62), 2, 2, "A");
+      mark(t, Math.round(cx + rx * 0.45), Math.round(top + h * 0.62), 2, 2, "A");
+      mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, "b");
+      return;
+    }
     const u = blank();
     line(u, cx - rx * 0.3, top + h * 0.1, cx - rx * 0.44, base - 2, "A", 2);
     line(u, cx + rx * 0.3, top + h * 0.1, cx + rx * 0.44, base - 2, "A", 2);
@@ -3939,6 +3991,8 @@ function standing2(r2, pose) {
     part(g, (t) => ellipse(t, rb.X(SHELL.cx + SHELL.rx - 1.2 + s * 1.2), rb.Y(hd.cy + 1.2), 3.6 * r2.size, 2.6 * r2.size * r2.headMod, "f"), { outline: "k", shade: SHADE });
   }
   drawBody2(g, rb, pose);
+  if (spec.claws)
+    drawClaws(g, rb, pose);
   drawBackWings(g, wingKind(spec), r2.X(BODY2.cx - s * 1.2) - 1, rb.Y(BODY2.cy) - BODY2.ry * m.ry * r2.size + 1, r2.size);
   drawBackCrest(g, spec.crest, r2.X(BODY2.cx - s * 1.2) - 1, rb.Y(BODY2.cy) - BODY2.ry * m.ry * r2.size + 1, r2.size);
   if (spec.haunch) {
@@ -4205,6 +4259,1469 @@ function quadFrames(spec, stage, gait) {
   const plan = quadPlan(gait);
   return Object.fromEntries(FRAME_NAMES.map((name) => [name, renderQuadShape(spec, stage, plan[name].shape, plan[name].pose)]));
 }
+
+// dist/shared/art/hand.js
+var N2 = 16;
+var GROUND3 = 15;
+var MIN_HAT_ROOM = 8;
+var MAX_NECK_CY = 20;
+function parse2(art2) {
+  const rows = art2.map((r2) => r2.padEnd(N2, ".").slice(0, N2).split(""));
+  while (rows.length > 0 && rows[rows.length - 1].every((c) => c === "."))
+    rows.pop();
+  const out = [];
+  for (let i = 0; i < N2; i++)
+    out.push(Array(N2).fill("."));
+  const top = GROUND3 + 1 - rows.length;
+  rows.forEach((r2, i) => {
+    const y = top + i;
+    if (y >= 0)
+      out[y] = r2;
+  });
+  return out;
+}
+function shift2(cells3, dx, dy) {
+  const out = [];
+  for (let y = 0; y < N2; y++) {
+    const row = Array(N2).fill(".");
+    const src = cells3[y - dy];
+    if (src) {
+      for (let x = 0; x < N2; x++)
+        if (x - dx >= 0 && x - dx < N2)
+          row[x] = src[x - dx];
+    }
+    out.push(row);
+  }
+  return out;
+}
+function closeEyes(cells3) {
+  return cells3.map((row) => row.map((c, x) => {
+    if (c === "w" && (row[x - 1] === "e" || row[x + 1] === "e"))
+      return "e";
+    return c;
+  }));
+}
+function flapWing(cells3, wing, dy) {
+  const out = cells3.map((r2) => r2.map((c) => c === wing ? "." : c));
+  cells3.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== wing)
+      return;
+    const ny = y + dy;
+    if (ny >= 0 && ny < N2 && out[ny][x] === ".")
+      out[ny][x] = c;
+    else if (out[y][x] === ".")
+      out[y][x] = c;
+  }));
+  return out;
+}
+function compose(cells3, feet, pose, wing, swim = false) {
+  if (wing !== void 0 && pose.flap !== void 0)
+    cells3 = flapWing(cells3, wing, pose.flap);
+  const split = GROUND3 + 1 - feet;
+  const upper = cells3.map((r2, y) => y < split ? r2.slice() : Array(N2).fill("."));
+  const lower = cells3.map((r2, y) => y >= split ? r2.slice() : Array(N2).fill("."));
+  const body = shift2(upper, 0, pose.sink ?? 0);
+  const legs = shift2(lower, swim ? 0 : pose.step ?? 0, 0);
+  const merged = legs.map((r2, y) => r2.map((c, x) => body[y][x] !== "." ? body[y][x] : c));
+  const lifted = shift2(merged, swim ? pose.step ?? 0 : 0, -(pose.up ?? 0));
+  return pose.closed ? closeEyes(lifted) : lifted;
+}
+function toRows2(cells3) {
+  const out = [];
+  for (const row of cells3) {
+    const wide = row.map((c) => c + c).join("");
+    out.push(wide, wide);
+  }
+  return out;
+}
+var POSES = {
+  idleA: {},
+  idleB: { sink: 1 },
+  sitA: { sink: 1 },
+  sitB: {},
+  walk1: { step: 1 },
+  walk2: { step: 1, up: 1 },
+  walk3: { step: -1 },
+  walk4: { step: -1, up: 1 },
+  run1: { step: 1, up: 2 },
+  run2: { sink: 1 },
+  run3: { step: -1, up: 2 },
+  run4: { sink: 2 },
+  dozeA: { sink: 1, closed: true },
+  dozeB: { sink: 2, closed: true },
+  sleepA: { sink: 2, closed: true },
+  sleepB: { sink: 1, closed: true },
+  jumpCrouch: { sink: 2 },
+  jumpUp: { up: 2 },
+  jumpPeak: { up: 3 },
+  jumpDown: { up: 1 },
+  curl: { sink: 2, closed: true },
+  climbA: { step: 1 },
+  climbB: { step: -1, up: 1 },
+  slipA: { step: 1, up: 1 },
+  slipB: { step: -1, up: 1 },
+  hangA: { step: 1, up: 2 },
+  hangB: { step: -1, up: 3 },
+  fall: { up: 2 },
+  alertA: { up: 1 },
+  alertB: {},
+  happyA: { up: 1, closed: true },
+  happyB: { closed: true },
+  eatA: { sink: 1 },
+  eatB: {},
+  flyA: { step: 1, up: 3, flap: -3 },
+  flyB: { step: -1, up: 4, flap: 1 }
+};
+function headOf2(art2) {
+  const cells3 = parse2(art2);
+  const eyes = [];
+  cells3.forEach((row, y) => row.forEach((c, x) => c === "e" && eyes.push({ x: x * 2 + 1, y: y * 2 + 1 })));
+  if (eyes.length === 0)
+    return { cx: 16, cy: 14, rx: 6, ry: 5, eyes: [] };
+  const xs = eyes.map((e) => e.x);
+  const front = Math.max(...xs) - Math.min(...xs) >= 4;
+  const cx = front ? (Math.max(...xs) + Math.min(...xs)) / 2 : eyes[0].x - 2;
+  return { cx, cy: eyes[0].y + 2, rx: front ? 8 : 6, ry: 5, eyes };
+}
+function withAccessories(rows, pose, head, opts, bodyTop) {
+  const hasAcc = opts.accessory !== void 0 && opts.accessory !== "none";
+  const hasNeck = opts.neck !== void 0 && opts.neck !== "none";
+  if (!hasAcc && !hasNeck)
+    return rows;
+  const dy = ((pose.sink ?? 0) - (pose.up ?? 0)) * 2;
+  const geom = { cx: head.cx, cy: Math.max(head.cy + dy, head.ry + MIN_HAT_ROOM), rx: head.rx, ry: head.ry };
+  const g = blank();
+  drawBackWings(g, wingKind({ accessory: opts.accessory }), 12, bodyTop * 2 + 4 - (pose.up ?? 0) * 2, 1);
+  rows.forEach((row, y) => [...row].forEach((c, x) => c !== "." && (g[y][x] = c)));
+  drawNeckAccessory(g, opts.neck, { ...geom, cy: Math.min(geom.cy, MAX_NECK_CY) });
+  drawHeadAccessory(g, opts.accessory, geom, head.eyes.map((e) => ({ x: e.x, y: e.y + (geom.cy - head.cy) })));
+  return g.map((r2) => r2.join(""));
+}
+function handFrames(art2, feet, opts = {}) {
+  const cells3 = parse2(art2);
+  const head = headOf2(art2);
+  const bodyTop = cells3.findIndex((r2) => r2.some((c) => c !== "."));
+  return Object.fromEntries(FRAME_NAMES.map((name) => {
+    const pose = POSES[name];
+    const rows = toRows2(compose(cells3, feet, pose, opts.wing, opts.swim === true));
+    const closed = pose.closed === true;
+    const eyes = closed ? [] : head.eyes;
+    return [name, withAccessories(rows, pose, { ...head, eyes }, opts, bodyTop)];
+  }));
+}
+var KEEP = ["e", "w", "n", "r"];
+function babyArt(art2, feet) {
+  const cells3 = parse2(art2);
+  const rows = cells3.filter((r2) => r2.some((c) => c !== "."));
+  const h = rows.length;
+  const nh = Math.max(4, Math.round(h * 0.7));
+  const nw = Math.round(N2 * 0.7);
+  const out = [];
+  for (let y = 0; y < nh; y++) {
+    let line2 = "";
+    const y0 = Math.floor(y * h / nh);
+    const y1 = Math.max(y0 + 1, Math.floor((y + 1) * h / nh));
+    for (let x = 0; x < nw; x++) {
+      const x0 = Math.floor(x * N2 / nw);
+      const x1 = Math.max(x0 + 1, Math.floor((x + 1) * N2 / nw));
+      const count = /* @__PURE__ */ new Map();
+      for (let yy = y0; yy < y1; yy++)
+        for (let xx = x0; xx < x1; xx++) {
+          const c = rows[yy][xx];
+          count.set(c, (count.get(c) ?? 0) + 1);
+        }
+      const face = KEEP.find((k) => (count.get(k) ?? 0) > 0);
+      if (face !== void 0) {
+        line2 += face;
+        continue;
+      }
+      let best = ".";
+      let bn = 0;
+      for (const [c, n] of count)
+        if (c !== "." && c !== "k" && n > bn) {
+          best = c;
+          bn = n;
+        }
+      const filled = [...count.entries()].filter(([c]) => c !== ".").reduce((a, [, n]) => a + n, 0);
+      if (best === "." && (count.get("k") ?? 0) > 0)
+        best = "k";
+      line2 += filled * 2 >= (y1 - y0) * (x1 - x0) || best === "k" ? best : ".";
+    }
+    out.push(line2);
+  }
+  return { art: out, feet: Math.max(0, Math.round(feet * 0.7)) };
+}
+
+// dist/shared/art/ocean-hand.js
+var handSpriteFrames = (spec, stage = "adult", extra = {}) => {
+  const opts = { ...extra, ...spec.wing === void 0 ? {} : { wing: spec.wing }, ...spec.swim === true ? { swim: true } : {} };
+  if (stage === "adult")
+    return handFrames(spec.art, spec.feet, opts);
+  if (spec.baby !== void 0)
+    return handFrames(spec.baby, spec.babyFeet ?? 0, opts);
+  const b = babyArt(spec.art, spec.feet);
+  return handFrames(b.art, b.feet, opts);
+};
+var CRAB = {
+  look: makeLook({ fur: "#e8553a", outline: "#5a2418", eye: "#1c1c24", accent: "#c93a26" }),
+  feet: 1,
+  baby: [
+    "..k......k..",
+    ".kfk....kfk.",
+    ".kfkkkkkkfk.",
+    "..kffffffk..",
+    "..kfeffefk..",
+    "..kffffffk..",
+    "...kkkkkk...",
+    "..k.k..k.k.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "kk.k.kk..kk.k.kk",
+    "kffkkfekkefkkffk",
+    ".kfkkffffffkkfk.",
+    "..kkffffffffkk..",
+    ".kffffffffffffk.",
+    ".kffffkkkkffffk.",
+    "..kffffffffffk..",
+    "...kkkkkkkkkk...",
+    "..k.k.k..k.k.k.."
+  ]
+};
+var HERMIT = {
+  look: makeLook({ fur: "#f0866a", outline: "#6b3a22", eye: "#1c1c24", accent: "#f3dfc0" }),
+  feet: 1,
+  baby: [
+    "...kkkk.....",
+    "..kaaaak.kk.",
+    ".kahhhaakfek",
+    ".kahkhhakkkk",
+    ".kaahhhaakfk",
+    ".kaaaaaakkk.",
+    "..kkkkkkkk..",
+    "...k.k.k.k.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "....kkkk........",
+    "...kaaaak.kk.kk.",
+    "..kahhhaakfe.fe.",
+    "..kahkkhakkkkkkk",
+    ".kaahkhhaakffffk",
+    ".kahhkkhaakffffk",
+    ".kaahhhaaakfffk.",
+    ".kaaaaaaaakkkkk.",
+    "..kkkkkkkkkkkkk.",
+    "....k.k..k.k.k.."
+  ]
+};
+var SEALION = {
+  look: makeLook({ fur: "#8a5a38", outline: "#35221a", eye: "#101018", nose: "#1a1a20", belly: "#d6ac7c" }),
+  feet: 1,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kfffefnk..",
+    "..kffffbbk..",
+    "..kfffffk...",
+    ".kfffffffk..",
+    "kfkfffffffk.",
+    "kfkkkkkkkk.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "......kkkkk.....",
+    ".....kffffffk...",
+    "....kfffefffnk..",
+    "....kffffffbbk..",
+    ".....kffffffk...",
+    "....kfffffffk...",
+    "...kffffffffffk.",
+    "..kfffffffffffk.",
+    ".kffffffffffffk.",
+    "kfkkffffffffkkk.",
+    "kfkkkkkkkkkkk..."
+  ]
+};
+var WALRUS = {
+  look: makeLook({ fur: "#9a7058", outline: "#4a3226", eye: "#101018", nose: "#2a1a14", belly: "#d8c9b8", accent: "#fff8e8" }),
+  feet: 2,
+  baby: [
+    "...kkkkkk...",
+    "..kffffffk..",
+    ".kfefffffefk",
+    ".kfffnnnfffk",
+    ".kffhaaahffk",
+    ".kfffa.affk.",
+    "..kffffffk..",
+    "...kkkkkk...",
+    "...kk..kk..."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "...kffffffffk...",
+    "..kfffeffffefk..",
+    "..kfffhnnhfffk..",
+    "..kffhahhahffk..",
+    "..kffhaaaahffk..",
+    ".kfffffaafffffk.",
+    ".kffffffffffffk.",
+    ".kfffffffffffffk",
+    "..kkffkkkkffkk..",
+    "....kk....kk...."
+  ]
+};
+var SEAL = {
+  look: makeLook({ fur: "#a9b4c2", outline: "#2f3a48", eye: "#101018", nose: "#1a1a22", accent: "#6f7d90" }),
+  feet: 1,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kfffefnk..",
+    "..kffffffk..",
+    ".kfffhhfffk.",
+    "kfkfffffffk.",
+    "kfkkkkkkkk.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "......kkkkkk....",
+    ".....kffffffk...",
+    "....kfffefffnk..",
+    "....kffffffffk..",
+    "...kffhhhhhhk...",
+    "..kfaffffaffk...",
+    ".kfffffffffffk..",
+    "kfkfffafffaffk..",
+    "kfkkffffffkkk...",
+    ".kk.kkkkkkk....."
+  ]
+};
+var IGUANA = {
+  look: makeLook({ fur: "#6c9a4e", outline: "#24391f", eye: "#101018", nose: "#24391f", accent: "#e8c34a" }),
+  feet: 2,
+  baby: [
+    "....a.a.a...",
+    "...kakakak..",
+    "..kffffffk..",
+    ".kfffefffnk.",
+    ".kffffffffk.",
+    "kfkfffhhfk..",
+    ".kkkfffffk..",
+    "...kfk.kfk.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "........a.a.a...",
+    ".......kakakak..",
+    "......kffffffk..",
+    ".....kfffefffnk.",
+    ".....kffffffffk.",
+    ".kk..kfffhhfkk..",
+    "kffkkffffhhfk...",
+    ".kffffffffffk...",
+    "..kkkfffffffk...",
+    "....kfk..kfk....",
+    "....kk...kk....."
+  ]
+};
+var GULL = {
+  wing: "a",
+  look: makeLook({ fur: "#f6f8fb", outline: "#4a5668", eye: "#101018", accent: "#8d9aae", beak: "#ffb02e" }),
+  feet: 2,
+  baby: [
+    "....kkkk....",
+    "...kfffffk..",
+    "...kfefffpp.",
+    "...kfffffpk.",
+    ".kk.kfffffk.",
+    "kaakfffffk..",
+    ".kaaffffk...",
+    "..kkkkkk....",
+    "...p..p....."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    ".......kkkkk....",
+    "......kfffffk...",
+    ".....kffefffppp.",
+    ".....kfffffffpk.",
+    ".....kfffffffk..",
+    ".kk.kkfffffffk..",
+    "kaakffffffffk...",
+    "kaaafffffffffk..",
+    ".kaaaffffffffk..",
+    "..kkkkkkkkkk....",
+    "....p...p.......",
+    "...pp..pp......."
+  ]
+};
+var ALBATROSS = {
+  wing: "a",
+  look: makeLook({ fur: "#f6f8fb", outline: "#4a4a58", eye: "#101018", accent: "#3a3f52", beak: "#f2b6a0" }),
+  feet: 2,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kffefpppk.",
+    "..kfffffppk.",
+    ".kfffffffk..",
+    "kaakffffffk.",
+    "kaaaffffffk.",
+    ".kkkkkkkkk..",
+    "...p..p....."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    ".......kkkkk....",
+    "......kfffffk...",
+    ".....kffefffppp.",
+    ".....kfffffpppk.",
+    ".....kfffffkkk..",
+    "aakkkkffffffk...",
+    "aaaakfffffffk...",
+    "aaaaakffffffk...",
+    ".aaaakfffffk....",
+    "..kkkkkkkkk.....",
+    "....p...p.......",
+    "...pp..pp......."
+  ]
+};
+var PELICAN = {
+  wing: "a",
+  look: makeLook({ fur: "#fafafa", outline: "#5a4a3a", eye: "#101018", accent: "#d9d2c4", beak: "#ffb02e" }),
+  feet: 2,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kffefppppk",
+    "..kffffppppk",
+    "..kfffffpkk.",
+    ".kkfffffk...",
+    "kaakfffk....",
+    ".kkkkkkk....",
+    "..p..p......"
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    ".......kkkkk....",
+    "......kfffffk...",
+    ".....kffefkkkkk.",
+    ".....kfffpppppPk",
+    ".....kffkpppppPk",
+    "......kffkpppPk.",
+    ".kk..kfffkkkkk..",
+    "kaakkfffffffk...",
+    "kaaffffffffffk..",
+    ".kaaffffffffk...",
+    "..kkkkkkkkkk....",
+    "....p...p.......",
+    "...pp..pp......."
+  ]
+};
+var SMALLFISH = {
+  look: makeLook({ fur: "#5fb8f0", outline: "#2a5a8a", eye: "#101018", belly: "#c6ecff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "kk.kfffffk..",
+    "kfkkfhfffk..",
+    "kfkkffffefk.",
+    "kfkkfbbbbk..",
+    "....kkkk...."
+  ],
+  art: [
+    "................",
+    "......kkkkk.....",
+    "..kk.kfffffk....",
+    ".kffkffhhfffk...",
+    "kfffkffffffefk..",
+    ".kffkffbbbbbfk..",
+    "..kkkfffbbbfk...",
+    "......kkkkkk...."
+  ]
+};
+var STARFISH = {
+  look: makeLook({ fur: "#ffa84a", outline: "#8a3a1a", eye: "#101018", accent: "#ffe08a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "....kffk....",
+    "kkkkkffkkkk.",
+    "kfffeffefffk",
+    ".kkkffffkkk.",
+    "...kffffk...",
+    "..kffkkffk..",
+    "..kkk..kkk.."
+  ],
+  art: [
+    "................",
+    "......kkkk......",
+    ".....kffffk.....",
+    ".....kffffk.....",
+    "kkkkkkffffkkkkkk",
+    "kfffffeffefffffk",
+    "kffaffffffffaffk",
+    "kkkkkkffffkkkkkk",
+    "....kffkkffk....",
+    "...kffk..kffk...",
+    "...kkkk..kkkk..."
+  ]
+};
+var SEAHORSE = {
+  look: makeLook({ fur: "#ffb84a", outline: "#8a4a10", eye: "#101018", belly: "#ffe0a0", beak: "#ffb84a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkk.....",
+    "...kfffk....",
+    "..kffeffkk..",
+    "..kfffffffpk",
+    "...kfffkkk..",
+    "...kffbk....",
+    "..kfffbk....",
+    "..kffkk.....",
+    "...kffk.....",
+    "....kkk....."
+  ],
+  art: [
+    "................",
+    "......kkk.......",
+    ".....kfffk......",
+    "....kffefffkk...",
+    "....kfffffffpk..",
+    ".....kffffkk....",
+    ".....kffbbk.....",
+    "....kffbbbk.....",
+    "....kffbbbk.....",
+    ".....kfffk......",
+    "....kffkk.......",
+    "...kffk.........",
+    "...kfkkkk.......",
+    "...kkfffk.......",
+    ".....kkk........"
+  ]
+};
+var SQUID = {
+  look: makeLook({ fur: "#ff8fb0", outline: "#8a3a5a", eye: "#101018", accent: "#ffc0d4" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kffffffk..",
+    ".kaakffkaak.",
+    "..kfefffefk.",
+    "..kffffffk..",
+    "..kfkfkfkfk.",
+    "..kfkfk.kfk.",
+    "..kkkkk.kkk."
+  ],
+  art: [
+    "................",
+    "......kkkk......",
+    ".....kffffk.....",
+    "....kffffffk....",
+    "....kffffffk....",
+    "..kaakffffkaak..",
+    "...kkffefeffkk..",
+    "....kffffffk....",
+    "....kffffffk....",
+    "...kfkfkkfkfk...",
+    "...kfkfk.kfkfk..",
+    "...kkkkk.kkkkk.."
+  ]
+};
+var PUFFER = {
+  look: makeLook({ fur: "#ffd84a", outline: "#7a5a10", eye: "#101018", belly: "#fff4c0", accent: "#ffffff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "...a..a..a..",
+    "..kkkkkkkk..",
+    ".kffhhffffk.",
+    "kkfffffffefk",
+    "kfbbbbbbbbfk",
+    ".kkbbbbbbkk.",
+    "...kkkkkk...",
+    "..a.kkkk.a.."
+  ],
+  art: [
+    "................",
+    "....a..a..a.....",
+    "...kkkkkkkkkk...",
+    "..kffffffffffk..",
+    ".kffffhhffffffk.",
+    "kkffffffffffefk.",
+    "kfkfbbbbbbbbbfk.",
+    "kk.kbbbbbbbbbk..",
+    "...kkbbbbbbkk...",
+    "....a.kkkk.a...."
+  ]
+};
+var CLOWNFISH = {
+  look: makeLook({ fur: "#ff8a2a", outline: "#7a3010", eye: "#101018", belly: "#ffb06a", accent: "#ffffff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    ".kk.kfafk...",
+    "kffkkfaffk..",
+    "kfkkkfaffefk",
+    ".kk.kfbabbk.",
+    "....kkkkk..."
+  ],
+  art: [
+    "................",
+    "......kkkkk.....",
+    "..kk.kfafffk....",
+    ".kffkffaffffk...",
+    "kfffkfffaffefk..",
+    ".kffkffbabbbbk..",
+    "..kkkfffafffk...",
+    "......kkkkkk...."
+  ]
+};
+var SHRIMP = {
+  look: makeLook({ fur: "#ff8a70", outline: "#8a3a30", eye: "#101018", belly: "#ffd0c0", accent: "#ffb09a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "......kk....",
+    ".....k..k...",
+    "....kkkkk...",
+    "...kfefffk..",
+    "..kffffbbk..",
+    ".kfffffbk...",
+    ".kfffbbk....",
+    ".kakkkk.....",
+    ".kaak......."
+  ],
+  art: [
+    "................",
+    ".........k.k....",
+    "........k..k....",
+    ".......kkkkk....",
+    "......kffefffk..",
+    ".....kfffffbbk..",
+    "....kfffffbbk...",
+    "...kffffffbk....",
+    "..kfffffbbk.....",
+    "..kffkkkbk......",
+    ".kaakk.kk.......",
+    ".kaak..........."
+  ]
+};
+var URCHIN = {
+  look: makeLook({ fur: "#8a5ac8", outline: "#3a1a5a", eye: "#101018", accent: "#5a3a9a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "..k..k..k...",
+    "...kkkkkk...",
+    "..kffffffk..",
+    ".kkfefffffkk",
+    "..kkffffkk..",
+    "...kkkkkk...",
+    ".k..k..k..k."
+  ],
+  art: [
+    "................",
+    "..k...k..k...k..",
+    "...k..k..k..k...",
+    "....kkkkkkkk....",
+    ".kk.kffffffk.kk.",
+    "..kkkffefffkkk..",
+    ".kkkkffffffkkkk.",
+    "..k.kkffffkk.k..",
+    "...k.kkkkkk.k...",
+    "..k...k..k...k.."
+  ]
+};
+var STINGRAY = {
+  look: makeLook({ fur: "#7ab0d8", outline: "#2a4a6a", eye: "#101018", belly: "#d8ecf8" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    ".....kk.....",
+    "...kkffkk...",
+    ".kkffeffkkk.",
+    "kffffbbffffk",
+    ".kkffffffkk.",
+    "...kkkffk...",
+    "......kk....",
+    "......k....."
+  ],
+  art: [
+    "................",
+    ".......kk.......",
+    ".....kkffkk.....",
+    "...kkffffffkk...",
+    ".kkffeffffeffkk.",
+    "kffffffbbffffffk",
+    "kkffffffffffffkk",
+    "..kkfffffffffkk.",
+    "....kkfffffkk...",
+    "......kkfkk.....",
+    ".......kfk......",
+    ".......kfk......",
+    "........kk......"
+  ]
+};
+var DUMBO = {
+  look: makeLook({ fur: "#ff9fc0", outline: "#7a3a6a", eye: "#101018", accent: "#ffd2e2" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "...kkkkkk...",
+    "..kffffffk..",
+    ".kkfefffefkk",
+    "kaakffffkaak",
+    ".kkkffffkkk.",
+    "..kfkfkfkk..",
+    "..kkkkkkk..."
+  ],
+  art: [
+    "................",
+    ".....kkkkkk.....",
+    "...kkffffffkk...",
+    ".kkkffffffffkkk.",
+    "kaaakffffffkaaak",
+    "kaaakfeffefkaaak",
+    ".kkkffffffffkkk.",
+    "..kkffffffffkk..",
+    "..kffffffffffk..",
+    "..kfkffkkffkfk..",
+    "..kkkkkkkkkkkk.."
+  ]
+};
+var JELLY = {
+  look: makeLook({ fur: "#d8b8ff", outline: "#6a4a9a", eye: "#101018", belly: "#f0e0ff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kffffffk..",
+    "..kfefffefk.",
+    "..kkkkkkkk..",
+    "...kbkbkbk..",
+    "...kbkbkbk..",
+    "....k.k.k..."
+  ],
+  art: [
+    "................",
+    ".....kkkkkk.....",
+    "...kkffffffkk...",
+    "..kffffffffffk..",
+    ".kffffefffeffk..",
+    ".kfffffffffffk..",
+    ".kkkkkkkkkkkk...",
+    "..kb.kbk.kb.k...",
+    "..kb.kbk.kb.k...",
+    "...k.k.k..k....."
+  ]
+};
+var CRAYFISH = {
+  look: makeLook({ fur: "#d84a3a", outline: "#5a1a1a", eye: "#101018" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "kk........kk",
+    "kfkk.kk.kkfk",
+    "kffkkkkkkffk",
+    ".kkkfefefkk.",
+    "...kffffk...",
+    "...kffffk...",
+    "..kkffffkk..",
+    "..kkkkkkkk.."
+  ],
+  art: [
+    "................",
+    "kk.kk......kk.kk",
+    "kffkk.k..k.kkffk",
+    "kfffkkfekekkfffk",
+    ".kffkkffffkkffk.",
+    "..kkkkffffkkkk..",
+    "...k.kffffk.k...",
+    "...k.kffffk.k...",
+    ".....kffffk.....",
+    "....kffffffk....",
+    "....kkkkkkkk...."
+  ]
+};
+var LIONFISH = {
+  look: makeLook({ fur: "#ffa860", outline: "#6a2a10", eye: "#101018", belly: "#ffe0c0", accent: "#d85a2a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "..a..a..a...",
+    ".kakakakak..",
+    "..kbfbfbfk..",
+    ".kffkfffffk.",
+    "kfbfkfffefk.",
+    ".kfkkfbbbfk.",
+    "..kakkkkkk..",
+    "...a..a....."
+  ],
+  art: [
+    "..a..a..a..a....",
+    ".kakakakakak....",
+    "..kbfbfbfbfk....",
+    ".kffkffffffffk..",
+    "kfbfkffffffefk..",
+    ".kfkkffbbbbbfk..",
+    "..kakfffbbbfk...",
+    ".kakakkkkkkk....",
+    "..a..a.........."
+  ]
+};
+var ANGLER = {
+  look: makeLook({ fur: "#4a4a8a", outline: "#1a1a3a", eye: "#ffe84a", belly: "#8a8ac0", accent: "#ffe84a", beak: "#ffffff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "......aa....",
+    "......kk....",
+    ".....k......",
+    "...kkkkkk...",
+    "..kffffffk..",
+    ".kfffeeffk..",
+    ".kffffffffk.",
+    "kfkpkpkpkk..",
+    ".kffbbbbk...",
+    "..kkffffk...",
+    "....kkkk...."
+  ],
+  art: [
+    ".........aa.....",
+    ".........kk.....",
+    "........k.......",
+    ".....kkkkkkk....",
+    "...kkffffffffk..",
+    "..kffffffeeffk..",
+    ".kffffffffffffk.",
+    "kffkfffffffffk..",
+    "kfkkkpkpkpkpkk..",
+    ".kffbbbbbbbbk...",
+    "..kkfffffffk....",
+    "....kkkkkkk....."
+  ]
+};
+var DOLPHIN = {
+  look: makeLook({ fur: "#7ccdf0", outline: "#1f5f86", eye: "#101018", belly: "#f2fbff", accent: "#4aa6d6" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "......kkk...",
+    "....kkfffk..",
+    "...kfeffffkk",
+    "...kfffffkk.",
+    "...kffbbbk..",
+    "....kfbbk...",
+    "....kffk....",
+    "...kffk.....",
+    "..kaakaak..."
+  ],
+  art: [
+    "................",
+    "........kkkk....",
+    "......kkffffk...",
+    ".....kffffffffkk",
+    "....kffeffffkkk.",
+    "...kfffffbbbbk..",
+    "..kffffffbbbk...",
+    ".kaakfffffbbk...",
+    "..kkfffffbbkkaak",
+    "...kfffffbk.kaak",
+    "...kffffk....kk.",
+    "..kfffkk........",
+    ".kffkk..........",
+    "kaakkaak........",
+    ".kaaakak........"
+  ]
+};
+var SHARK = {
+  look: makeLook({ fur: "#7d8da0", outline: "#2f3a48", eye: "#101018", belly: "#eef2f6", accent: "#566679" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "......k.....",
+    ".....kak....",
+    "kk..kaffkk..",
+    "kakkfffffffk",
+    "kaffffffffek",
+    ".kffffffffkk",
+    ".kkbbbbbbk..",
+    "...kkkkkk..."
+  ],
+  art: [
+    "................",
+    ".......k........",
+    "......kak.......",
+    ".....kaaak......",
+    "k....kaaffk.....",
+    "kk..kkfffffkk...",
+    "kakkkffffffffkk.",
+    ".kffffffffffefkk",
+    ".kffffffffffffk.",
+    "kakkbkbkbkbkkkk.",
+    "kk..kkbbbbbbk...",
+    ".k....kkkkkk...."
+  ]
+};
+var MANTA = {
+  look: makeLook({ fur: "#5f7894", outline: "#26323f", eye: "#101018", belly: "#eef2f6", accent: "#2e3d50" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    ".....kk.....",
+    "....kffk....",
+    "..kkfffkk...",
+    ".kfefffefk..",
+    "kfbfffffbfk.",
+    ".kffffffffk.",
+    "..kkffffkk..",
+    "....kffk....",
+    ".....kk....."
+  ],
+  art: [
+    "................",
+    "....kk....kk....",
+    "....kfk..kfk....",
+    "...kfffkkfffk...",
+    "..kffefffffefk..",
+    ".kffffffffffffk.",
+    "kfffbfffffbfffk.",
+    "kffffffffffffffk",
+    ".kkffbffffbffkk.",
+    "...kkffffffkk...",
+    "....kkffffkk....",
+    ".....kkffkk.....",
+    "......kffk......",
+    ".......kk.......",
+    ".......k........",
+    ".......k........"
+  ]
+};
+var NARWHAL = {
+  look: makeLook({ fur: "#8b9bb0", outline: "#3a4658", eye: "#101018", belly: "#e8edf3", accent: "#ead8a0" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kk......",
+    "...kffk.....",
+    "kk.kfffkk...",
+    "kffkfffffkkk",
+    ".kfffhfekaak",
+    ".kkffffffkkk",
+    "...kkbbbbk..",
+    ".....kkkk..."
+  ],
+  art: [
+    "................",
+    "................",
+    "....kk..........",
+    "...kffk.........",
+    "kk.kfffkk.......",
+    "kfkkfffffkk.....",
+    "kfffhfffffkkkkkk",
+    ".kfhffffeffkaaak",
+    ".kkffffffffkkkkk",
+    "...kkfbbbbbbk...",
+    ".....kkbbbbk....",
+    ".......kkkk....."
+  ]
+};
+var BLUERING = {
+  look: makeLook({ fur: "#ecc24a", outline: "#6b4a12", eye: "#101018", belly: "#d9a82e", accent: "#3b8fe8" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "...kffffk...",
+    "..kfafffak..",
+    "..kfeffefk..",
+    "...kffffk...",
+    "..kkkkkkkk..",
+    ".kfk.kk.kfk.",
+    ".kk......kk."
+  ],
+  art: [
+    "................",
+    "......kkkkk.....",
+    "....kkffhffkk...",
+    "...kffafffaffk..",
+    "..kffffffffffk..",
+    "..kfffeffefffk..",
+    "..kfaffffffaffk.",
+    "...kkfffffffkk..",
+    "..kfkkkkkkkkfk..",
+    ".kfk.kfk.kfk.kfk",
+    ".kk..kk...kk..kk"
+  ]
+};
+var AXOLOTL = {
+  look: makeLook({ fur: "#f6b9c4", outline: "#7a3a4a", eye: "#101018", belly: "#fde8ec", accent: "#e8607a" }),
+  feet: 2,
+  baby: [
+    "..a.a.......",
+    ".kakak.kkk..",
+    "kfaakkffffk.",
+    "kkffffffefk.",
+    ".kffbbbbffk.",
+    "..kkfkkkfkk.",
+    "...kfk.kfk..",
+    "...kk...kk.."
+  ],
+  babyFeet: 1,
+  art: [
+    "................",
+    "................",
+    ".....a..a.......",
+    "....kakak.kkk...",
+    ".kk.kaakkkffffk.",
+    "kffkkffffffffefk",
+    ".kfffffffffffffk",
+    ".kffbbbbbbbbffk.",
+    "..kkfkkkkkkkfkk.",
+    "...kfk.....kfk..",
+    "...kk.......kk.."
+  ]
+};
+var WHALE = {
+  look: makeLook({ fur: "#4d7fb0", outline: "#1d3552", eye: "#101018", belly: "#c9dff0", accent: "#3a638c" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "..h..h......",
+    "...hh.......",
+    "kk.kk.......",
+    "kfkkfkkkkk..",
+    ".kkffffffkk.",
+    "..kfffffefk.",
+    "..kkkkkkkkk.",
+    "...kbabbk...",
+    "....kkkk...."
+  ],
+  art: [
+    "................",
+    "........h..h....",
+    ".........hh.....",
+    "kk.kk...........",
+    "kfkkfk.kkkkk....",
+    ".kfffkkffffffkk.",
+    "..kkffffffffffkk",
+    "...kfffffffefffk",
+    "...kkkkkkkkkkkk.",
+    "....kbabababbk..",
+    ".....kkbbbbkk...",
+    ".......kkkk....."
+  ],
+  legend: {
+    look: makeLook({ fur: "#3a5c9e", outline: "#1d3552", eye: "#101018", belly: "#ffe9a8", accent: "#ffd34a" }),
+    art: [
+      "..........a.....",
+      "........a.aaa.a.",
+      ".........aaa....",
+      "kk.kk...........",
+      "kakkak.kkkkk....",
+      ".kfffkkffafffkk.",
+      "..kkfaffffffafkk",
+      "...kfffffffefffk",
+      "...kkkkkkkkkkkk.",
+      "....kbabababbk..",
+      ".....kkbbbbkk...",
+      ".......kkkk....."
+    ]
+  }
+};
+var KRAKEN = {
+  look: makeLook({ fur: "#8a3fa8", outline: "#3a1550", eye: "#ffe84a", belly: "#f0b0e0", accent: "#5a2278" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "...kkkkkk...",
+    "..kffffffk..",
+    ".kfeffffefk.",
+    ".kffffffffk.",
+    "kfkkffffkkfk",
+    "kfbkfkkfkbfk",
+    ".kk.kfkfk.kk",
+    ".k..k..k..k."
+  ],
+  art: [
+    "................",
+    ".....kkkkkk.....",
+    "...kkffffffkk...",
+    "..kffffffffffk..",
+    "..kfeffffffefk..",
+    "..kffffffffffk..",
+    ".kfkkffffffkkfk.",
+    "kfbkfkkkkkkfkbfk",
+    "kfkkfbkfbkfbkkfk",
+    ".kk.kfk.kfk.kk..",
+    "..kk.kbk.kbk.kk.",
+    ".kbk..kk..kk.kbk",
+    "..kk........kk.."
+  ],
+  legend: {
+    look: makeLook({ fur: "#6a2f98", outline: "#3a1550", eye: "#ff5a4a", belly: "#ffd34a", accent: "#5a2278" }),
+    art: [
+      ".....a.aa.a.....",
+      ".....kkkkkk.....",
+      "...kkffffffkk...",
+      "..kffffffffffk..",
+      "..kfeffffffefk..",
+      "..kffffffffffk..",
+      ".kfkkffffffkkfk.",
+      "kfbkfkkkkkkfkbfk",
+      "kfkkfbkfbkfbkkfk",
+      ".kk.kfk.kfk.kk..",
+      "..kk.kbk.kbk.kk.",
+      ".abk..kk..kk.kak",
+      "..kk........kk.."
+    ]
+  }
+};
+var SEADRAGON = {
+  look: makeLook({ fur: "#2aa5a0", outline: "#0f4a4a", eye: "#101018", belly: "#b8ece4", accent: "#ffd34a" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "..a......a.a",
+    ".kak....kakk",
+    ".kfk...kffek",
+    "kffk..kfffk.",
+    "kfffkkkffk..",
+    ".kfffffffk..",
+    "..kkkkkkk..."
+  ],
+  art: [
+    "...........a.a..",
+    "..a.......kakak.",
+    ".kak.....kkffffk",
+    "kafk.....kffeffk",
+    "kffk....kffffkk.",
+    "kfffk..kfbbfkk..",
+    ".kfffkkfffbfk...",
+    "..kfbffffffk....",
+    "...kkfffffk.....",
+    ".....kkkkk......"
+  ],
+  legend: {
+    look: makeLook({ fur: "#1fb8b0", outline: "#0f4a4a", eye: "#101018", belly: "#b8ece4", accent: "#ffd34a" }),
+    art: [
+      "...........a.a..",
+      "..a.......kakak.",
+      ".kak.....kkffffk",
+      "kafk.....kffeffk",
+      "kffk.aa.kffffkk.",
+      "kfffkaakfbbfkk..",
+      ".kfffkkfffbfk...",
+      "..kfbffffffk....",
+      "...kkfffffk.....",
+      ".....kkkkk......"
+    ]
+  }
+};
+var ORCA = {
+  look: makeLook({ fur: "#2a2f3a", outline: "#14181f", eye: "#101018", belly: "#f4f6fa", accent: "#14181f" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    ".....kk.....",
+    "....kffk....",
+    "....kffk....",
+    ".kk.kfffk...",
+    "kffkfffffkk.",
+    ".kffffbbbfk.",
+    "..kkfffbebk.",
+    "...kkbbbbk..",
+    ".....kkkk..."
+  ],
+  art: [
+    "................",
+    ".........kk.....",
+    "........kffk....",
+    "........kffk....",
+    ".kk.kk..kfffk...",
+    "kffkffkkkffffkk.",
+    ".kfffffffffbbbfk",
+    "..kkfffffffbebkk",
+    "...kffffffbbbbk.",
+    "...kkbbbbbbbbk..",
+    ".....kkbbbbbk...",
+    ".......kkkkk...."
+  ],
+  legend: {
+    look: makeLook({ fur: "#2a2f3a", outline: "#14181f", eye: "#101018", belly: "#f4f6fa", accent: "#ffd34a" }),
+    art: [
+      ".........a.a....",
+      ".........kk.....",
+      "........kafk....",
+      "........kafk....",
+      ".kk.kk..kfffk...",
+      "kaakaakkkffffkk.",
+      ".kfffffffffaaafk",
+      "..kkfffffffaeakk",
+      "...kffffffbbbbk.",
+      "...kkbbbbbbbbk..",
+      ".....kkbbbbbk...",
+      ".......kkkkk...."
+    ]
+  }
+};
+var LEVIATHAN = {
+  look: makeLook({ fur: "#3f4aa0", outline: "#1c1f4a", eye: "#ffe84a", belly: "#c8cbe8", accent: "#e85a5a", beak: "#ffffff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    ".......aaa..",
+    "......kkkkk.",
+    ".....kfffffk",
+    ".....kfeffpk",
+    ".....kfkkkk.",
+    "kkk.kffk....",
+    "kffkkffkkkk.",
+    "kfffffffffk.",
+    ".kkkkkkkkk.."
+  ],
+  art: [
+    "................",
+    "...........aaa..",
+    "..........kkkkk.",
+    ".........kfffffk",
+    "........kfffeffk",
+    "........kffkkkkk",
+    ".......kfffk....",
+    "..kkk..kffk.kkk.",
+    ".kfffk.kffkkfffk",
+    "kfffffkkffkfffff",
+    "kfffffffffffffff",
+    ".kkkkkkkkkkkkkk."
+  ],
+  legend: {
+    look: makeLook({ fur: "#2f3a8a", outline: "#1c1f4a", eye: "#ff4a4a", belly: "#c8cbe8", accent: "#ffd34a", beak: "#ffffff" }),
+    art: [
+      ".........a.a.a..",
+      "...........aaa..",
+      "..........kkkkk.",
+      ".........kfffffk",
+      "........kfffeffk",
+      "........kffkkkkk",
+      ".......kfffk....",
+      "..kkk..kffk.kkk.",
+      ".kfafk.kffkafffk",
+      "kfafffkkffkffaff",
+      "kfffffffffffffff",
+      ".kkkkkkkkkkkkkk."
+    ]
+  }
+};
+var HIPPOCAMPUS = {
+  look: makeLook({ fur: "#d4ecf8", outline: "#1b5d78", eye: "#101018", belly: "#9ad0e8", accent: "#3ac8c0" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....a.a.....",
+    "...kakak....",
+    "..kaffffkk..",
+    ".kaffeffffk.",
+    "kaffffffkk..",
+    "kaffffbbfk..",
+    ".kkfffbbfkk.",
+    "...kkkkkkk.."
+  ],
+  art: [
+    "................",
+    ".........a.a....",
+    "........kakak...",
+    ".......kaffffkk.",
+    "......kafffefffk",
+    ".....kaffffffkk.",
+    "....kaffffffk...",
+    ".kk.kfffffffk...",
+    "kafkkffffffk....",
+    "kaffffffbbfk.k..",
+    ".kkfffffbbfkfk..",
+    "...kkffffffkfk..",
+    ".....kkkkkkkkk.."
+  ],
+  legend: {
+    look: makeLook({ fur: "#e8f6ff", outline: "#1b5d78", eye: "#101018", belly: "#9ad0e8", accent: "#ffd34a" }),
+    art: [
+      "..........a.....",
+      ".........a.a....",
+      "........kakak...",
+      ".......kaffffkk.",
+      "......kafffefffk",
+      ".....kaffffffkk.",
+      "....kaffffffk...",
+      ".kk.kfffffffk...",
+      "kafkkffffffk....",
+      "kaffffffbbak.k..",
+      ".kkfffffbbfafk..",
+      "...kkffffffkfk..",
+      ".....kkkkkkkkk.."
+    ]
+  }
+};
+var ASPIDOCHELON = {
+  look: makeLook({ fur: "#6a6048", outline: "#2b2a1c", eye: "#101018", belly: "#f0dfa0", accent: "#3aa84a", beak: "#c8d680" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "...a.aa.....",
+    "...aaaaa....",
+    "....kak.....",
+    "...kbbk.....",
+    ".kkfbbfkk...",
+    "kfhfffhffkkk",
+    "kfffffffkpek",
+    ".kkkkkkkkkpk",
+    "..kpk....kpk"
+  ],
+  art: [
+    "....a.aa........",
+    "...aaaaaa.......",
+    "....akaa........",
+    ".....k..........",
+    "....kbbk........",
+    "..kkfbbfkk.kkkk.",
+    ".kffhffffhkkpppk",
+    "kffffhfffffkpepk",
+    "kfffffhfffffkppk",
+    ".kkkkkkkkkkkkkk.",
+    "..kpk......kppk.",
+    "..kkk......kkkk."
+  ],
+  legend: {
+    look: makeLook({ fur: "#7a6c40", outline: "#2b2a1c", eye: "#101018", belly: "#f0dfa0", accent: "#ffd34a", beak: "#c8d680" }),
+    art: [
+      "....a.aa.a......",
+      "...aaaaaa.......",
+      "....akaa........",
+      ".....k..........",
+      "....kbbk........",
+      "..kkfbbfkk.kkkk.",
+      ".kffaffffhkkpppk",
+      "kffffafffafkpepk",
+      "kfffffafffffkppk",
+      ".kkkkkkkkkkkkkk.",
+      "..kpk......kppk.",
+      "..kkk......kkkk."
+    ]
+  }
+};
+var MEGALODON = {
+  look: makeLook({ fur: "#5a7488", outline: "#1c2b38", eye: "#101018", belly: "#e8eef2", accent: "#34495a", beak: "#ffffff" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "......k.....",
+    ".....kak....",
+    "kk..kaffkk..",
+    "kakkfffffffk",
+    "kafffffffefk",
+    ".kfffffffpkp",
+    "..kkfffkpkpk",
+    "...kkbbbbbk.",
+    ".....kkkkk.."
+  ],
+  art: [
+    "................",
+    ".......k........",
+    "......kak.......",
+    ".....kaaak......",
+    "kk...kaaffkk....",
+    "kakkkkfffffkkkkk",
+    "kaakffffffffffek",
+    ".kffffffffffpkpk",
+    "..kfffffffffkkkk",
+    "..kkfffffkpkpkpk",
+    "...kkbbbbbbbbbk.",
+    ".....kkkbbbbk...",
+    ".......kkkkk...."
+  ],
+  legend: {
+    look: makeLook({ fur: "#5a7488", outline: "#1c2b38", eye: "#ff4a4a", belly: "#e8eef2", accent: "#ffd34a", beak: "#ffffff" }),
+    art: [
+      "................",
+      ".......k........",
+      "......kak.......",
+      ".....kaaak......",
+      "kk...kaaffkk....",
+      "kakkkkfffffkkkkk",
+      "kaaaffffffffffek",
+      ".kaffffaffffpkpk",
+      "..kfffafffffkkkk",
+      "..kkfffffkpkpkpk",
+      "...kkbbbbbbbbbk.",
+      ".....kkkbbbbk...",
+      ".......kkkkk...."
+    ]
+  }
+};
+var AMMONITE = {
+  look: makeLook({ fur: "#e89a4a", outline: "#6a3a14", eye: "#101018", belly: "#d6d0ba", accent: "#b6641e" }),
+  feet: 0,
+  swim: true,
+  baby: [
+    "....kkkk....",
+    "..kkfffkk...",
+    ".kfaaaafk...",
+    ".kfafkafk...",
+    ".kfaaaafkk..",
+    "..kkffkkkek.",
+    "....kkkkbbk.",
+    ".......kbkbk"
+  ],
+  art: [
+    "................",
+    ".....kkkkk......",
+    "...kkfffffkk....",
+    "..kfffaaaffkk...",
+    ".kffaffffaffk...",
+    ".kfaffkkffafk...",
+    ".kfaffkaffafkkk.",
+    ".kffaffffaffkek.",
+    "..kffaaaaaffkkk.",
+    "...kkfffffkkbbk.",
+    ".....kkkkkkkbbk.",
+    ".........kkbkbk."
+  ],
+  legend: {
+    look: makeLook({ fur: "#f6b45a", outline: "#6a3a14", eye: "#101018", belly: "#d6d0ba", accent: "#ffd34a" }),
+    art: [
+      "......a..a......",
+      "..a..kkkkk......",
+      "...kkfffffkka...",
+      "..kfffaaaffkk...",
+      ".kffaffffaffk...",
+      ".kfaffkkffafk...",
+      ".kfaffkaffafkkk.",
+      ".kffaffffaffkek.",
+      "..kffaaaaaffkkk.",
+      "...kkfffffkkbbk.",
+      ".....kkkkkkkbbk.",
+      ".........kkbkbk."
+    ]
+  }
+};
 
 // dist/shared/art/quad-species.js
 var CAT = {
@@ -5527,7 +7044,45 @@ var DESIGNS = {
   kangaroo: { kind: "quad", spec: KANGAROO, gait: "trot", skin: "f" },
   mouse: { kind: "quad", spec: MOUSE, gait: "trot", skin: "f" },
   goat: { kind: "quad", spec: GOAT, gait: "trot", skin: "f" },
-  tiger: { kind: "quad", spec: TIGER, gait: "trot", skin: "f" }
+  tiger: { kind: "quad", spec: TIGER, gait: "trot", skin: "f" },
+  gull: { kind: "hand", spec: GULL, skin: "f" },
+  crab: { kind: "hand", spec: CRAB, skin: "f" },
+  hermitcrab: { kind: "hand", spec: HERMIT, skin: "f" },
+  seal: { kind: "hand", spec: SEAL, skin: "f" },
+  pelican: { kind: "hand", spec: PELICAN, skin: "f" },
+  sealion: { kind: "hand", spec: SEALION, skin: "f" },
+  marineiguana: { kind: "hand", spec: IGUANA, skin: "f" },
+  albatross: { kind: "hand", spec: ALBATROSS, skin: "f" },
+  walrus: { kind: "hand", spec: WALRUS, skin: "f" },
+  smallfish: { kind: "hand", spec: SMALLFISH, skin: "f" },
+  starfish: { kind: "hand", spec: STARFISH, skin: "f" },
+  seahorse: { kind: "hand", spec: SEAHORSE, skin: "f" },
+  squid: { kind: "hand", spec: SQUID, skin: "f" },
+  pufferfish: { kind: "hand", spec: PUFFER, skin: "f" },
+  clownfish: { kind: "hand", spec: CLOWNFISH, skin: "f" },
+  shrimp: { kind: "hand", spec: SHRIMP, skin: "f" },
+  urchin: { kind: "hand", spec: URCHIN, skin: "f" },
+  stingray: { kind: "hand", spec: STINGRAY, skin: "f" },
+  dumbo: { kind: "hand", spec: DUMBO, skin: "f" },
+  jellyfish: { kind: "hand", spec: JELLY, skin: "f" },
+  crayfish: { kind: "hand", spec: CRAYFISH, skin: "f" },
+  lionfish: { kind: "hand", spec: LIONFISH, skin: "f" },
+  anglerfish: { kind: "hand", spec: ANGLER, skin: "f" },
+  dolphin: { kind: "hand", spec: DOLPHIN, skin: "f" },
+  shark: { kind: "hand", spec: SHARK, skin: "f" },
+  manta: { kind: "hand", spec: MANTA, skin: "f" },
+  narwhal: { kind: "hand", spec: NARWHAL, skin: "f" },
+  bluering: { kind: "hand", spec: BLUERING, skin: "f" },
+  axolotl: { kind: "hand", spec: AXOLOTL, skin: "f" },
+  whale: { kind: "hand", spec: WHALE, skin: "f" },
+  kraken: { kind: "hand", spec: KRAKEN, skin: "f" },
+  seadragon: { kind: "hand", spec: SEADRAGON, skin: "f" },
+  orca: { kind: "hand", spec: ORCA, skin: "f" },
+  leviathan: { kind: "hand", spec: LEVIATHAN, skin: "f" },
+  hippocampus: { kind: "hand", spec: HIPPOCAMPUS, skin: "f" },
+  aspidochelon: { kind: "hand", spec: ASPIDOCHELON, skin: "f" },
+  megalodon: { kind: "hand", spec: MEGALODON, skin: "f" },
+  ammonite: { kind: "hand", spec: AMMONITE, skin: "f" }
 };
 var R = (id, name, rarity) => ({ id, name, rarity });
 var SPECIES = [
@@ -5564,6 +7119,44 @@ var SPECIES = [
   R("koala", "\uCF54\uC54C\uB77C", "special"),
   R("kangaroo", "\uCEA5\uAC70\uB8E8", "special"),
   R("tiger", "\uD638\uB791\uC774", "special"),
+  R("gull", "\uAC08\uB9E4\uAE30", "common"),
+  R("crab", "\uAC8C", "common"),
+  R("hermitcrab", "\uC18C\uB77C\uAC8C", "common"),
+  R("seal", "\uBC14\uB2E4\uD45C\uBC94", "uncommon"),
+  R("pelican", "\uD3A0\uB9AC\uCEE8", "uncommon"),
+  R("sealion", "\uBC14\uB2E4\uC0AC\uC790", "rare"),
+  R("marineiguana", "\uBC14\uB2E4\uC774\uAD6C\uC544\uB098", "rare"),
+  R("albatross", "\uC568\uBC84\uD2B8\uB85C\uC2A4", "rare"),
+  R("walrus", "\uBC14\uB2E4\uCF54\uB07C\uB9AC", "special"),
+  R("smallfish", "\uAF2C\uB9C8\uBB3C\uACE0\uAE30", "common"),
+  R("starfish", "\uBD88\uAC00\uC0AC\uB9AC", "common"),
+  R("seahorse", "\uD574\uB9C8", "common"),
+  R("squid", "\uC624\uC9D5\uC5B4", "uncommon"),
+  R("pufferfish", "\uBCF5\uC5B4", "uncommon"),
+  R("clownfish", "\uD770\uB3D9\uAC00\uB9AC", "uncommon"),
+  R("shrimp", "\uC0C8\uC6B0", "uncommon"),
+  R("urchin", "\uC131\uAC8C", "uncommon"),
+  R("stingray", "\uAC00\uC624\uB9AC", "uncommon"),
+  R("dumbo", "\uC6B0\uBB34\uBB38\uC5B4", "rare"),
+  R("jellyfish", "\uD574\uD30C\uB9AC", "rare"),
+  R("crayfish", "\uAC00\uC7AC", "rare"),
+  R("lionfish", "\uC3E0\uBC30\uAC10\uD3AD", "rare"),
+  R("anglerfish", "\uC544\uADC0", "rare"),
+  R("dolphin", "\uB3CC\uACE0\uB798", "special"),
+  R("shark", "\uC0C1\uC5B4", "special"),
+  R("manta", "\uB9CC\uD0C0\uAC00\uC624\uB9AC", "special"),
+  R("narwhal", "\uC77C\uAC01\uACE0\uB798", "special"),
+  R("bluering", "\uD478\uB978\uACE0\uB9AC\uBB38\uC5B4", "special"),
+  R("axolotl", "\uC6B0\uD30C\uB8E8\uD30C", "special"),
+  R("whale", "\uD770\uC218\uC5FC\uACE0\uB798", "legend"),
+  R("kraken", "\uD06C\uB77C\uCF04", "legend"),
+  R("seadragon", "\uD574\uB8E1", "legend"),
+  R("orca", "\uBC94\uACE0\uB798", "legend"),
+  R("leviathan", "\uB9AC\uBC14\uC774\uC5B4\uB358", "hidden"),
+  R("hippocampus", "\uD788\uD3EC\uCE84\uD478\uC2A4", "hidden"),
+  R("aspidochelon", "\uC544\uC2A4\uD53C\uB3C4\uCF08\uB860", "hidden"),
+  R("megalodon", "\uBA54\uAC08\uB85C\uB3C8", "hidden"),
+  R("ammonite", "\uC554\uBAA8\uB098\uC774\uD2B8", "hidden"),
   R("dragon", "\uC6A9", "legend"),
   R("unicorn", "\uC720\uB2C8\uCF58", "legend"),
   R("kumiho", "\uAD6C\uBBF8\uD638", "legend"),
@@ -5581,6 +7174,8 @@ var HIDDEN_SPECIES = speciesOf("hidden");
 var rarityOf = (id) => SPECIES.find((s) => s.id === id)?.rarity ?? "common";
 var hasLegendForm = (id) => hasLegendFormRarity(rarityOf(id));
 function legendDesign(d, id) {
+  if (d.kind === "hand")
+    return d.spec.legend === void 0 ? d : { ...d, spec: { ...d.spec, look: d.spec.legend.look, art: d.spec.legend.art } };
   if (id === "whitetiger" && d.kind === "quad")
     return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone("#8fd4ff"), accent: tone("#2f3956") }, mane: "flame" } };
   if (d.kind === "bird")
@@ -5604,7 +7199,8 @@ function spriteSet(id, stage, style = DEFAULT_STYLE) {
     const d = legend ? legendDesign(DESIGNS[id], id) : DESIGNS[id];
     const artStage = stage === "baby" ? "baby" : "adult";
     const look = tintLook(d.spec.look, style.variant);
-    const frames = d.kind === "quad" ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? "none" }, artStage);
+    const extra = { accessory: style.accessory, neck: style.neck ?? "none" };
+    const frames = d.kind === "quad" ? quadFrames({ ...d.spec, look, ...extra }, artStage, d.gait) : d.kind === "bird" ? birdFrames({ ...d.spec, look, ...extra }, artStage) : handSpriteFrames({ ...d.spec, look }, artStage, extra);
     const chunked = chunkAll(frames);
     const phase = style.effectPhase ?? 0;
     const legendFx = hasLegendFx(style) ? Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyLegendFx(v, style, phase)])) : chunked;
@@ -5686,6 +7282,82 @@ var SIGNATURES = {
   // 바위 위 도약하듯 껑충, 풀 먹기
   tiger: ["pounce", "call"],
   // 숨어 있다 덮치기, 어흥
+  gull: ["call", "bound"],
+  // 끼룩끼룩, 폴짝
+  crab: ["display", "hide"],
+  // 집게발 들어 뽐내기, 모래에 숨기
+  hermitcrab: ["hide"],
+  // 껍데기 속으로 쏙
+  seal: ["slide", "float"],
+  // 배로 미끄러지기, 물에 둥둥
+  pelican: ["munch", "float"],
+  // 물고기 꿀꺽, 물에 둥둥
+  sealion: ["call", "spin"],
+  // 왕왕 짖기, 빙글빙글
+  marineiguana: ["shake", "float"],
+  // 코로 소금 푸우, 물에 둥둥
+  albatross: ["display", "float"],
+  // 구애 춤, 물에 둥둥
+  walrus: ["wallow", "call"],
+  // 뒹굴뒹굴, 으르렁
+  smallfish: ["float", "bound"],
+  // 물에 둥둥, 톡 튀어 오르기
+  starfish: ["hide"],
+  // 몸을 오므리기
+  seahorse: ["float", "call"],
+  // 둥둥, 히힝
+  squid: ["spin", "float"],
+  // 빙글빙글, 둥둥
+  pufferfish: ["spin", "hide"],
+  // 빙글, 몸 부풀려 숨기
+  clownfish: ["hide", "bound"],
+  // 숨기, 통통
+  shrimp: ["bound", "shake"],
+  // 튀어 오르기, 몸 털기
+  urchin: ["hide"],
+  // 가시 세우고 웅크리기
+  stingray: ["float", "slide"],
+  // 둥둥, 미끄러지기
+  dumbo: ["float", "display"],
+  // 둥둥, 귀 팔랑 뽐내기
+  jellyfish: ["float", "display"],
+  // 둥둥, 반짝 뽐내기
+  crayfish: ["display", "hide"],
+  // 집게 들어 뽐내기, 숨기
+  lionfish: ["display", "float"],
+  // 지느러미 펼쳐 뽐내기, 둥둥
+  anglerfish: ["display", "hide"],
+  // 미끼 흔들기, 숨기
+  dolphin: ["spin", "bound"],
+  // 빙글 돌고 물 위로 뛰어오르기
+  shark: ["pounce", "display"],
+  // 덮치기, 이빨 뽐내기
+  manta: ["float", "slide"],
+  // 둥둥, 미끄러지기
+  narwhal: ["float", "display"],
+  // 둥둥, 뿔 뽐내기
+  bluering: ["display", "hide"],
+  // 푸른 고리 반짝이기, 숨기
+  axolotl: ["display", "float"],
+  // 아가미 살랑이기, 둥둥
+  whale: ["float", "call", "special"],
+  // 둥둥, 고래 노래, 노래 파문
+  kraken: ["hide", "display", "special"],
+  // 숨기, 촉수 뽐내기, 촉수 소용돌이
+  seadragon: ["float", "display", "special"],
+  // 둥둥, 여의주 뽐내기, 해일
+  orca: ["spin", "bound", "special"],
+  // 빙글, 도약, 물보라 도약
+  leviathan: ["hide", "call", "special"],
+  // 숨기, 으르렁, 폭풍 번개
+  hippocampus: ["float", "bound", "special"],
+  // 둥둥, 물살 타고 뛰기, 거품 질주
+  aspidochelon: ["float", "hide", "special"],
+  // 둥둥, 숨기, 간헐천
+  megalodon: ["pounce", "display", "special"],
+  // 덮치기, 이빨 뽐내기, 한입에 덥석
+  ammonite: ["hide", "float", "special"],
+  // 껍데기 속으로, 둥둥, 나선 빛
   hedgehog: ["hide"],
   // 가시 공으로 말기
   deer: ["bound", "leaf"],
@@ -5754,7 +7426,16 @@ var SPECIAL_FX = {
   azure: "bolt",
   whitetiger: "roar",
   tortoise: "shield",
-  qilin: "light"
+  qilin: "light",
+  whale: "song",
+  kraken: "vortex",
+  seadragon: "wave",
+  orca: "splash",
+  leviathan: "storm",
+  hippocampus: "bubbles",
+  aspidochelon: "geyser",
+  megalodon: "chomp",
+  ammonite: "spiral"
 };
 var B = (frames, from, to, extra = {}) => ({ frames, from, to, ...extra });
 function signaturePlan(kind, speciesId) {
@@ -5817,7 +7498,7 @@ function signaturePlan(kind, speciesId) {
 var W = 420;
 var H = 190;
 var CELL = 32;
-var GROUND3 = 100;
+var GROUND4 = 100;
 var STRIP_Y = 120;
 var MARGIN = 14;
 var START_X = MARGIN;
@@ -5856,29 +7537,29 @@ function propArt(prop, x, base, scale) {
   return `<g transform="translate(${x},${base - h * scale}) scale(${scale})"><g class="pa0">${spriteRects(frames[0] ?? [], pal)}</g><g class="pa1" opacity="0">${spriteRects(frames[1] ?? frames[0] ?? [], pal)}</g></g>`;
 }
 var doorX = (doorCenter) => doorCenter - CELL / 2;
-var N2 = { violet: "#a78bfa", accent: "#ffd166", ground: "#2a2e52", grass: "#3b4a7a", stone: "#3a3f6e", stoneTop: "#5a66b0", wall: "#4a4f86", roof: "#8b3a4a", roofTop: "#b0505f", door: "#2a1f3d", windowOff: "#2e3256", windowOn: "#ffd166", bg: "#232640" };
+var N3 = { violet: "#a78bfa", accent: "#ffd166", ground: "#2a2e52", grass: "#3b4a7a", stone: "#3a3f6e", stoneTop: "#5a66b0", wall: "#4a4f86", roof: "#8b3a4a", roofTop: "#b0505f", door: "#2a1f3d", windowOff: "#2e3256", windowOn: "#ffd166", bg: "#232640" };
 function nightScene() {
-  const stars = [[40, 18], [88, 34], [150, 14], [212, 26], [268, 12], [310, 30], [366, 16], [400, 40]].map(([x, y]) => rect2(x, y, 2, 2, N2.violet)).join("");
-  const moon = `<circle cx="${W - 44}" cy="26" r="9" fill="${N2.accent}"/><circle cx="${W - 40}" cy="23" r="8" fill="${N2.bg}"/>`;
-  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, N2.ground);
-  const grass = Array.from({ length: 22 }, (_, i) => rect2(MARGIN + i * 19, GROUND3 + 6, 9, 3, N2.grass)).join("");
+  const stars = [[40, 18], [88, 34], [150, 14], [212, 26], [268, 12], [310, 30], [366, 16], [400, 40]].map(([x, y]) => rect2(x, y, 2, 2, N3.violet)).join("");
+  const moon = `<circle cx="${W - 44}" cy="26" r="9" fill="${N3.accent}"/><circle cx="${W - 40}" cy="23" r="8" fill="${N3.bg}"/>`;
+  const ground = rect2(0, GROUND4 + 1, W, STRIP_Y - GROUND4 - 1, N3.ground);
+  const grass = Array.from({ length: 22 }, (_, i) => rect2(MARGIN + i * 19, GROUND4 + 6, 9, 3, N3.grass)).join("");
   const blocks = [[130, 8], [146, 16], [162, 24], [178, 32], [242, 24], [258, 16], [274, 8]];
-  const stairs = blocks.map(([x, h]) => rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, h, N2.stone) + rect2(x, GROUND3 - h + 1, x === 178 ? 64 : 16, 2, N2.stoneTop)).join("");
+  const stairs = blocks.map(([x, h]) => rect2(x, GROUND4 - h + 1, x === 178 ? 64 : 16, h, N3.stone) + rect2(x, GROUND4 - h + 1, x === 178 ? 64 : 16, 2, N3.stoneTop)).join("");
   const hx = 326;
   const hw = 72;
-  const roofRows = Array.from({ length: 8 }, (_, i) => rect2(hx - 6 + i * 5, GROUND3 - 40 - (i + 1) * 4 + 1, hw + 12 - i * 10, 4, i === 7 ? N2.roofTop : N2.roof)).join("");
+  const roofRows = Array.from({ length: 8 }, (_, i) => rect2(hx - 6 + i * 5, GROUND4 - 40 - (i + 1) * 4 + 1, hw + 12 - i * 10, 4, i === 7 ? N3.roofTop : N3.roof)).join("");
   const house = [
-    rect2(hx + 46, GROUND3 - 66, 8, 20, N2.wall),
-    rect2(hx, GROUND3 - 40 + 1, hw, 40, N2.wall),
+    rect2(hx + 46, GROUND4 - 66, 8, 20, N3.wall),
+    rect2(hx, GROUND4 - 40 + 1, hw, 40, N3.wall),
     roofRows,
-    rect2(339 + 8, GROUND3 - 26 + 1, 16, 26, N2.door),
-    rect2(339 + 20, GROUND3 - 14, 2, 2, N2.accent),
-    rect2(hx + 48, GROUND3 - 32, 14, 14, N2.windowOff)
+    rect2(339 + 8, GROUND4 - 26 + 1, 16, 26, N3.door),
+    rect2(339 + 20, GROUND4 - 14, 2, 2, N3.accent),
+    rect2(hx + 48, GROUND4 - 32, 14, 14, N3.windowOff)
   ].join("");
-  const lit = [rect2(hx + 48, GROUND3 - 32, 14, 14, N2.windowOn), rect2(hx + 54, GROUND3 - 32, 2, 14, N2.wall), rect2(hx + 48, GROUND3 - 26, 14, 2, N2.wall)].join("");
+  const lit = [rect2(hx + 48, GROUND4 - 32, 14, 14, N3.windowOn), rect2(hx + 54, GROUND4 - 32, 2, 14, N3.wall), rect2(hx + 48, GROUND4 - 26, 14, 2, N3.wall)].join("");
   return {
     id: "night",
-    bg: N2.bg,
+    bg: N3.bg,
     label: "walking around its house",
     art: [stars, moon, ground, grass, stairs, house].join(""),
     css: "",
@@ -5894,7 +7575,7 @@ function nightScene() {
     ],
     overlays: [
       { from: "house", to: "house", svg: lit },
-      { from: "house", to: "house", svg: zText(hx + 52, GROUND3 - 36, N2.violet) }
+      { from: "house", to: "house", svg: zText(hx + 52, GROUND4 - 36, N3.violet) }
     ]
   };
 }
@@ -5903,20 +7584,20 @@ function cityScene() {
   const stars = [[24, 10], [120, 8], [200, 14], [300, 9], [380, 12]].map(([x, y]) => rect2(x, y, 2, 2, "#8d93c4")).join("");
   const towers = [[0, 30, 48], [30, 26, 64], [56, 34, 40], [92, 28, 72], [120, 36, 52], [156, 30, 66], [186, 32, 44], [218, 28, 78], [246, 36, 56], [282, 30, 70], [312, 28, 46]];
   const skyline = towers.map(([x, w, h], i) => {
-    const body = rect2(x, GROUND3 - h, w, h, C.far);
+    const body = rect2(x, GROUND4 - h, w, h, C.far);
     const wins = [];
     for (let r2 = 0; r2 < Math.floor((h - 10) / 10); r2++) {
       for (let c = 0; c < Math.floor((w - 4) / 8); c++) {
         const on = (i * 5 + r2 * 3 + c * 7) % 4 < 2;
         const blink = on && (i + r2 + c) % 5 === 0 ? ` class="tw${(i + c) % 2 === 0 ? 1 : 2}"` : "";
-        wins.push(rect2(x + 4 + c * 8, GROUND3 - h + 6 + r2 * 10, 4, 5, on ? C.winOn : C.win, blink));
+        wins.push(rect2(x + 4 + c * 8, GROUND4 - h + 6 + r2 * 10, 4, 5, on ? C.winOn : C.win, blink));
       }
     }
     return body + wins.join("");
   }).join("");
-  const sidewalk = rect2(0, GROUND3 + 1, W, 7, C.side) + rect2(0, GROUND3 + 1, W, 1, "#5a6196");
-  const road = rect2(0, GROUND3 + 8, W, STRIP_Y - GROUND3 - 8, C.road) + Array.from({ length: 14 }, (_, i) => rect2(6 + i * 30, GROUND3 + 14, 14, 2, "#6a70a0")).join("");
-  const cross = Array.from({ length: 7 }, (_, i) => rect2(124 + i * 11, GROUND3 + 8, 6, STRIP_Y - GROUND3 - 8, C.stripe)).join("");
+  const sidewalk = rect2(0, GROUND4 + 1, W, 7, C.side) + rect2(0, GROUND4 + 1, W, 1, "#5a6196");
+  const road = rect2(0, GROUND4 + 8, W, STRIP_Y - GROUND4 - 8, C.road) + Array.from({ length: 14 }, (_, i) => rect2(6 + i * 30, GROUND4 + 14, 14, 2, "#6a70a0")).join("");
+  const cross = Array.from({ length: 7 }, (_, i) => rect2(124 + i * 11, GROUND4 + 8, 6, STRIP_Y - GROUND4 - 8, C.stripe)).join("");
   const lamp = [rect2(44, 58, 3, 42, "#8088b8"), rect2(36, 54, 19, 4, "#8088b8"), rect2(38, 58, 15, 3, "#ffe9a8"), rect2(40, 61, 11, 8, "#ffd166", ' class="glow"'), rect2(36, 69, 19, 10, "#ffd166", ' class="glow"'), rect2(32, 79, 27, 21, "#ffd166", ' class="glow"')].join("");
   const light = [rect2(160, 56, 3, 44, C.pole), rect2(155, 30, 13, 28, "#14172e"), circle(161, 37, 3, "#5a2430"), circle(161, 44, 3, "#5a4e24"), circle(161, 51, 3, "#245a3a")].join("");
   const bench = [rect2(212, 84, 36, 3, C.wood), rect2(212, 92, 36, 4, C.wood), rect2(215, 96, 3, 5, "#5a4128"), rect2(243, 96, 3, 5, "#5a4128")].join("");
@@ -5968,8 +7649,8 @@ function christmasScene() {
   const pines = [8, 42, 300, 396].map((x) => rect2(x + 3, 70, 3, 30, "#10281f") + rect2(x, 80, 9, 8, X.pine) + rect2(x - 2, 88, 13, 8, X.pine) + rect2(x + 1, 72, 5, 8, X.pine) + rect2(x, 78, 9, 1, "#e9f1ff")).join("");
   const farHouse = (x, y, w, i) => rect2(x, y, w, 12, X.far) + rect2(x - 2, y - 3, w + 4, 3, "#e9f1ff") + rect2(x, y - 6, w, 3, "#e9f1ff") + rect2(x + 4, y + 3, 4, 4, "#ffd166", ` class="tw${i % 2 === 0 ? 1 : 2}"`) + rect2(x + w - 8, y + 3, 4, 4, "#ffd166");
   const farHouses = [farHouse(62, 88, 18, 0), farHouse(246, 88, 18, 1), farHouse(150, 90, 16, 1)].join("");
-  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, X.snow) + rect2(0, GROUND3 + 1, W, 3, X.snowTop) + [30, 120, 210, 300, 380].map((x) => rect2(x, GROUND3 + 9, 22, 2, X.snowTop)).join("") + [70, 170, 260, 340].map((x) => rect2(x, GROUND3 + 14, 2, 2, "#ffffff", ' class="tw1"')).join("");
-  const base = GROUND3 + 1;
+  const ground = rect2(0, GROUND4 + 1, W, STRIP_Y - GROUND4 - 1, X.snow) + rect2(0, GROUND4 + 1, W, 3, X.snowTop) + [30, 120, 210, 300, 380].map((x) => rect2(x, GROUND4 + 9, 22, 2, X.snowTop)).join("") + [70, 170, 260, 340].map((x) => rect2(x, GROUND4 + 14, 2, 2, "#ffffff", ' class="tw1"')).join("");
+  const base = GROUND4 + 1;
   const snowman = propArt("xmassnowman", 84, base, 2);
   const tree = propArt("xmastree", 168, base, 3);
   const gifts = propArt("giftbox", 150, base, 1) + propArt("giftbox", 138, base, 1);
@@ -5979,7 +7660,7 @@ function christmasScene() {
   const cx = 374;
   const dome2 = Array.from({ length: 6 }, (_, k) => {
     const hw = Math.round(Math.sqrt(36 * 36 - (6 * k + 3) ** 2));
-    return rect2(cx - hw, GROUND3 - 6 * (k + 1) + 1, hw * 2, 5, X.ice) + rect2(cx - hw, GROUND3 - 6 * (k + 1) + 6, hw * 2, 1, X.seam);
+    return rect2(cx - hw, GROUND4 - 6 * (k + 1) + 1, hw * 2, 5, X.ice) + rect2(cx - hw, GROUND4 - 6 * (k + 1) + 6, hw * 2, 1, X.seam);
   }).join("");
   const wreath = circle(cx, 76, 5, "none", ' stroke="#2f9e4f" stroke-width="3"') + rect2(cx - 1, 80, 3, 3, "#e5484d") + rect2(cx - 6, 74, 2, 2, "#e5484d") + rect2(cx + 4, 74, 2, 2, "#ffd34a", ' class="tw2"');
   const igloo = [dome2, rect2(cx - 8, 82, 16, 19, "#2a1f3d"), rect2(cx - 10, 80, 20, 3, X.ice), wreath].join("");
@@ -6045,11 +7726,11 @@ var F = { bg: "#10241f", far: "#173828", crown: "#1d4a32", crownLight: "#27613f"
 function forestScene() {
   const stars = [[60, 10], [140, 18], [220, 8], [290, 20], [370, 10]].map(([x, y]) => rect2(x, y, 2, 2, "#9fd8b4")).join("");
   const moon = circle(W - 70, 22, 9, "#f4f0c0") + circle(W - 66, 19, 8, F.bg);
-  const far = [[70, 40], [120, 52], [170, 36], [230, 48], [280, 40], [320, 56]].map(([x, h]) => [rect2(x - 3, GROUND3 - h, 6, h, F.far), rect2(x - 12, GROUND3 - h + 10, 24, 14, F.far), rect2(x - 8, GROUND3 - h + 2, 16, 10, F.far)].join("")).join("");
+  const far = [[70, 40], [120, 52], [170, 36], [230, 48], [280, 40], [320, 56]].map(([x, h]) => [rect2(x - 3, GROUND4 - h, 6, h, F.far), rect2(x - 12, GROUND4 - h + 10, 24, 14, F.far), rect2(x - 8, GROUND4 - h + 2, 16, 10, F.far)].join("")).join("");
   const bigTree = [rect2(18, 56, 12, 44, F.trunk), circle(24, 44, 26, F.crown), circle(14, 54, 16, F.crownLight), circle(36, 52, 16, F.crown)].join("");
-  const ground = rect2(0, GROUND3 + 1, W, STRIP_Y - GROUND3 - 1, F.ground) + Array.from({ length: 24 }, (_, i) => rect2(6 + i * 17, GROUND3 + 5 + i % 3 * 4, 8, 3, F.grass)).join("");
-  const pond = [rect2(188, GROUND3 + 3, 64, 14, F.water), rect2(194, GROUND3 + 6, 14, 1, "#7fb4ff"), rect2(226, GROUND3 + 11, 16, 1, "#7fb4ff")].join("");
-  const pondRipple = [rect2(198, GROUND3 + 7, 22, 1, "#d6ecff"), rect2(214, GROUND3 + 12, 26, 1, "#d6ecff"), rect2(204, GROUND3 + 5, 8, 1, "#d6ecff")].join("");
+  const ground = rect2(0, GROUND4 + 1, W, STRIP_Y - GROUND4 - 1, F.ground) + Array.from({ length: 24 }, (_, i) => rect2(6 + i * 17, GROUND4 + 5 + i % 3 * 4, 8, 3, F.grass)).join("");
+  const pond = [rect2(188, GROUND4 + 3, 64, 14, F.water), rect2(194, GROUND4 + 6, 14, 1, "#7fb4ff"), rect2(226, GROUND4 + 11, 16, 1, "#7fb4ff")].join("");
+  const pondRipple = [rect2(198, GROUND4 + 7, 22, 1, "#d6ecff"), rect2(214, GROUND4 + 12, 26, 1, "#d6ecff"), rect2(204, GROUND4 + 5, 8, 1, "#d6ecff")].join("");
   const log = [rect2(70, 90, 60, 10, F.log), rect2(70, 90, 5, 10, F.logEnd), rect2(125, 90, 5, 10, F.logEnd), rect2(84, 94, 20, 1, "#523720"), rect2(100, 97, 16, 1, "#523720")].join("");
   const tree2 = [rect2(346, 40, 56, 60, F.trunk), circle(374, 34, 34, F.crown), circle(354, 42, 20, F.crownLight), circle(394, 40, 20, F.crown), rect2(358, 70, 16, 31, "#14100a"), rect2(360, 66, 12, 5, "#14100a")].join("");
   const hollowLit = [rect2(358, 70, 16, 31, "#ffd166"), rect2(360, 66, 12, 5, "#ffd166"), rect2(364, 86, 4, 6, "#ff9a3c")].join("");
@@ -6168,6 +7849,24 @@ function fxArt(fx) {
       return `<path d="M-4 31 A22 24 0 0 1 36 31 Z" fill="#7fd0ff" fill-opacity=".22" stroke="#bfe8ff" stroke-width="1.6"/>` + spark(30, 6, "#e6f6ff", "tw1");
     case "light":
       return `<g class="tw1">${rect2(2, -14, 28, 45, "#ffe27a")}</g><g class="tw2">${rect2(8, -14, 16, 45, "#fff6c0")}</g>`;
+    case "song":
+      return `<g class="fxshot">${["M31 6 Q36 14 31 22", "M36 3 Q43 14 36 25"].map((d, i) => `<path d="${d}" fill="none" stroke="${i ? "#ffd34a" : "#cdeeff"}" stroke-width="1.6"/>`).join("")}</g><g class="fxup">${rect2(13, -3, 2, 3, "#cdeeff")}${rect2(11, -7, 2, 2, "#8fd4ff")}${rect2(16, -6, 2, 2, "#cdeeff")}</g>`;
+    case "vortex":
+      return `<g class="wv"><ellipse cx="16" cy="30" rx="19" ry="4" fill="none" stroke="#b46ad0" stroke-width="1.6"/><ellipse cx="16" cy="30" rx="12" ry="2.6" fill="none" stroke="#f0b0e0" stroke-width="1.2"/></g>` + spark(4, 20, "#f0b0e0", "tw1") + spark(29, 14, "#b46ad0", "tw2");
+    case "wave":
+      return `<g class="wv"><path d="M-8 33 Q0 19 8 25 T24 23 T40 20 V33 Z" fill="#4fa8e8" fill-opacity=".55"/>${rect2(-2, 22, 4, 2, "#ffffff")}${rect2(10, 22, 5, 2, "#e6f6ff")}${rect2(24, 20, 5, 2, "#ffffff")}</g>`;
+    case "splash":
+      return `<ellipse cx="16" cy="30" rx="17" ry="3" fill="none" stroke="#e6f6ff" stroke-width="1.4"/><g class="fxup">${rect2(4, 22, 2, 3, "#cdeeff")}${rect2(26, 20, 2, 3, "#8fd4ff")}${rect2(15, 18, 2, 3, "#ffffff")}</g>` + spark(30, 8, "#ffffff", "tw1");
+    case "storm":
+      return `<g class="tw1"><path d="M30 -14 L26 -2 L32 -2 L27 14" fill="none" stroke="#ff6a6a" stroke-width="2.4"/><path d="M30 -14 L26 -2 L32 -2 L27 14" fill="none" stroke="#ffffff" stroke-width="1"/></g><g class="tw2"><path d="M6 -12 L3 0 L8 0 L4 12" fill="none" stroke="#ff6a6a" stroke-width="2"/></g>${rect2(-2, -16, 36, 4, "#3a3f5a")}`;
+    case "bubbles":
+      return `<g class="fxup">${[[4, 20, "#ff9fd0"], [27, 16, "#9fe8ff"], [14, 8, "#ffe9a0"], [22, 24, "#b8ffd0"]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="${c}" stroke-width="1.2"/>`).join("")}</g>`;
+    case "geyser":
+      return `<g class="fxup">${rect2(-2, 8, 4, 22, "#8fd4ff")}${rect2(-1, 6, 2, 3, "#ffffff")}${rect2(30, 8, 4, 22, "#8fd4ff")}${rect2(31, 6, 2, 3, "#ffffff")}</g>`;
+    case "chomp":
+      return `<g class="fxshot">${[0, 1, 2].map((i) => `<path d="M${30 + i * 5} 6 l2.5 6 l2.5 -6 Z" fill="#ffffff"/><path d="M${30 + i * 5} 22 l2.5 -6 l2.5 6 Z" fill="#ffffff"/>`).join("")}</g>`;
+    case "spiral":
+      return `<g class="tw1"><path d="M16 15 Q22 9 28 15 Q22 27 10 21 Q4 9 18 5" fill="none" stroke="#ffd34a" stroke-width="1.8"/></g>` + spark(30, 4, "#fff3b0", "tw2");
     case "dust":
       return `<g class="fxdust">${rect2(-4, 29, 2, 2, "#9aa0c8")}${rect2(-9, 27, 2, 2, "#9aa0c8")}${rect2(-2, 25, 2, 2, "#9aa0c8")}</g>`;
   }
@@ -6262,7 +7961,7 @@ function renderProfileCard(input) {
     return names.map((n, i) => `<use class="a${key}_${i % 2}" href="#f_${n}" opacity="0"/>`).join("");
   };
   const walkFrames = () => [0, 1, 2, 3].map((i) => `<use class="wk${i}" href="#f_walk${i + 1}" opacity="0"/>`).join("");
-  const standY = (at) => GROUND3 - 31 - at[1];
+  const standY = (at) => GROUND4 - 31 - at[1];
   const petSvg = [];
   slots.forEach((s, i) => {
     const step = s.step;
@@ -6277,7 +7976,7 @@ function renderProfileCard(input) {
         return { t: at, x: q[0], y: -q[1] };
       });
       css.push(trackKeyframes(`${cls}k`, keys, loop));
-      petSvg.push(`<g transform="translate(0,${GROUND3 - 31})"><g class="${cls}"><g${flipAttr(flipped)}>${walkFrames()}</g>${propAt(flipped)}</g></g>`);
+      petSvg.push(`<g transform="translate(0,${GROUND4 - 31})"><g class="${cls}"><g${flipAttr(flipped)}>${walkFrames()}</g>${propAt(flipped)}</g></g>`);
     } else if (step.k === "hide") {
       css.push(visibleBetween(`${cls}k`, p(s.start), p(s.start + s.dur)));
     } else if (step.k === "sit" || step.k === "sleep" || step.k === "idle") {
