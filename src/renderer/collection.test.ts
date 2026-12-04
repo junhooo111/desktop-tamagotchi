@@ -30,10 +30,11 @@ const pets = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#g
 const pet = (id: string): HTMLElement => pets().find((p) => p.dataset['id'] === id)!;
 
 const fillRect = vi.fn();
+const drawImage = vi.fn();
 const attached: [string, EventListenerOrEventListenerObject][] = [];
 beforeEach(() => {
   fillRect.mockClear();
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ clearRect: vi.fn(), fillRect, fillStyle: '' })) as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ clearRect: vi.fn(), fillRect, drawImage, fillStyle: '' })) as never);
   const original = document.addEventListener.bind(document);
   vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => {
     attached.push([type, listener]);
@@ -136,10 +137,14 @@ describe('뽑기·컬렉션 창', () => {
     await flush();
     expect(el('packs').querySelectorAll('button')[1]!.getAttribute('aria-selected')).toBe('true');
     expect(el('pity').textContent).toContain('30번'); // 50 - 20
-    expect(el('pull-cosmetic').textContent).not.toContain('남은');
+    expect(el('pull-cosmetic').textContent).toContain('남은'); // 꾸미기는 팩과 무관하게 같은 풀이다
     el('pull-species').click();
     await flush();
     expect(api.pullSpecies).toHaveBeenLastCalledWith('ocean');
+    api.pullCosmetic.mockResolvedValue({ ok: false, message: '실패', view: { ...view(base(9)), packs } });
+    el('pull-cosmetic').click();
+    await flush();
+    expect(api.pullCosmetic).toHaveBeenLastCalledWith('base'); // 바다 팩을 골라 둬도 꾸미기는 공통 풀
   });
 
   it('동물 뽑기: 누르면 연출을 하고, 결과(새 동물)와 늘어난 목록을 보여 준다', async () => {
@@ -436,6 +441,19 @@ describe('뽑기 알(광채 예고)', () => {
     el('egg-wrap').click();
     await settle();
     expect(el('result').classList.contains('win-hidden')).toBe(true);
+  });
+
+  it('다른 팩 동물도 한국어 이름으로 알려 주고, 깨진 알 조각은 연출이 끝나면 남지 않는다', async () => {
+    const after = pullSpecies(base(3), 2, () => 0.75).collection;
+    const { api } = await open(view(base(3)));
+    api.pullSpecies.mockResolvedValue({ ok: true, message: '', id: 'seahorse', rarity: 'common', isNew: true, hidden: false, count: 1, view: view(after) });
+    el('pull-species').click();
+    await flush(50);
+    el('egg-wrap').click();
+    await settle();
+    expect(el('result-text').textContent).toContain('해마가 나왔어요!');
+    expect(el('result-text').textContent).not.toContain('seahorse');
+    expect(document.querySelectorAll('.egg-half').length).toBe(0);
   });
 
   it('뽑기에 실패하면 알을 보여 주지 않고 메시지만 보여 준다', async () => {

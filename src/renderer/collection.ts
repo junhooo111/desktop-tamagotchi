@@ -685,8 +685,9 @@ function renderGacha(): void {
   species.disabled = busy || data.tickets < data.cost.species;
   const cosmetic = $<HTMLButtonElement>('pull-cosmetic');
   const other = currentPack() !== 'base';
-  cosmetic.textContent = other ? `꾸미기 뽑기 (${data.cost.cosmetic}장)` : data.cosmeticLeft > 0 ? `꾸미기 뽑기 (${data.cost.cosmetic}장 · 남은 ${data.cosmeticLeft}종)` : '꾸미기를 모두 모았어요';
-  cosmetic.disabled = busy || data.tickets < data.cost.cosmetic || (!other && data.cosmeticLeft === 0);
+  // 꾸미기는 팩과 상관없이 하나의 풀에서 뽑는다(어느 팩을 골라 두었든 같다)
+  cosmetic.textContent = data.cosmeticLeft > 0 ? `꾸미기 뽑기 (${data.cost.cosmetic}장 · 남은 ${data.cosmeticLeft}종)` : '꾸미기를 모두 모았어요';
+  cosmetic.disabled = busy || data.tickets < data.cost.cosmetic || data.cosmeticLeft === 0;
   const en = currentUiLang() === 'en';
   if (other) {
     // 다른 팩: 확률표는 팩마다 달라서 서버가 정한 천장만 알려 준다
@@ -713,7 +714,8 @@ function renderGacha(): void {
 
 /** "여우가 나왔어요! (일반)" — 등급에 색이 입혀진다. 이미 가진 동물이면 횟수와 경험치도 알려 준다. */
 function describePull(text: HTMLElement, r: SpeciesPullResult, rarity: Rarity): void {
-  const ko = data.entries.find((e) => e.id === r.id)?.speciesName ?? r.id;
+  // 도감(entries)에는 기본 팩 동물만 있으므로, 다른 팩 동물은 전체 종 목록에서 이름을 찾는다
+  const ko = data.entries.find((e) => e.id === r.id)?.speciesName ?? SPECIES.find((x) => x.id === r.id)?.name ?? r.id;
   const en = currentUiLang() === 'en';
   text.textContent = '';
   text.append(en ? `${nameEn(ko)} appeared! (` : `${ko}${iga(ko)} 나왔어요! (`, gradeSpan(rarity), ')');
@@ -852,25 +854,47 @@ function waitForEggClick(): Promise<void> {
   });
 }
 
-/** 알이 흔들리고 금이 가다가 깨진다. 끝나면 룰렛을 돌릴 차례다. */
+/** 깨지는 순간 알이 위·아래 두 쪽으로 갈라져 날아간다(금 모양을 따라 들쭉날쭉하게 자른다) */
+function splitEgg(): HTMLElement[] {
+  const wrap = $('egg-wrap');
+  const src = $<HTMLCanvasElement>('result-canvas');
+  const zig = '0 52%, 10% 46%, 25% 56%, 40% 46%, 55% 56%, 70% 46%, 85% 56%, 100% 50%';
+  const make = (cls: string, clip: string): HTMLElement => {
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    c.getContext('2d')?.drawImage(src, 0, 0);
+    c.className = `egg-half ${cls}`;
+    c.style.clipPath = `polygon(${clip})`;
+    wrap.append(c);
+    return c;
+  };
+  return [make('egg-half-top', `0 0, 100% 0, ${zig.split(', ').reverse().join(', ')}`), make('egg-half-bottom', `${zig}, 100% 100%, 0 100%`)];
+}
+
+/** 알이 점점 세게 흔들리고 금이 가다가, 번쩍이며 두 쪽으로 깨진다. 끝나면 룰렛을 돌릴 차례다. */
 async function crackEgg(): Promise<void> {
   const box = $('result');
   const k = motionScale();
   const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, Math.round(ms * k)));
-  box.classList.add('egg-cracking');
   $('result-text').textContent = '';
-  drawCracks(1);
-  await wait(450);
-  drawCracks(2);
-  await wait(450);
-  drawCracks(3);
-  await wait(400);
+  box.classList.add('egg-cracking');
+  // 금이 갈수록 흔들림이 커진다
+  for (const level of [1, 2, 3]) {
+    box.classList.remove('crack-1', 'crack-2', 'crack-3');
+    box.classList.add(`crack-${level}`);
+    drawCracks(level);
+    await wait(level === 3 ? 520 : 480);
+  }
+  const halves = splitEgg();
   burstShards();
+  box.classList.remove('egg-cracking', 'crack-1', 'crack-2', 'crack-3');
   box.classList.add('egg-burst');
-  $<HTMLCanvasElement>('result-canvas').hidden = true;
   drawCracks(0);
-  await wait(350);
+  await wait(650);
+  halves.forEach((h) => h.remove());
   box.classList.remove('egg-burst', ...EGG_CLASSES);
+  $<HTMLCanvasElement>('result-canvas').hidden = true;
 }
 
 async function pull(kind: 'species' | 'cosmetic'): Promise<void> {
@@ -884,7 +908,7 @@ async function pull(kind: 'species' | 'cosmetic'): Promise<void> {
   $<HTMLCanvasElement>('result-canvas').hidden = false;
   $('result-text').textContent = '뽑는 중…';
   drawEgg();
-  const result = await (kind === 'species' ? window.collectionApi.pullSpecies(currentPack()) : window.collectionApi.pullCosmetic(currentPack()));
+  const result = await (kind === 'species' ? window.collectionApi.pullSpecies(currentPack()) : window.collectionApi.pullCosmetic('base'));
   if (result.ok) {
     // 알이 먼저 나온다: 광채로 결과 등급을 어렴풋이 알려 주고, 사용자가 눌러야 깨진다
     const tier: EggTier = eggTierOf(rarityOfPull(result));

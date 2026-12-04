@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.39.1-egg-fix",
+      "date": "2026-12-04",
+      "title": "알 깨지는 연출과 바다 동물 이름 수정",
+      "body": "뽑기에서 알이 금 간 채로 흔들리다 두 쪽으로 갈라지는 연출로 다듬었어요. 바다 동물 이름이 영어로 나오던 문제를 고치고, 꾸미기 뽑기는 어느 팩에서든 같은 풀에서 뽑도록 합쳤어요.",
+      "en": {
+        "title": "Egg-cracking polish and Ocean animal name fix",
+        "body": "The egg now shakes with its cracks and splits in two. Fixed Ocean animals showing English names in Korean, and cosmetic pulls now share one pool across all packs."
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.39.1"
+    },
+    {
       "id": "v0.39.0-ocean-pack",
       "date": "2026-12-04",
       "title": "바다 팩 등장! 동물 40종이 새로 왔어요",
@@ -318,17 +329,6 @@
         "body": "Animals listed by other people in the auction house no longer show up in your collection. Only the animals you own appear."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.9"
-    },
-    {
-      "id": "v0.20.8-gift-history",
-      "date": "2026-11-30",
-      "title": "선물 상자와 뽑기 기록이 생겼어요",
-      "body": "친구가 뽑기권을 선물하면 펫이 선물 상자를 들고 와요. 뽑기 기록과 컬렉션의 최고 레벨도 앱과 웹에서 볼 수 있어요.",
-      "en": {
-        "title": "Gift boxes and pull history",
-        "body": "When a friend gifts you a ticket, your pet brings a gift box. Pull history and best levels now show in the app and on the web."
-      },
-      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.8"
     }
   ]
 }

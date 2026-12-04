@@ -1037,8 +1037,25 @@ footer button {
 }
 
 /* 깨지는 순간: 점점 세게 흔들리고, 번쩍이며 조각이 튄다 */
-.result.egg-cracking #result-canvas {
-  animation: egg-shake 0.12s linear infinite;
+/* 금이 간 알과 금 그림은 한 몸처럼 같이 흔들린다(세기는 단계마다 커진다) */
+.result.egg-cracking #result-canvas,
+.result.egg-cracking #crack-canvas {
+  --amp: 1px;
+  --tilt: 2deg;
+  animation: egg-shake 0.1s linear infinite;
+  transform-origin: 50% 90%;
+}
+.result.egg-cracking.crack-2 #result-canvas,
+.result.egg-cracking.crack-2 #crack-canvas {
+  --amp: 2px;
+  --tilt: 4deg;
+  animation-duration: 0.08s;
+}
+.result.egg-cracking.crack-3 #result-canvas,
+.result.egg-cracking.crack-3 #crack-canvas {
+  --amp: 3px;
+  --tilt: 7deg;
+  animation-duration: 0.06s;
 }
 .result.egg-cracking .aura-wrap::before {
   animation: aura-breathe 0.35s ease-in-out infinite;
@@ -1046,18 +1063,23 @@ footer button {
 @keyframes egg-shake {
   0%,
   100% {
-    transform: translateX(-3px) rotate(-6deg);
+    transform: translateX(calc(var(--amp) * -1)) rotate(calc(var(--tilt) * -1));
   }
   50% {
-    transform: translateX(3px) rotate(6deg);
+    transform: translateX(var(--amp)) rotate(var(--tilt));
   }
+}
+/* 깨진 뒤: 원래 알은 감추고, 두 쪽이 날아가며 하얗게 번쩍인다 */
+.result.egg-burst #result-canvas,
+.result.egg-burst #crack-canvas {
+  visibility: hidden;
 }
 .result.egg-burst .aura-wrap::before {
   inset: -60px;
   opacity: 1;
   background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0.7) 35%, rgba(255, 255, 255, 0) 70%);
   filter: blur(4px);
-  animation: egg-flash 0.4s ease-out forwards;
+  animation: egg-flash 0.5s ease-out forwards;
 }
 @keyframes egg-flash {
   from {
@@ -1067,6 +1089,37 @@ footer button {
   to {
     opacity: 0;
     scale: 1.5;
+  }
+}
+.aura-wrap .egg-half {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  transform-origin: 50% 55%;
+  animation: half-top 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.aura-wrap .egg-half-bottom {
+  animation-name: half-bottom;
+}
+@keyframes half-top {
+  from {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-34px, -46px) rotate(-28deg);
+    opacity: 0;
+  }
+}
+@keyframes half-bottom {
+  from {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(30px, 38px) rotate(22deg);
+    opacity: 0;
   }
 }
 .shard {
@@ -1094,7 +1147,9 @@ footer button {
 @media (prefers-reduced-motion: reduce) {
   .result.egg-ready #result-canvas,
   .result.egg-cracking #result-canvas,
+  .result.egg-cracking #crack-canvas,
   .result.egg-burst .aura-wrap::before,
+  .egg-half,
   .shard {
     animation: none;
   }
@@ -1178,4 +1233,11 @@ footer button {
 .sc-icon:hover {
   transform: scale(1.35);
   background: #fff;
+}
+
+/* 꾸미기 뽑기는 팩과 무관하다: 팩 영역 아래에 따로 둔다 */
+.cosmetic-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.18);
 }
