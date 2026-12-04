@@ -169,3 +169,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .bg img { display: block; width: 100%; height: auto; }
 .bg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
 .embed { width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 0.8rem monospace; }
+.fuse-pick { background: none; border: 2px solid transparent; border-radius: 16px; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.fuse-pick.on { border-color: var(--accent); }
+.fuse-pick:disabled { opacity: 0.35; cursor: default; }
+.fuse-result { display: flex; align-items: center; gap: 12px; margin-top: 8px; }

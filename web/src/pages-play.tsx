@@ -11,6 +11,7 @@ import * as act from './lib/actions';
 import { fetchFriends, fetchMyCollection, type FriendRow, type MyCollection } from './lib/data';
 import { go } from './lib/router';
 import { PetManager } from './pages-manage';
+import { GiftCosmetic } from './pages-gift';
 
 const rarityOf = (v: string): Rarity => (isRarity(v) ? v : 'common');
 const STAGE_NAME = { egg: '알', baby: '새끼', adult: '성체', legend: '전설' } as const;
@@ -308,6 +309,7 @@ export function PlayFriends() {
                   <div className="actions">
                     <button className="btn small" disabled={busy} onClick={() => void doAct(() => act.friendWave(f.friendship_id), (d) => `👋 인사했어요${d.granted ? ` (친밀도 +${d.granted})` : ''}`)}>👋 인사하기</button>
                     <button className="btn small" disabled={busy} onClick={() => void doAct(() => act.friendGiftTicket(f.friendship_id), (d) => `🎟️ 뽑기권을 선물했어요${d.granted ? ` (친밀도 +${d.granted})` : ''}`)}>🎟️ 뽑기권 선물</button>
+                    <GiftCosmetic friendshipId={f.friendship_id} login={f.login} onDone={(ok, text) => { say(ok, text); void reload(); }} />
                     <button
                       className="btn small"
                       disabled={busy}

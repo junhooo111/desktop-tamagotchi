@@ -25,6 +25,14 @@ export function friendlyError(message: string): string {
   if (/pet_is_listed/.test(message)) return '경매장에 올라간 동물은 대표로 정할 수 없어요';
   if (/pet_away/.test(message)) return '펫 시터에 맡겨 둔 동안에는 바꿀 수 없어요';
   if (/invalid_background|unknown_background/.test(message)) return '없는 배경이에요';
+  if (/need_three/.test(message)) return '서로 다른 3개를 골라 주세요';
+  if (/mixed_rarity/.test(message)) return '같은 등급끼리만 조합할 수 있어요';
+  if (/max_rarity/.test(message)) return '더 올릴 수 없는 등급이에요';
+  if (/tier_empty/.test(message)) return '다음 등급에 조합으로 나올 동물이 아직 없어요';
+  if (/tier_complete/.test(message)) return '다음 등급의 꾸미기를 이미 모두 모았어요';
+  if (/pet_locked/.test(message)) return '잠근 동물은 재료로 쓸 수 없어요';
+  if (/pet_active/.test(message)) return '키우는 동물은 재료로 쓸 수 없어요';
+  if (/(^|[^_a-z])listed/.test(message)) return '경매장에 올린 꾸미기는 재료로 쓸 수 없어요';
   if (/not_owned/.test(message)) return '아직 사지 않은 배경이에요';
   if (/not_authenticated/.test(message)) return '로그인이 끝나지 않았어요. 다시 로그인해 주세요';
   if (/fetch|network|timeout/i.test(message)) return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요';

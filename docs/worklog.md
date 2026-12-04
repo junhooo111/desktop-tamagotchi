@@ -826,3 +826,5 @@
 - 웹 `#/card`(프로필 카드): 지금 카드·README 에 붙일 줄·배경 4종 미리보기와 사기/쓰기(`buy_card_background`·`set_card_background`·`my_card_backgrounds`, 앱 꾸미기 창과 같은 서버 함수). 미리보기는 같은 카드 행에 배경만 바꿔 `renderCardFromRow` 로 그린다.
 - 내 컬렉션에 "내 동물 관리"(닉네임 `pet_set_name`·잠금 `pet_set_locked`·대표 `equip_pet`), 랭킹에 공개 여부 토글(`set_ranking_visibility`).
 - 한계: 웹 확인은 데모 모드(?demo=1)에서만 했고 실제 서버로 구매 흐름은 확인하지 못했다. 조합·펫 시터·꾸미기 선물은 아직 웹에 없다.
+
+- 웹 조합(`#/fuse`: `fusion_state`·`pet_fuse`·`cosmetic_fuse`, 같은 등급 3개·확률·4연속 실패 후 확정은 서버)과 친구 목록의 꾸미기 선물(`friend_gift_cosmetic`, 하루 3번)을 추가. 데모 모드에서 화면만 확인했고 실제 조합·선물 호출은 확인하지 못했다.

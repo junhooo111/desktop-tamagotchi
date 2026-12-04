@@ -136,3 +136,22 @@ export async function fetchRankingVisible(): Promise<boolean | null> {
   return r.error || typeof v !== 'boolean' ? null : v;
 }
 export const setRankingVisible = (visible: boolean): Promise<Result<null>> => call('set_ranking_visibility', { p_visible: visible });
+
+// ---- 조합(같은 등급 3개 → 다음 등급, 확률은 서버가 정한다) ----
+export interface FusionRow { kind: 'pet' | 'cosmetic'; tier: string; chance: number; fails: number }
+export interface FuseResult { success: boolean; tier: string; next: string; chance: number; fails: number; pet_id?: string | null; species_id?: string | null; kind?: string | null; item_id?: string | null; rarity?: string | null }
+export async function fetchFusionState(): Promise<FusionRow[]> {
+  if (isDemo()) return ['common', 'uncommon', 'rare', 'special', 'legend'].map((tier, i) => ({ kind: 'pet' as const, tier, chance: [0.8, 0.6, 0.4, 0.2, 0.1][i] as number, fails: i === 0 ? 2 : 0 }));
+  const r = await supabase.rpc('fusion_state');
+  return r.error || !Array.isArray(r.data) ? [] : (r.data as FusionRow[]);
+}
+export const fusePets = (ids: string[]): Promise<Result<FuseResult>> => call('pet_fuse', { p_pets: ids }, { success: true, tier: 'common', next: 'uncommon', chance: 0.8, fails: 0, pet_id: 'x', species_id: 'dog' });
+export const fuseCosmetics = (items: Array<{ kind: string; item_id: string }>): Promise<Result<FuseResult>> => call('cosmetic_fuse', { p_items: items }, { success: false, tier: 'common', next: 'uncommon', chance: 0.8, fails: 1 });
+export async function fetchMyCosmetics(): Promise<Result<MyCosmetic[]>> {
+  if (isDemo()) return { ok: true, data: demoMarket.myCosmetics };
+  const r = await supabase.rpc('my_cosmetics');
+  return r.error ? { ok: false, message: friendlyError(r.error.message) } : { ok: true, data: (r.data ?? []) as MyCosmetic[] };
+}
+
+// ---- 꾸미기 선물(뽑기로만 얻는 꾸미기를 친구에게, 하루 3번) ----
+export const giftCosmetic = (friendshipId: string, kind: string, item: string): Promise<Result<FriendAction>> => call('friend_gift_cosmetic', { p_friendship: friendshipId, p_kind: kind, p_item: item }, { granted: 5 });

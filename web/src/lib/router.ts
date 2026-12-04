@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** 해시 라우터: 정적 호스팅에서 따로 설정 없이 동작한다. 예) #/u/octocat */
-export type Route = { name: 'home' } | { name: 'profile'; login: string } | { name: 'me' } | { name: 'friends' } | { name: 'ranking' } | { name: 'market' } | { name: 'pet' } | { name: 'card' };
+export type Route = { name: 'home' } | { name: 'profile'; login: string } | { name: 'me' } | { name: 'friends' } | { name: 'ranking' } | { name: 'market' } | { name: 'pet' } | { name: 'card' } | { name: 'fuse' };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -12,6 +12,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'market') return { name: 'market' };
   if (parts[0] === 'pet') return { name: 'pet' };
   if (parts[0] === 'card') return { name: 'card' };
+  if (parts[0] === 'fuse') return { name: 'fuse' };
   return { name: 'home' };
 }
 
