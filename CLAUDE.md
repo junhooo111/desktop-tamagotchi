@@ -31,6 +31,7 @@
 3. **날 수 있는가** — 실제로 나는 새이거나 날개가 달린 동물이면 `traits.ts` 의 `FLYERS` 에 넣는다(날기 속도 배율은 `fly`). **공작·펭귄·병아리처럼 못 나는 새는 넣지 않는다.** 전설·히든 등급은 전설 단계에서 금빛 날개가 돋아서 자동으로 난다(`canFly`). 알·새끼는 어떤 종이든 못 난다. 날 수 있는 새는 `flyA/B` 에서 날개를 퍼덕이는 그림이 따로 나온다.
 4. **고유 행동** — `src/shared/signatures.ts` 의 `SIGNATURES` 에 이 종만의 행동을 한두 개 정한다(타입이 `Record<SpeciesId, …>` 라 빠뜨리면 타입 오류가 난다). 펭귄 미끄러지기·앵무새 노래처럼 실제 동물의 습성을 따른다. 종류(`call`·`slide`·`pounce`·`bound` …)는 기존 프레임과 효과로 그려지고, 새 종류가 필요하면 `motion.ts` PlayKind · `animation.ts` playPose · `behavior.ts` PLAY_MS/stepPlay · `renderer.ts` 효과를 함께 더한다. `signatures.test.ts` 가 모든 종이 채워졌는지 검사한다.
 5. **서버**: `species` 행·뽑기 가중치·`set_card_extras` 허용 목록을 새 마이그레이션으로(0045 참고), 프로필 카드 Edge Function 번들(`card`)도 다시 배포.
+5-1. **팩 소속**: 종·꾸미기는 팩 하나에 속한다(`species.pack_id`·`cosmetic_items.pack_id`, 기본 `base`). 기본 팩이 아니면 새 마이그레이션에서 `pack_id` 를 지정하고 `src/shared/packs.ts` 의 `PACK_OF_SPECIES`/`PACK_OF_COSMETIC` 에도 적는다. 새 팩 종은 `packs.min_client_version` 으로 옛 앱에 풀리지 않게 한다(docs/theme-packs-design.md).
 6. **문서·숫자**: README 한/영의 종 수, `readme-release.test.ts`·`species.test.ts` 의 개수, `news.json`.
 7. **검수(2026-12-03 사용자 요청)**: 새 동물·꾸미기를 추가하면 **그림 시트(PNG)를 사용자에게 보여 주고 확인을 받은 뒤** 릴리스한다. 동물은 새끼·성체·앉기·걷기·뛰기·자기 프레임을 비슷한 동물과 나란히 렌더링하고, 종별 **고유 행동·걷기/뛰기 속도 배율·활동성·날기 여부**를 표로 함께 알려 준다. 꾸미기는 고양이·오리·햄스터에 입힌 시트를 보여 준다.
 

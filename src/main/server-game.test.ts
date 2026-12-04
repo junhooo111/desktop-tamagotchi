@@ -481,7 +481,8 @@ describe('조합과 먹이기 서버 호출', () => {
     const { g, calls } = game({ cosmetic_fuse: () => ok({ success: false, tier: 'common', next: 'uncommon', chance: 0.8, fails: 1 }) });
     const r = await g.fuseCosmetics([{ kind: 'accessory', item_id: 'ribbon' }, { kind: 'accessory', item_id: 'cap' }, { kind: 'variant', item_id: 'pastel' }]);
     expect(r).toMatchObject({ ok: true, result: { success: false, fails: 1 } });
-    expect(calls[0]!.args).toEqual({ p_items: [{ kind: 'accessory', item_id: 'ribbon' }, { kind: 'accessory', item_id: 'cap' }, { kind: 'variant', item_id: 'pastel' }] });
+    expect(calls[0]!.args).toMatchObject({ p_items: [{ kind: 'accessory', item_id: 'ribbon' }, { kind: 'accessory', item_id: 'cap' }, { kind: 'variant', item_id: 'pastel' }] });
+    expect(calls[0]!.args).toHaveProperty('p_client_version'); // 서버가 앱 버전이 그릴 수 있는 팩만 결과로 쓴다
   });
 
   it('먹이기는 대상과 먹이 id 를 보내고 서버가 정한 경험치를 돌려준다', async () => {

@@ -5,6 +5,7 @@
  *   * 뽑기·꾸미기 뽑기·출석·뽑기권 획득은 서버 함수로 보낸다. 서버에 닿지 않으면 뽑기는 하지 않고(안내), 획득은 대기열에 두었다가 다시 보낸다(열쇠가 있어서 두 번 받지 않는다).
  *   * 서버의 뽑기권·천장·가진 동물·꾸미기를 앱의 컬렉션에 덮어쓴다. 동물의 돌봄 상태(배고픔 등)와 이름은 앱에 있는 그대로 둔다.
  */
+import { packParam } from '../shared/packs.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RpcResult } from './account-sync.js';
@@ -432,8 +433,8 @@ export class ServerGame {
     return true;
   }
 
-  async pullSpecies(): Promise<{ ok: true; result: PullResult } | { ok: false; message: string }> {
-    const r = await this.rpc.call<{ pet_id: string; species_id: string; rarity: string; tickets: number }>('gacha_pull', { p_client_version: this.clientVersion });
+  async pullSpecies(pack?: string): Promise<{ ok: true; result: PullResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<{ pet_id: string; species_id: string; rarity: string; tickets: number }>('gacha_pull', { p_client_version: this.clientVersion, ...packParam(pack) });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
     if (this.state) {
       const pets = typeof r.data.pet_id === 'string' ? [...this.state.pets, { id: r.data.pet_id, speciesId: r.data.species_id, xp: 0, locked: false, name: '', createdAt: Date.now() }] : this.state.pets;
@@ -442,8 +443,8 @@ export class ServerGame {
     return { ok: true, result: { speciesId: r.data.species_id, rarity: r.data.rarity, tickets: r.data.tickets, petId: typeof r.data.pet_id === 'string' ? r.data.pet_id : '' } };
   }
 
-  async pullCosmetic(): Promise<{ ok: true; result: CosmeticResult } | { ok: false; message: string }> {
-    const r = await this.rpc.call<{ kind: 'accessory' | 'variant' | 'neck' | 'effect' | 'prop'; item_id: string; rarity?: string; tickets: number }>('gacha_cosmetic', { p_client_version: this.clientVersion });
+  async pullCosmetic(pack?: string): Promise<{ ok: true; result: CosmeticResult } | { ok: false; message: string }> {
+    const r = await this.rpc.call<{ kind: 'accessory' | 'variant' | 'neck' | 'effect' | 'prop'; item_id: string; rarity?: string; tickets: number }>('gacha_cosmetic', { p_client_version: this.clientVersion, ...packParam(pack) });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
     if (this.state) {
       const s = this.state;
@@ -662,14 +663,14 @@ export class ServerGame {
 
   /** 동물 3마리를 조합한다. 재료는 성공·실패와 상관없이 사라진다. */
   async fusePets(ids: string[]): Promise<{ ok: true; result: FuseResult } | { ok: false; message: string }> {
-    const r = await this.rpc.call<FuseResult>('pet_fuse', { p_pets: ids });
+    const r = await this.rpc.call<FuseResult>('pet_fuse', { p_pets: ids, p_client_version: this.clientVersion });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
     return { ok: true, result: r.data };
   }
 
   /** 꾸미기 3개를 조합한다. */
   async fuseCosmetics(items: Array<{ kind: string; item_id: string }>): Promise<{ ok: true; result: FuseResult } | { ok: false; message: string }> {
-    const r = await this.rpc.call<FuseResult>('cosmetic_fuse', { p_items: items });
+    const r = await this.rpc.call<FuseResult>('cosmetic_fuse', { p_items: items, p_client_version: this.clientVersion });
     if (r.error || !r.data) return { ok: false, message: friendlyError(r.error?.message ?? '') };
     return { ok: true, result: r.data };
   }

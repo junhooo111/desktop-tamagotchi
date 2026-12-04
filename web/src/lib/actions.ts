@@ -146,8 +146,8 @@ export async function fetchFusionState(): Promise<FusionRow[]> {
   const r = await supabase.rpc('fusion_state');
   return r.error || !Array.isArray(r.data) ? [] : (r.data as FusionRow[]);
 }
-export const fusePets = (ids: string[]): Promise<Result<FuseResult>> => call('pet_fuse', { p_pets: ids }, { success: true, tier: 'common', next: 'uncommon', chance: 0.8, fails: 0, pet_id: 'x', species_id: 'dog' });
-export const fuseCosmetics = (items: Array<{ kind: string; item_id: string }>): Promise<Result<FuseResult>> => call('cosmetic_fuse', { p_items: items }, { success: false, tier: 'common', next: 'uncommon', chance: 0.8, fails: 1 });
+export const fusePets = (ids: string[]): Promise<Result<FuseResult>> => call('pet_fuse', { p_pets: ids, p_client_version: WEB_CLIENT_VERSION }, { success: true, tier: 'common', next: 'uncommon', chance: 0.8, fails: 0, pet_id: 'x', species_id: 'dog' });
+export const fuseCosmetics = (items: Array<{ kind: string; item_id: string }>): Promise<Result<FuseResult>> => call('cosmetic_fuse', { p_items: items, p_client_version: WEB_CLIENT_VERSION }, { success: false, tier: 'common', next: 'uncommon', chance: 0.8, fails: 1 });
 export async function fetchMyCosmetics(): Promise<Result<MyCosmetic[]>> {
   if (isDemo()) return { ok: true, data: demoMarket.myCosmetics };
   const r = await supabase.rpc('my_cosmetics');

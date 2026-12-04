@@ -829,3 +829,8 @@
 
 - 웹 조합(`#/fuse`: `fusion_state`·`pet_fuse`·`cosmetic_fuse`, 같은 등급 3개·확률·4연속 실패 후 확정은 서버)과 친구 목록의 꾸미기 선물(`friend_gift_cosmetic`, 하루 3번)을 추가. 데모 모드에서 화면만 확인했고 실제 조합·선물 호출은 확인하지 못했다.
 - 웹 펫 시터(`#/sitting`): 돌보미 쪽은 전부(받은 요청 수락·거절, 돌보기 4종, 뽑기권 받기, 그만두기, 내가 먼저 "돌봐 줄까요?"·취소), 주인 쪽은 맡겨 둔 펫 상태 보기·데려오기·거절. 주인이 맡기기·돌보미 제안 수락은 펫의 현재 상태(`p_state`)가 필요해서 앱에서만 한다(웹 pet.json 은 읽기 전용 원칙). 앱의 `sittingError`·`@shared/sitting` 을 그대로 재사용. 데모 모드에서 화면만 확인했고 실제 서버 호출은 확인하지 못했다.
+
+## 2026-12-04: 테마 팩 기반 (미릴리스)
+- 서버 `0056_packs.sql`: `packs`(출시 시각·활성·팩별 최소 앱 버전), `species`·`cosmetic_items` 의 `pack_id`(기존 전부 base), `pack_pity`, `pack_state()`, `gacha_pull`·`gacha_cosmetic` 의 `p_pack`(기본 base). 기본 팩 천장은 `profiles.pity` 를 그대로 쓰고 다른 팩만 `pack_pity`. `0057_fusion_packs.sql`: 조합 결과 풀을 열린 팩으로 제한(`_pack_open`), `p_client_version` 인자. 시험 `packs.test.ts`·`fusion-packs.test.ts`.
+- 앱 `src/shared/packs.ts`, `server-game.ts` 의 뽑기(`pack`)·조합(`p_client_version`) 호출, 웹 조합 호출도 버전을 보낸다. 팩은 base 하나뿐이라 사용자에게 달라진 것은 없다.
+- 남은 것: 뽑기 창의 팩 선택 UI(팩이 둘 이상일 때만 보임), 팩별 확률표, 바다 팩 콘텐츠. 마이그레이션은 릴리스 때 `db push` 로 올린다(아직 배포하지 않음).

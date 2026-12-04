@@ -29,9 +29,9 @@
 
 - `packs(id text pk, name, kind 'base'|'theme', sort, open_at timestamptz null, active bool)`: `open_at` 이후 뽑기·조합 풀에 들어간다(출시 시각 제어, 미리 올려 두기 가능).
 - `species.pack_id`, `cosmetic_items.pack_id` 추가, 기본값 `'base'`(기존 전부).
-- `pack_pity(user_id, pack_id, kind 'pet'|'cosmetic', n)`: 지금 `profiles.pity`, `profiles.cosmetic_pity` 는 **기본 팩의 값으로 이관**한다.
+- `pack_pity(user_id, pack_id, kind 'pet'|'cosmetic', n)`: **구현 결정(0056)**: 이관하지 않는다. 기본 팩은 지금 쓰는 `profiles.pity`·`cosmetic_pity` 를 그대로 쓰고(옛 앱이 그 값을 읽는다), 다른 팩만 `pack_pity` 에 센다. `pack_state()` 가 팩별 천장 횟수를 돌려준다.
 - RPC: `gacha_pull(p_pack text default 'base', p_client_version text default null)`, `gacha_cosmetic(...)` 동일. 기존 호출(인자 없음)은 기본 팩이라 **옛 앱도 그대로 동작**한다.
-- 조합 RPC(`pet_fuse`·`cosmetic_fuse`)는 결과 풀 인자 `p_pack`(5장 결정에 따름)을 받는다. 기본값은 현행과 같은 동작이 되게 해서 옛 앱이 깨지지 않게 한다.
+- 조합 RPC(`pet_fuse`·`cosmetic_fuse`): **구현 결정(0057)**: `p_pack` 대신 `p_client_version` 을 받아, 재료는 어느 팩이든 허용하고 결과(성공·실패 모두)는 "열려 있고 이 앱 버전이 쓸 수 있는 팩"에서만 뽑는다. 버전을 안 주는 옛 앱은 기본 팩만 본다.
 - **옛 앱 보호**: 새 팩의 종·꾸미기는 옛 앱이 그릴 수 없다(`getSpecies` 가 모르는 종에서 예외). 이미 있는 장치(`app_config.min_client_version`, `_require_client`)를 쓰고, **새 팩 지급은 새 앱 버전부터만** 허용한다(`packs.min_client_version` 열을 더해 팩별로 건다). 옛 앱이 조합 결과로 새 팩 종을 받지 않게 조합 풀도 같은 조건으로 거른다.
 - 앱 쪽: `src/shared/packs.ts`(팩 목록·이름·소속) + 종·꾸미기 정의에 `pack` 필드. 서버 표와 같은지 SQL 시험이 비교한다.
 
@@ -71,9 +71,9 @@
 
 ## 8. 구현 순서 제안
 
-1. 서버 마이그레이션: `packs`·`pack_id`·`pack_pity`, `gacha_*` 팩 인자 추가(기본 `base`), 기존 pity 이관, SQL 시험.
+1. 서버 마이그레이션: `packs`·`pack_id`·`pack_pity`, `gacha_*` 팩 인자 추가(기본 `base`), SQL 시험. **완료(0056·0057, 미배포)**.
 2. (병행 가능) 기본 팩 보충 동물 3종(쥐·호랑이·염소) 제작·출시(새 종 체크리스트). 바다 팩 이동 전에 끝나 있어야 한다.
-3. 앱 공용: `packs.ts`, 팩별 확률 계산 함수(+서버와 비교하는 시험).
+3. 앱 공용: `packs.ts`(**완료**: 목록·이름·소속·서버 인자), 팩별 확률 계산 함수(+서버와 비교하는 시험)는 바다 팩 때. 뽑기·조합 호출은 팩/버전 인자를 이미 보낸다.
 4. 뽑기·조합·도감·경매장 UI(팩이 하나뿐인 상태로 출시 → 안정화 확인).
 5. 바다 팩 콘텐츠: 1탄(기존 몸 형태) → 이때 거북이·펭귄 이동 → swimmer 몸 형태 → 2탄.
 6. 최소 버전 올리기(`min_client_version`)는 새 팩 출시 후 대부분 업데이트했을 때.
