@@ -5,6 +5,7 @@ import { Market, PlayCollection, PlayFriends } from './pages-play';
 import { MyPet } from './pages-pet';
 import { MyCard } from './pages-card';
 import { Fusion } from './pages-fuse';
+import { Sitting } from './pages-sitting';
 import { Home } from './pages-home';
 import { APP_NAME } from './brand';
 import { go, useRoute } from './lib/router';
@@ -30,6 +31,7 @@ const NAV: Array<[string, string]> = [
   ['/pet', '내 펫'],
   ['/me', '내 컬렉션'],
   ['/fuse', '조합'],
+  ['/sitting', '펫 시터'],
   ['/card', '프로필 카드'],
   ['/market', '경매장'],
   ['/friends', '친구'],
@@ -54,6 +56,7 @@ export function App() {
   else if (route.name === 'pet') page = <MyPet />;
   else if (route.name === 'card') page = <MyCard />;
   else if (route.name === 'fuse') page = <Fusion />;
+  else if (route.name === 'sitting') page = <Sitting />;
   else page = <Ranking />;
 
   return (

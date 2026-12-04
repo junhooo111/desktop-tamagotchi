@@ -38,3 +38,25 @@ export function friendlyError(message: string): string {
   if (/fetch|network|timeout/i.test(message)) return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요';
   return '서버에서 처리하지 못했어요: ' + message.slice(0, 80);
 }
+
+/** 펫 시터 함수의 오류 글(같은 코드라도 친구 찾기와 뜻이 달라서 따로 둔다. 앱의 sittingError 와 같은 문구) */
+export function sittingError(message: string): string {
+  if (/pet_away/.test(message)) return '지금 친구에게 맡겨 둔 펫이에요. 데려온 뒤에 해 주세요';
+  if (/already_sitting/.test(message)) return '이미 맡기는 중이거나 요청 중인 펫이에요';
+  if (/declined_recently/.test(message)) return '방금 거절당했어요. 하루 뒤에 다시 요청할 수 있어요';
+  if (/egg_not_allowed/.test(message)) return '알은 맡길 수 없어요. 부화한 뒤에 해 주세요';
+  if (/sitter_limit/.test(message)) return '돌보미는 동시에 세 마리까지만 맡을 수 있어요';
+  if (/not_friends/.test(message)) return '친구 사이일 때만 할 수 있어요';
+  if (/not_active/.test(message)) return '지금 맡기는 중이 아니에요';
+  if (/not_requested/.test(message)) return '이미 답했거나 만료된 요청이에요';
+  if (/not_responder|not_initiator/.test(message)) return '이 요청은 상대만 답할 수 있어요';
+  if (/care_too_fast/.test(message)) return '조금 있다가 다시 해 주세요';
+  if (/already_full/.test(message)) return '배불러요!';
+  if (/too_hungry/.test(message)) return '배고파서 못 놀아요…';
+  if (/already_clean/.test(message)) return '이미 깨끗해요!';
+  if (/daily_care_limit/.test(message)) return '오늘은 이 펫을 더 돌볼 수 없어요(하루 60번까지)';
+  if (/bad_state|bad_kind|bad_role/.test(message)) return '요청을 처리하지 못했어요. 새로고침해 주세요';
+  if (/not_found/.test(message)) return '맡김 기록을 찾지 못했어요';
+  if (/function .* does not exist|PGRST202/i.test(message)) return '서버가 아직 맡아주기를 지원하지 않아요';
+  return friendlyError(message);
+}

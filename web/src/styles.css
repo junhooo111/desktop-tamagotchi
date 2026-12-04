@@ -173,3 +173,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .fuse-pick.on { border-color: var(--accent); }
 .fuse-pick:disabled { opacity: 0.35; cursor: default; }
 .fuse-result { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.sit { padding: 8px 0; border-top: 1px solid var(--line); }
+.sit:first-of-type { border-top: 0; }
+.sit h3 { font-size: 1rem; margin: 0 0 6px; }
+.sit-head { display: flex; align-items: center; gap: 12px; }

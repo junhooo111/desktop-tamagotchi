@@ -2,7 +2,8 @@
  * 서버를 바꾸는 호출(웹 2단계): 뽑기·경매장·친구. 규칙(상한·보상·거래)은 모두 서버 함수가 정한다 — 웹은 부르기만 한다.
  * 데모 모드(?demo=1, 개발 서버 전용)에서는 서버를 부르지 않고 성공한 것처럼 돌려준다.
  */
-import { friendlyError } from './errors';
+import { parseSittings, type CareKind, type SittingView } from '@shared/sitting';
+import { friendlyError, sittingError } from './errors';
 import { isDemo } from './demo';
 import { supabase } from './supabase';
 
@@ -14,14 +15,14 @@ export const WEB_CLIENT_VERSION = '999.0.0';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 
-async function call<T>(fn: string, args?: Record<string, unknown>, demo?: T): Promise<Result<T>> {
+async function call<T>(fn: string, args?: Record<string, unknown>, demo?: T, mapError: (message: string) => string = friendlyError): Promise<Result<T>> {
   if (isDemo()) return { ok: true, data: (demo ?? (null as T)) };
   try {
     const { data, error } = await supabase.rpc(fn, args);
-    if (error) return { ok: false, message: friendlyError(error.message) };
+    if (error) return { ok: false, message: mapError(error.message) };
     return { ok: true, data: data as T };
   } catch (e) {
-    return { ok: false, message: friendlyError(e instanceof Error ? e.message : String(e)) };
+    return { ok: false, message: mapError(e instanceof Error ? e.message : String(e)) };
   }
 }
 
@@ -155,3 +156,24 @@ export async function fetchMyCosmetics(): Promise<Result<MyCosmetic[]>> {
 
 // ---- 꾸미기 선물(뽑기로만 얻는 꾸미기를 친구에게, 하루 3번) ----
 export const giftCosmetic = (friendshipId: string, kind: string, item: string): Promise<Result<FriendAction>> => call('friend_gift_cosmetic', { p_friendship: friendshipId, p_kind: kind, p_item: item }, { granted: 5 });
+
+// ---- 펫 시터(맡아주기). 돌보미 쪽은 웹에서 모두 할 수 있고, 주인이 맡기기·수락은 펫의 현재 상태가 필요해서 앱에서 한다. ----
+export type { CareKind, SittingView };
+const demoSittings = (): SittingView[] => [
+  { id: 's1', status: 'active', role: 'sitter', initiator: 'owner', requested_at: new Date(Date.now() - 8 * 3_600_000).toISOString(), started_at: new Date(Date.now() - 7 * 3_600_000).toISOString(), ended_at: null, care_count: 4, reward_paid: false, end_reason: null, hunger: 52, happiness: 70, clean: 38, level: 6, owner_login: 'kim-dev' },
+  { id: 's2', status: 'requested', role: 'sitter', initiator: 'owner', requested_at: new Date().toISOString(), started_at: null, ended_at: null, care_count: 0, reward_paid: false, end_reason: null, owner_login: 'lee-code' },
+  { id: 's3', status: 'active', role: 'owner', initiator: 'owner', requested_at: new Date(Date.now() - 3_600_000).toISOString(), started_at: new Date(Date.now() - 3_000_000).toISOString(), ended_at: null, care_count: 2, reward_paid: false, end_reason: null, hunger: 80, happiness: 75, clean: 90, level: 8, sitter_login: 'park', species_id: 'fox', xp: 520 },
+];
+export async function fetchSittings(): Promise<Result<SittingView[]>> {
+  if (isDemo()) return { ok: true, data: demoSittings() };
+  const r = await supabase.rpc('my_sittings');
+  return r.error ? { ok: false, message: sittingError(r.error.message) } : { ok: true, data: parseSittings(r.data) };
+}
+const sit = (fn: string, args: Record<string, unknown>): Promise<Result<unknown>> => call(fn, args, undefined, sittingError);
+/** 돌보미로서 "내가 돌봐 줄까?" 요청(주인의 펫 상태는 주인이 수락할 때 앱이 보낸다) */
+export const sittingOffer = (friendshipId: string): Promise<Result<unknown>> => sit('sitting_request', { p_friendship: friendshipId, p_as: 'sitter', p_client_version: WEB_CLIENT_VERSION });
+export const sittingRespond = (id: string, accept: boolean): Promise<Result<unknown>> => sit('sitting_respond', { p_id: id, p_accept: accept, p_client_version: WEB_CLIENT_VERSION });
+export const sittingCancel = (id: string): Promise<Result<unknown>> => sit('sitting_cancel', { p_id: id });
+export const sittingCare = (id: string, kind: CareKind): Promise<Result<unknown>> => sit('sitting_care', { p_id: id, p_kind: kind });
+export const sittingEnd = (id: string): Promise<Result<unknown>> => sit('sitting_end', { p_id: id });
+export const sittingRewardClaim = (id: string): Promise<Result<{ paid?: boolean; tickets?: number }>> => call('sitting_reward_claim', { p_id: id }, { paid: true, tickets: 5 }, sittingError);

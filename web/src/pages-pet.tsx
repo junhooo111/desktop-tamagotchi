@@ -17,7 +17,7 @@ function ago(iso: string): string {
   return `${Math.round(sec / 86400)}일 전`;
 }
 
-function StatBar({ label, value, tone }: { label: string; value: number; tone: 'food' | 'mood' | 'clean' }) {
+export function StatBar({ label, value, tone }: { label: string; value: number; tone: 'food' | 'mood' | 'clean' }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className="stat">
