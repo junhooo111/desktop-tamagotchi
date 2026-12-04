@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UPDATE_GIFT_TICKETS, claimUpdateGift, sanitizeCollection, startCollection } from './collection.js';
+import { BONUS_UPDATE_GIFT_TICKETS, BONUS_UPDATE_VERSION, UPDATE_GIFT_TICKETS, claimUpdateGift, updateGiftFor, sanitizeCollection, startCollection } from './collection.js';
 import { createPet } from './pet.js';
 import { ACCESSORIES, VARIANTS } from './species.js';
 import { isNewerVersion } from './version.js';
@@ -64,5 +64,23 @@ describe('버전 비교', () => {
     expect(isNewerVersion('1.0.0', '0.99.99')).toBe(true);
     expect(isNewerVersion('0.8.1', '0.8.1')).toBe(false);
     expect(isNewerVersion('0.8.0', '0.8.1')).toBe(false);
+  });
+});
+
+describe('이번 업데이트(보너스 버전)만 5장', () => {
+  it('보너스 버전으로 올라오면 기본 2장에 3장을 더한 5장을 준다', () => {
+    expect(updateGiftFor(BONUS_UPDATE_VERSION)).toBe(BONUS_UPDATE_GIFT_TICKETS);
+    expect(BONUS_UPDATE_GIFT_TICKETS).toBe(UPDATE_GIFT_TICKETS + 3);
+    const r = claimUpdateGift(withVersion('0.37.0'), BONUS_UPDATE_VERSION);
+    expect(r.tickets).toBe(5);
+    expect(r.collection.tickets).toBe(start().tickets + 5);
+  });
+  it('다른 버전은 그대로 2장이다', () => {
+    expect(updateGiftFor('0.38.1')).toBe(2);
+    expect(claimUpdateGift(withVersion('0.38.0'), '0.38.1').tickets).toBe(2);
+  });
+  it('보너스 버전을 다시 켜도 또 주지 않는다', () => {
+    const first = claimUpdateGift(withVersion('0.37.0'), BONUS_UPDATE_VERSION).collection;
+    expect(claimUpdateGift(first, BONUS_UPDATE_VERSION).tickets).toBe(0);
   });
 });

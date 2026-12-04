@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { admin, as, createDb, errorOf, givePet, ledgerMismatches, signUp, ticketMismatches, ticketsOf, type Db } from './helpers.js';
 
@@ -57,6 +58,35 @@ describe('기존 로컬 진행 가져오기 (import_local_collection)', () => {
       { kind: 'variant', item_id: 'pastel' },
     ]);
     expect((await db.query("select delta, currency from public.ledger where user_id = $1 and reason = 'import'", [u])).rows).toEqual([{ delta: 12, currency: 'ticket' }]);
+  });
+
+  it('목장식·효과·소품도 가져온다(로그인 때 사라지던 문제, 0059)', async () => {
+    const u = await signUp(db, 'necks');
+    await saveCollection(u, { ...played, necks: ['bell', 'scarf', 'nope'], effects: ['sparkles'], props: [] });
+    const r = await run(u);
+    expect(r).toMatchObject({ imported: true, cosmetics: 6 }); // 머리 2 + 색 1 + 목 2 + 효과 1 (모르는 것은 건너뜀)
+    const rows = (await db.query<{ kind: string; item_id: string }>("select kind, item_id from public.cosmetics where user_id = $1 and kind in ('neck','effect','prop') order by kind, item_id", [u])).rows;
+    expect(rows).toEqual([
+      { kind: 'effect', item_id: 'sparkles' },
+      { kind: 'neck', item_id: 'bell' },
+      { kind: 'neck', item_id: 'scarf' },
+    ]);
+  });
+
+  it('이미 가져와서 잃어버린 계정은 저장분에 남아 있으면 되살린다(0059 복구문). 이미 가진 종류는 건드리지 않는다', async () => {
+    const sql = readFileSync(new URL('../migrations/0059_import_necks_effects_props.sql', import.meta.url), 'utf8');
+    const recover = sql.slice(sql.indexOf('-- 이미 가져온 계정 복구'));
+    const lost = await signUp(db, 'lostnecks');
+    await saveCollection(lost, { ...played, necks: ['bell'], effects: ['sparkles'] });
+    await admin(db, "insert into public.account_imports (user_id, pets, tickets, cosmetics) values ($1, 0, 0, 0)", [lost]);
+    const keeper = await signUp(db, 'keepnecks');
+    await saveCollection(keeper, { ...played, necks: ['bell', 'scarf'] });
+    await admin(db, "insert into public.account_imports (user_id, pets, tickets, cosmetics) values ($1, 0, 0, 0)", [keeper]);
+    await admin(db, "insert into public.cosmetics (user_id, kind, item_id) values ($1, 'neck', 'bowtie')", [keeper]);
+    await admin(db, recover);
+    const of = async (u: string) => (await db.query<{ kind: string; item_id: string }>("select kind, item_id from public.cosmetics where user_id = $1 order by kind, item_id", [u])).rows;
+    expect(await of(lost)).toEqual([{ kind: 'effect', item_id: 'sparkles' }, { kind: 'neck', item_id: 'bell' }]);
+    expect(await of(keeper)).toEqual([{ kind: 'neck', item_id: 'bowtie' }]); // 이미 목장식이 있으면 그대로
   });
 
   it('게임머니는 가져오지 않는다(새 재화)', async () => {

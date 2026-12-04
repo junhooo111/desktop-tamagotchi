@@ -43,6 +43,11 @@ export const DUPLICATE_XP = 30;
 export const LEGEND_PITY = 50;
 /** 뽑아서 얻은 동물이 처음 가지는 경험치(바로 새끼로 나온다) */
 export const PULLED_START_XP = HATCH_XP;
+/** 이 버전으로 올라올 때만 선물을 늘린다(꾸미기 사라짐 제보 감사 선물: 기본 2장 + 3장 = 5장). 버전이 바뀌면 같이 고친다. */
+export const BONUS_UPDATE_VERSION = '0.38.0';
+export const BONUS_UPDATE_GIFT_TICKETS = 5;
+/** 이 버전으로 업데이트했을 때 받는 선물 장수 */
+export const updateGiftFor = (version: string): number => (version === BONUS_UPDATE_VERSION ? BONUS_UPDATE_GIFT_TICKETS : UPDATE_GIFT_TICKETS);
 
 /** 그 등급의 동물 한 종이 나올 확률(%). 등급 합계를 종이 똑같이 나눈다. 그 등급에 동물이 없으면 0. */
 export const percentEach = (rarity: Rarity): number => {
@@ -383,7 +388,8 @@ export function claimDaily(c: Collection, today: string): { collection: Collecti
 export function claimUpdateGift(c: Collection, version: string): { collection: Collection; tickets: number } {
   if (!VERSION_PATTERN.test(version) || c.appVersion === version) return { collection: c, tickets: 0 };
   if (c.appVersion !== '' && !isNewerVersion(version, c.appVersion)) return { collection: c, tickets: 0 };
-  return { collection: { ...c, appVersion: version, tickets: c.tickets + UPDATE_GIFT_TICKETS }, tickets: UPDATE_GIFT_TICKETS };
+  const gift = updateGiftFor(version);
+  return { collection: { ...c, appVersion: version, tickets: c.tickets + gift }, tickets: gift };
 }
 
 /**

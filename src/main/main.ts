@@ -89,6 +89,7 @@ import {
   addUptime,
   claimDaily,
   claimUpdateGift,
+  updateGiftFor,
   levelRewards,
   migrateCollection,
   ownedIds,
@@ -2437,7 +2438,7 @@ async function activateServer(): Promise<void> {
   mirrorServer(serverGame.state);
   // 업데이트 선물: 서버가 버전마다 한 번만 인정한다(앱이 시작할 때 로컬로 받은 것은 서버 기준으로 덮어쓰였을 수 있어 여기서 다시 확인한다).
   if (app.isPackaged) {
-    const gift = await serverGame.grant({ kind: 'update', amount: 2, key: app.getVersion() });
+    const gift = await serverGame.grant({ kind: 'update', amount: updateGiftFor(app.getVersion()), key: app.getVersion() });
     if (gift) collection = { ...collection, tickets: gift.tickets };
   }
   saveCollectionSafe();

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GIFTS_PER_DAY } from '../../src/shared/gift.js';
-import { CARE_PER_TICKET, UPDATE_GIFT_TICKETS, UPTIME_TICKETS_PER_DAY, WELCOME_TICKETS, ticketsForLevel } from '../../src/shared/collection.js';
+import { BONUS_UPDATE_GIFT_TICKETS, BONUS_UPDATE_VERSION, CARE_PER_TICKET, UPDATE_GIFT_TICKETS, UPTIME_TICKETS_PER_DAY, WELCOME_TICKETS, ticketsForLevel } from '../../src/shared/collection.js';
 import { admin, as, createDb, errorOf, signUp, ticketMismatches, ticketsOf, type Db } from './helpers.js';
 
 let db: Db;
@@ -29,6 +29,9 @@ describe('뽑기권 획득 (grant_tickets) — 앱 규칙의 상한과 같은 �
     // 업데이트 선물: 열쇠(버전)마다 한 번, 한 번에 UPDATE_GIFT_TICKETS 장
     expect((await grant(u, 'update', UPDATE_GIFT_TICKETS, '0.10.0')).granted).toBe(UPDATE_GIFT_TICKETS);
     expect((await grant(u, 'update', UPDATE_GIFT_TICKETS, '0.10.0')).granted).toBe(0);
+    // 보너스 버전은 한 번에 BONUS_UPDATE_GIFT_TICKETS 장(0060), 그보다 많이는 못 받는다
+    expect((await grant(u, 'update', BONUS_UPDATE_GIFT_TICKETS, BONUS_UPDATE_VERSION)).granted).toBe(BONUS_UPDATE_GIFT_TICKETS);
+    expect(await errorOf(() => grant(u, 'update', BONUS_UPDATE_GIFT_TICKETS + 1, '9.9.9'))).toMatch(/invalid_grant/);
     expect(CARE_PER_TICKET).toBe(25); // 돌봄 간격은 앱이 센다. 서버는 하루 8장까지만 인정한다.
     expect(ticketsForLevel(5)).toBe(2); // 레벨 보상은 한 번에 최대 2장
   });
@@ -53,7 +56,7 @@ describe('뽑기권 획득 (grant_tickets) — 앱 규칙의 상한과 같은 �
     const u = await signUp(db, 'big');
     expect(await errorOf(() => grant(u, 'uptime', 2, 'x'))).toMatch(/invalid_grant/);
     expect(await errorOf(() => grant(u, 'level', 3, 'x'))).toMatch(/invalid_grant/);
-    expect(await errorOf(() => grant(u, 'update', 3, 'x'))).toMatch(/invalid_grant/);
+    expect(await errorOf(() => grant(u, 'update', BONUS_UPDATE_GIFT_TICKETS + 1, 'x'))).toMatch(/invalid_grant/);
     expect(await ticketsOf(db, u)).toBe(WELCOME_TICKETS);
   });
 
