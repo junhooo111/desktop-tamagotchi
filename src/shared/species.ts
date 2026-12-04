@@ -207,7 +207,7 @@ export const hasLegendForm = (id: SpeciesId): boolean => hasLegendFormRarity(rar
 /** 전설 단계: 몸에 금빛 날개가 돋고 불꽃 갈기가 난다(히든 동물만). */
 function legendDesign(d: Design, id?: SpeciesId): Design {
   // 백호는 날개 대신, 푸른 영기가 불꽃처럼 일렁이는 갈기와 더 굵은 줄무늬를 두른다(호랑이에게 날개는 어울리지 않는다)
-  if (id === 'whitetiger' && d.kind === 'quad') return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone('#8fd4ff'), accent: tone('#10131f') }, mane: 'flame' } };
+  if (id === 'whitetiger' && d.kind === 'quad') return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone('#8fd4ff'), accent: tone('#2f3956') }, mane: 'flame' } };
   if (d.kind === 'bird') return { ...d, spec: { ...d.spec, bodyWings: true } };
   return { ...d, spec: { ...d.spec, look: { ...d.spec.look, beak: d.spec.bodyWings || d.spec.horns ? d.spec.look.beak : tone('#ffd34a') }, bodyWings: true, mane: d.spec.mane ?? 'flame' } };
 }

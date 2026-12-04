@@ -5,7 +5,7 @@
  * 행동: 가만히(idle) · 걷기 · 뛰기 · 졸기 · 자기 · 벽 타기 · 미끄러지기 · 놀기 ·
  *       마우스에 매달리기 · 떨어지기 · 잡혀 있기(carried)
  */
-import { POUNCE_MS, POUNCE_WIND, type Dir, type Mode, type PlayKind, type Surface } from '../shared/motion.js';
+import { POUNCE_MS, POUNCE_WIND, SPECIAL_MS, type Dir, type Mode, type PlayKind, type Surface } from '../shared/motion.js';
 import type { Stage } from '../shared/pet.js';
 import { DEFAULT_TRAITS, type MoveTraits } from '../shared/traits.js';
 
@@ -128,6 +128,7 @@ const PLAY_MS: Record<PlayKind, number> = {
   display: 2_600,
   hide: 3_000,
   wallow: 2_400,
+  special: SPECIAL_MS,
 };
 
 const rand = (rng: () => number, lo: number, hi: number): number => lo + rng() * (hi - lo);

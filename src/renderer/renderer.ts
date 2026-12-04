@@ -11,6 +11,8 @@ import type { NoticeBubble, NoticeMessage, PetView, TipBubble } from '../shared/
 import { localize, setUiLang, startUiLocalization } from './dom-i18n.js';
 import { PROP_MOTION } from '../shared/art/props.js';
 import { drawProp, drawPropHalf, propSize } from './prop-draw.js';
+import { SPECIAL_MS } from '../shared/motion.js';
+import { drawSpecial } from './special-fx.js';
 
 interface PetApi {
   getView(): Promise<PetView>;
@@ -297,6 +299,13 @@ function draw(now: number): void {
   const rows = rowsFor(view, pose.frame, pose.eyesClosed, pose.orientation.flip, pose.orientation.quarter, phase);
   const sheet = sheetOf(view, phase);
   if (view.stage === 'legend') drawLegendAura(rect, view.speciesId, now);
+  const cur = view;
+  const specialIn = (layer: 'back' | 'front'): void => {
+    if (pose.fx !== 'special') return;
+    const age = Math.max(0, now - cur.since);
+    drawSpecial(ctx, { speciesId: cur.speciesId, p: Math.min(1, age / SPECIAL_MS), age, rect, unit: scale, figure, flip: pose.orientation.flip }, layer);
+  };
+  specialIn('back');
 
   // 알은 걷는 대신 통통 튄다.
   const eggHop = view.stage === 'egg' && view.mode === 'walk' ? -Math.abs(Math.round(Math.sin(now / 120) * 2)) : 0;
@@ -325,6 +334,7 @@ function draw(now: number): void {
   if (pose.alert) drawAlert(centerX, top, Math.floor(now / 300) % 2 === 0 ? 0 : -2);
   if (pose.hearts) drawHearts(centerX, top, now, scale);
   if (pose.fx === 'notes') drawNotes(centerX, top, now, scale);
+  specialIn('front');
   if (pose.fx === 'sparkle' && view.stage !== 'legend') drawAura({ x: offsetX, y: offsetY, size: rect.size }, now);
   if (pose.fx === 'ice' && figure) drawIce(figure, rect.y + rect.size, pose.orientation.flip, now, scale);
   if (pose.fx === 'leaf' && figure) {

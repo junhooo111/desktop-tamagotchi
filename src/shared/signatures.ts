@@ -14,8 +14,9 @@ import type { Stage } from './pet.js';
  *  call 소리 내기(음표) · slide 배로 미끄러지기 · pounce 웅크렸다 덮치기 · bound 통통 크게 뛰며 나아가기
  *  spin 제자리 빙글빙글 · shake 몸 털기 · munch 열매 먹기 · leaf 잎사귀 먹기 · float 물에 둥둥
  *  display 반짝이며 뽐내기 · hide 몸 말기(웅크려 숨기) · wallow 뒹굴기
+ *  special 전설·히든 종만의 특수 행동(종마다 효과가 다르다: renderer 의 special-fx.ts, 카드는 card-signature.ts)
  */
-export const SIGNATURE_KINDS = ['call', 'slide', 'pounce', 'bound', 'spin', 'shake', 'munch', 'leaf', 'float', 'display', 'hide', 'wallow'] as const satisfies readonly PlayKind[];
+export const SIGNATURE_KINDS = ['call', 'slide', 'pounce', 'bound', 'spin', 'shake', 'munch', 'leaf', 'float', 'display', 'hide', 'wallow', 'special'] as const satisfies readonly PlayKind[];
 
 export const SIGNATURES: Record<SpeciesId, readonly PlayKind[]> = {
   rabbit: ['bound'], // 깡충깡충
@@ -51,15 +52,15 @@ export const SIGNATURES: Record<SpeciesId, readonly PlayKind[]> = {
   lion: ['call'], // 어흥
   koala: ['leaf'], // 유칼립투스
   kangaroo: ['bound'], // 캥거루 점프
-  dragon: ['display'],
-  unicorn: ['display', 'bound'],
-  kumiho: ['display', 'pounce'],
-  griffin: ['display', 'call'],
-  azure: ['display', 'float'],
-  whitetiger: ['pounce', 'call'],
-  tortoise: ['hide'],
-  phoenix: ['display', 'call'],
-  qilin: ['display', 'bound'],
+  dragon: ['display', 'special'], // 불덩이 발사
+  unicorn: ['display', 'bound', 'special'], // 무지개
+  kumiho: ['display', 'pounce', 'special'], // 여우불
+  griffin: ['display', 'call', 'special'], // 돌풍
+  azure: ['display', 'float', 'special'], // 번개
+  whitetiger: ['pounce', 'call', 'special'], // 포효 충격파
+  tortoise: ['hide', 'special'], // 물 방벽
+  phoenix: ['display', 'call', 'special'], // 불 뿜기
+  qilin: ['display', 'bound', 'special'], // 서광
 };
 
 /** 이 종·단계가 할 수 있는 시그니처 행동(알은 아무것도 하지 않는다) */

@@ -214,3 +214,12 @@ describe('날다 떨어지기(tumble)', () => {
     expect(resolvePose(view, 141).dx).not.toBe(resolvePose(view, 0).dx);
   });
 });
+
+describe('특수 행동(special)', () => {
+  it('기 모으기 → 기술 펼치기 순서로 효과(fx)를 내고 끝에는 선다', () => {
+    const v = view({ mode: 'play', play: 'special', since: 1_000 });
+    expect(resolvePose(v, 1_100).frame).toBe('jumpCrouch');
+    expect(resolvePose(v, 2_500).fx).toBe('special');
+    expect(resolvePose(v, 1_000 + 3_700).frame).toBe('idleA');
+  });
+});

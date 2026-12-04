@@ -319,7 +319,7 @@ export const WHITETIGER: QuadSpec = {
     fur: '#f8f3e8',
     outline: '#2b2b3a',
     belly: tone('#ffffff'),
-    accent: tone('#1d2030'),
+    accent: tone('#46506b'), // 줄무늬는 먹색 대신 부드러운 청회색
     inner: tone('#ffa3b5'),
     nose: '#ff8fa3',
     eye: '#2f6fe0',
@@ -868,7 +868,7 @@ export const TIGER: QuadSpec = {
     fur: '#f0a23c',
     outline: '#3a2414',
     belly: tone('#fff1d6'),
-    accent: tone('#2b1d14'),
+    accent: tone('#b5541a'), // 줄무늬는 까만색이 아니라 짙은 주황갈색: 머리가 시커멓게 뭉쳐 보이지 않게
     inner: tone('#ffe0bd'),
     nose: '#e8758c',
     eye: '#2b1d14',

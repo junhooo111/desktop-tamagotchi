@@ -120,9 +120,9 @@ export function drawMarkings(g: Grid, markings: Markings | undefined, head: Head
   if (markings !== 'tiger') return;
   // 이마: 눈 위에 굵은 세로 줄 셋(왕(王)자처럼 가운데가 길다)
   const top = head.cy - head.ry + 1;
-  paintFur(g, eyeX - 4, top, 2, 3, 'a');
-  paintFur(g, eyeX - 1, top, 2, 4, 'a');
-  paintFur(g, eyeX + 2, top, 2, 3, 'a');
+  paintFur(g, eyeX - 4, top, 1, 2, 'a');
+  paintFur(g, eyeX - 1, top, 2, 3, 'a');
+  paintFur(g, eyeX + 3, top, 1, 2, 'a');
   // 볼: 눈 아래에서 뒤로 뻗는 가로 줄 둘
   paintFur(g, head.cx - head.rx * 0.9, head.cy + head.ry * 0.05, 4, 1, 'a');
   paintFur(g, head.cx - head.rx * 0.75, head.cy + head.ry * 0.45, 4, 1, 'a');

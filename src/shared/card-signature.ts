@@ -8,7 +8,20 @@
 import type { PlayKind } from './motion.js';
 import type { FrameName } from './art/frames.js';
 
-export type SigFx = 'notes' | 'berry' | 'leaf' | 'sparkle' | 'waves' | 'dust';
+export type SigFx = 'notes' | 'berry' | 'leaf' | 'sparkle' | 'waves' | 'dust' | 'fire' | 'fireball' | 'rainbow' | 'foxfire' | 'wind' | 'bolt' | 'roar' | 'shield' | 'light';
+
+/** 전설·히든 종의 특수 행동 효과(앱의 renderer/special-fx.ts 와 같은 기술) */
+export const SPECIAL_FX: Readonly<Record<string, SigFx>> = {
+  phoenix: 'fire',
+  dragon: 'fireball',
+  unicorn: 'rainbow',
+  kumiho: 'foxfire',
+  griffin: 'wind',
+  azure: 'bolt',
+  whitetiger: 'roar',
+  tortoise: 'shield',
+  qilin: 'light',
+};
 
 export interface Beat {
   /** 쓰는 프레임. 두 장이면 0.4초마다 번갈아 보인다 */
@@ -38,8 +51,10 @@ export interface SigPlan {
 const B = (frames: readonly FrameName[], from: number, to: number, extra: Partial<Beat> = {}): Beat => ({ frames, from, to, ...extra });
 
 /** 걷기 같은 보통 동작이 아니라 "그 종만의" 행동 계획. 모르는 종류면 기쁜 몸짓으로 대신한다. */
-export function signaturePlan(kind: PlayKind): SigPlan {
+export function signaturePlan(kind: PlayKind, speciesId?: string): SigPlan {
   switch (kind) {
+    case 'special': // 종마다 다른 특수 행동: 웅크려 기를 모았다가 기술을 펼친다
+      return { kind, sec: 3, beats: [B(['jumpCrouch'], 0, 0.2, { shake: true }), B(['happyA', 'happyB'], 0.2, 0.92, { fx: SPECIAL_FX[speciesId ?? ''] ?? 'sparkle' }), B(['idleA'], 0.92, 1)] };
     case 'call': // 소리 내기(음표)
       return { kind, sec: 3, beats: [B(['sitA', 'sitB'], 0, 1, { fx: 'notes' })] };
     case 'slide': // 배로 미끄러지기: 서 있다가 엎드려 쭉 나아간다

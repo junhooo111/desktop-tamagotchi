@@ -332,9 +332,8 @@ function drawEye(g: Grid, ex0: number, ey0: number, kind: EyePose, _small: boole
       rect(g, ex - 1, ey - 1, w + 1, h + 1, 'e');
       break;
     case 'closed':
-      rect(g, ex, ey + h - 2, w, 1, 'e');
-      px(g, ex - 0, ey + h - 3, 'e');
-      px(g, ex + w - 1, ey + h - 3, 'e');
+      // 감은 눈은 가로로 납작한 줄이다. 2칸 격자(ey) 안에 한 줄만 두어야 위아래 두 칸에 걸쳐 세로로 길어 보이지(눈 뜬 것처럼) 않는다.
+      rect(g, ex, ey + 1, w + 2, 1, 'e');
       break;
     case 'happy':
       px(g, ex, ey + h - 1, 'e');

@@ -113,6 +113,24 @@ function fxArt(fx: SigFx): string {
       return spark(3, 6, '#ffd166', 'tw1') + spark(29, 3, '#fff6c0', 'tw2') + spark(16, -3, '#ffd166', 'tw1');
     case 'waves':
       return `<g class="wv">${rect(-6, 30, 44, 3, '#2c5f8f')}${rect(2, 30, 9, 1, '#9fd0ff')}${rect(17, 31, 11, 1, '#9fd0ff')}</g>`;
+    case 'fire':
+      return `<g class="fxf">${rect(30, 10, 5, 4, '#ffe066')}${rect(35, 9, 5, 5, '#ffb02e')}${rect(40, 8, 5, 6, '#ff7a2a')}${rect(45, 8, 4, 5, '#e0432a')}${rect(50, 9, 3, 3, '#a22a24')}</g>`;
+    case 'fireball':
+      return `<g class="fxshot">${rect(34, 8, 8, 8, '#e0432a')}${rect(35, 9, 6, 6, '#ffb02e')}${rect(37, 11, 3, 3, '#fff7c2')}${rect(30, 11, 4, 3, '#ff7a2a')}</g>`;
+    case 'rainbow':
+      return ['#ff5d6c', '#ff9f43', '#ffe066', '#6bd36b', '#4fc3f7', '#6c7bff', '#b57cf5'].map((c, i) => `<path d="M${-4 + i * 1.5} 30 A${20 - i * 1.5} ${19 - i * 1.5} 0 0 1 ${36 - i * 1.5} 30" fill="none" stroke="${c}" stroke-width="1.6"/>`).join('') + spark(6, 4, '#ffffff', 'tw1') + spark(28, 2, '#fff3b0', 'tw2');
+    case 'foxfire':
+      return `<g class="tw1">${rect(-4, 8, 4, 4, '#7d6bff')}${rect(-3, 9, 2, 2, '#f3e9ff')}</g><g class="tw2">${rect(34, 4, 4, 4, '#7d6bff')}${rect(35, 5, 2, 2, '#f3e9ff')}</g><g class="tw1">${rect(36, 20, 4, 4, '#7d6bff')}${rect(37, 21, 2, 2, '#f3e9ff')}</g>`;
+    case 'wind':
+      return `<g class="fxshot">${rect(30, 6, 12, 1, '#ffffff')}${rect(33, 12, 16, 1, '#cfe9ff')}${rect(30, 18, 10, 1, '#ffffff')}${rect(36, 15, 3, 2, '#c9a15a')}</g>`;
+    case 'bolt':
+      return `<g class="tw1"><path d="M34 -14 L30 -2 L36 -2 L31 14 L35 14 L28 30" fill="none" stroke="#7fd0ff" stroke-width="2.4"/><path d="M34 -14 L30 -2 L36 -2 L31 14 L35 14 L28 30" fill="none" stroke="#ffffff" stroke-width="1"/></g>`;
+    case 'roar':
+      return `<g class="fxshot">${['M31 4 Q35 12 31 20', 'M36 1 Q42 12 36 23', 'M41 -2 Q49 12 41 26'].map((d) => `<path d="${d}" fill="none" stroke="#bfe8ff" stroke-width="1.6"/>`).join('')}</g>`;
+    case 'shield':
+      return `<path d="M-4 31 A22 24 0 0 1 36 31 Z" fill="#7fd0ff" fill-opacity=".22" stroke="#bfe8ff" stroke-width="1.6"/>` + spark(30, 6, '#e6f6ff', 'tw1');
+    case 'light':
+      return `<g class="tw1">${rect(2, -14, 28, 45, '#ffe27a')}</g><g class="tw2">${rect(8, -14, 16, 45, '#fff6c0')}</g>`;
     case 'dust':
       return `<g class="fxdust">${rect(-4, 29, 2, 2, '#9aa0c8')}${rect(-9, 27, 2, 2, '#9aa0c8')}${rect(-2, 25, 2, 2, '#9aa0c8')}</g>`;
   }
@@ -131,6 +149,7 @@ const SHARED_CSS = [
   // 고유 행동의 곁 효과
   '.fxup{animation:fxup 1.5s ease-out infinite}.fxup2{animation:fxup 1.5s ease-out infinite;animation-delay:.75s}',
   '@keyframes fxup{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(0,-8px)}}',
+  '.fxf{animation:on2 0.3s step-end infinite}.fxshot{animation:fxshot 0.9s ease-out infinite}@keyframes fxshot{0%{opacity:0;transform:translate(-6px,0)}30%{opacity:1}100%{opacity:0;transform:translate(10px,0)}}',
   '.fxb{animation:on2 0.4s step-end infinite}',
   '.fxdust{animation:fxdust 0.8s ease-out infinite}@keyframes fxdust{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-6px,-3px)}}',
   '.wv{animation:wv 1.2s step-end infinite}@keyframes wv{0%{transform:translate(0,0)}50%{transform:translate(2px,0)}}',
@@ -171,7 +190,7 @@ export function renderProfileCard(input: CardInput): string {
     if (step.k === 'walk') push(step, length(step.pts) / SPEED);
     else if (step.k === 'sig') {
       if (sigs.length === 0) continue;
-      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number]);
+      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number], pet.speciesId);
       push(step, plan.sec);
       const dir = step.dir ?? 1;
       const off = Math.max(...plan.beats.map((b) => Math.abs(b.move?.dx1 ?? 0))) * dir;
@@ -187,7 +206,7 @@ export function renderProfileCard(input: CardInput): string {
 
   // ---- 그림 정의: 쓰는 프레임만 한 번씩 ----
   const used = new Set<FrameName>(['idleA', 'idleB', 'walk1', 'walk2', 'walk3', 'walk4', 'sitA', 'sitB', 'sleepA', 'sleepB']);
-  const plans = slots.flatMap((s) => (s.step.k === 'sig' ? [signaturePlan(sigs[s.step.i % sigs.length] as (typeof sigs)[number])] : []));
+  const plans = slots.flatMap((s) => (s.step.k === 'sig' ? [signaturePlan(sigs[s.step.i % sigs.length] as (typeof sigs)[number], pet.speciesId)] : []));
   for (const plan of plans) for (const b of plan.beats) for (const f of b.frames) used.add(f);
   const prop = input.prop && input.prop !== 'none' ? input.prop : null;
   const propSet = prop ? propFrames(prop) : [];
@@ -243,7 +262,7 @@ export function renderProfileCard(input: CardInput): string {
       petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})"><g class="${cls}"><g${flipAttr(!!step.flip)}>${altFrames(names, step.k === 'sleep' ? 2.4 : 1.2)}</g>${propAt(!!step.flip)}${zs}</g></g>`);
     } else if (step.k === 'sig') {
       // 고유 행동: 장면(beat)마다 따로 보이고, 필요하면 움직인다
-      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number]);
+      const plan = signaturePlan(sigs[step.i % sigs.length] as (typeof sigs)[number], pet.speciesId);
       const dir = step.dir ?? 1;
       const beatSvg = plan.beats.map((b: Beat, k) => {
         const bc = `${cls}_${k}`;

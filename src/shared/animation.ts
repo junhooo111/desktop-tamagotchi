@@ -3,7 +3,7 @@
  * 렌더러는 이 결과대로 그리기만 한다. 몸의 움직임(웅크림·다리·꼬리·귀)은 프레임 그림 안에 들어 있고,
  * 여기서는 어떤 프레임을 얼마나 빠르게 돌려 쓸지와 화면 위치 보정만 정한다.
  */
-import { BOUND_MS, orientationOf, POUNCE_MS, POUNCE_WIND, type Dir, type Mode, type Orientation, type PlayKind, type Surface } from './motion.js';
+import { BOUND_MS, orientationOf, POUNCE_MS, POUNCE_WIND, SPECIAL_MS, SPECIAL_WIND, type Dir, type Mode, type Orientation, type PlayKind, type Surface } from './motion.js';
 import type { FrameName } from './art/frames.js';
 
 export interface MotionView {
@@ -18,7 +18,7 @@ export interface MotionView {
 }
 
 /** 몸 밖에 덧그리는 효과: 음표(소리) · 반짝임(뽐내기) · 빙판과 얼음 조각(미끄러지기) · 잎사귀(먹기) */
-export type PoseFx = 'none' | 'notes' | 'sparkle' | 'ice' | 'leaf';
+export type PoseFx = 'none' | 'notes' | 'sparkle' | 'ice' | 'leaf' | 'special';
 
 export interface Pose {
   frame: FrameName;
@@ -205,6 +205,13 @@ function playPose(
       return make('sleepA', { bubbles: true, dy: Math.round(Math.sin(age / 450)) });
     case 'display':
       return make(pick(HAPPY, age, 200), { fx: 'sparkle', dy: Math.floor(age / 200) % 2 === 0 ? -1 : 0, dx: Math.round(Math.sin(age / 120)) });
+    case 'special': {
+      // 웅크려 기를 모았다가, 가슴을 펴고 기술을 펼친다(효과는 renderer 의 special-fx.ts 가 몸 밖 넓은 곳에 그린다)
+      const p = Math.min(1, age / SPECIAL_MS);
+      if (p < SPECIAL_WIND) return make('jumpCrouch', { dx: Math.floor(age / 70) % 2 === 0 ? 1 : 0, fx: 'special' });
+      if (p > 0.92) return make('idleA', { fx: 'special' });
+      return make(pick(HAPPY, age, 260), { dy: -1, dx: Math.floor(age / 55) % 2 === 0 ? 1 : 0, fx: 'special' });
+    }
     case 'hide':
       // 몸을 말아 숨었다가 빼꼼 내다본다
       return age % 3_000 < 1_900 ? make('curl', { dx: Math.floor(age / 500) % 2 === 0 ? 0 : 1 }) : make(pick(IDLE, age, 650));

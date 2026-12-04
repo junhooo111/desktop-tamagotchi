@@ -3594,9 +3594,9 @@ function drawMarkings(g, markings, head, eyeX, eyeY) {
   if (markings !== "tiger")
     return;
   const top = head.cy - head.ry + 1;
-  paintFur(g, eyeX - 4, top, 2, 3, "a");
-  paintFur(g, eyeX - 1, top, 2, 4, "a");
-  paintFur(g, eyeX + 2, top, 2, 3, "a");
+  paintFur(g, eyeX - 4, top, 1, 2, "a");
+  paintFur(g, eyeX - 1, top, 2, 3, "a");
+  paintFur(g, eyeX + 3, top, 1, 2, "a");
   paintFur(g, head.cx - head.rx * 0.9, head.cy + head.ry * 0.05, 4, 1, "a");
   paintFur(g, head.cx - head.rx * 0.75, head.cy + head.ry * 0.45, 4, 1, "a");
 }
@@ -3791,9 +3791,7 @@ function drawEye2(g, ex0, ey0, kind, _small) {
       rect(g, ex - 1, ey - 1, w + 1, h + 1, "e");
       break;
     case "closed":
-      rect(g, ex, ey + h - 2, w, 1, "e");
-      px(g, ex - 0, ey + h - 3, "e");
-      px(g, ex + w - 1, ey + h - 3, "e");
+      rect(g, ex, ey + 1, w + 2, 1, "e");
       break;
     case "happy":
       px(g, ex, ey + h - 1, "e");
@@ -4502,7 +4500,8 @@ var WHITETIGER = {
     fur: "#f8f3e8",
     outline: "#2b2b3a",
     belly: tone("#ffffff"),
-    accent: tone("#1d2030"),
+    accent: tone("#46506b"),
+    // 줄무늬는 먹색 대신 부드러운 청회색
     inner: tone("#ffa3b5"),
     nose: "#ff8fa3",
     eye: "#2f6fe0"
@@ -5007,7 +5006,8 @@ var TIGER = {
     fur: "#f0a23c",
     outline: "#3a2414",
     belly: tone("#fff1d6"),
-    accent: tone("#2b1d14"),
+    accent: tone("#b5541a"),
+    // 줄무늬는 까만색이 아니라 짙은 주황갈색: 머리가 시커멓게 뭉쳐 보이지 않게
     inner: tone("#ffe0bd"),
     nose: "#e8758c",
     eye: "#2b1d14"
@@ -5582,7 +5582,7 @@ var rarityOf = (id) => SPECIES.find((s) => s.id === id)?.rarity ?? "common";
 var hasLegendForm = (id) => hasLegendFormRarity(rarityOf(id));
 function legendDesign(d, id) {
   if (id === "whitetiger" && d.kind === "quad")
-    return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone("#8fd4ff"), accent: tone("#10131f") }, mane: "flame" } };
+    return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone("#8fd4ff"), accent: tone("#2f3956") }, mane: "flame" } };
   if (d.kind === "bird")
     return { ...d, spec: { ...d.spec, bodyWings: true } };
   return { ...d, spec: { ...d.spec, look: { ...d.spec.look, beak: d.spec.bodyWings || d.spec.horns ? d.spec.look.beak : tone("#ffd34a") }, bodyWings: true, mane: d.spec.mane ?? "flame" } };
@@ -5721,24 +5721,46 @@ var SIGNATURES = {
   // 유칼립투스
   kangaroo: ["bound"],
   // 캥거루 점프
-  dragon: ["display"],
-  unicorn: ["display", "bound"],
-  kumiho: ["display", "pounce"],
-  griffin: ["display", "call"],
-  azure: ["display", "float"],
-  whitetiger: ["pounce", "call"],
-  tortoise: ["hide"],
-  phoenix: ["display", "call"],
-  qilin: ["display", "bound"]
+  dragon: ["display", "special"],
+  // 불덩이 발사
+  unicorn: ["display", "bound", "special"],
+  // 무지개
+  kumiho: ["display", "pounce", "special"],
+  // 여우불
+  griffin: ["display", "call", "special"],
+  // 돌풍
+  azure: ["display", "float", "special"],
+  // 번개
+  whitetiger: ["pounce", "call", "special"],
+  // 포효 충격파
+  tortoise: ["hide", "special"],
+  // 물 방벽
+  phoenix: ["display", "call", "special"],
+  // 불 뿜기
+  qilin: ["display", "bound", "special"]
+  // 서광
 };
 function signaturesOf(id, stage) {
   return stage === "egg" ? [] : SIGNATURES[id];
 }
 
 // dist/shared/card-signature.js
+var SPECIAL_FX = {
+  phoenix: "fire",
+  dragon: "fireball",
+  unicorn: "rainbow",
+  kumiho: "foxfire",
+  griffin: "wind",
+  azure: "bolt",
+  whitetiger: "roar",
+  tortoise: "shield",
+  qilin: "light"
+};
 var B = (frames, from, to, extra = {}) => ({ frames, from, to, ...extra });
-function signaturePlan(kind) {
+function signaturePlan(kind, speciesId) {
   switch (kind) {
+    case "special":
+      return { kind, sec: 3, beats: [B(["jumpCrouch"], 0, 0.2, { shake: true }), B(["happyA", "happyB"], 0.2, 0.92, { fx: SPECIAL_FX[speciesId ?? ""] ?? "sparkle" }), B(["idleA"], 0.92, 1)] };
     case "call":
       return { kind, sec: 3, beats: [B(["sitA", "sitB"], 0, 1, { fx: "notes" })] };
     case "slide":
@@ -6128,6 +6150,24 @@ function fxArt(fx) {
       return spark(3, 6, "#ffd166", "tw1") + spark(29, 3, "#fff6c0", "tw2") + spark(16, -3, "#ffd166", "tw1");
     case "waves":
       return `<g class="wv">${rect2(-6, 30, 44, 3, "#2c5f8f")}${rect2(2, 30, 9, 1, "#9fd0ff")}${rect2(17, 31, 11, 1, "#9fd0ff")}</g>`;
+    case "fire":
+      return `<g class="fxf">${rect2(30, 10, 5, 4, "#ffe066")}${rect2(35, 9, 5, 5, "#ffb02e")}${rect2(40, 8, 5, 6, "#ff7a2a")}${rect2(45, 8, 4, 5, "#e0432a")}${rect2(50, 9, 3, 3, "#a22a24")}</g>`;
+    case "fireball":
+      return `<g class="fxshot">${rect2(34, 8, 8, 8, "#e0432a")}${rect2(35, 9, 6, 6, "#ffb02e")}${rect2(37, 11, 3, 3, "#fff7c2")}${rect2(30, 11, 4, 3, "#ff7a2a")}</g>`;
+    case "rainbow":
+      return ["#ff5d6c", "#ff9f43", "#ffe066", "#6bd36b", "#4fc3f7", "#6c7bff", "#b57cf5"].map((c, i) => `<path d="M${-4 + i * 1.5} 30 A${20 - i * 1.5} ${19 - i * 1.5} 0 0 1 ${36 - i * 1.5} 30" fill="none" stroke="${c}" stroke-width="1.6"/>`).join("") + spark(6, 4, "#ffffff", "tw1") + spark(28, 2, "#fff3b0", "tw2");
+    case "foxfire":
+      return `<g class="tw1">${rect2(-4, 8, 4, 4, "#7d6bff")}${rect2(-3, 9, 2, 2, "#f3e9ff")}</g><g class="tw2">${rect2(34, 4, 4, 4, "#7d6bff")}${rect2(35, 5, 2, 2, "#f3e9ff")}</g><g class="tw1">${rect2(36, 20, 4, 4, "#7d6bff")}${rect2(37, 21, 2, 2, "#f3e9ff")}</g>`;
+    case "wind":
+      return `<g class="fxshot">${rect2(30, 6, 12, 1, "#ffffff")}${rect2(33, 12, 16, 1, "#cfe9ff")}${rect2(30, 18, 10, 1, "#ffffff")}${rect2(36, 15, 3, 2, "#c9a15a")}</g>`;
+    case "bolt":
+      return `<g class="tw1"><path d="M34 -14 L30 -2 L36 -2 L31 14 L35 14 L28 30" fill="none" stroke="#7fd0ff" stroke-width="2.4"/><path d="M34 -14 L30 -2 L36 -2 L31 14 L35 14 L28 30" fill="none" stroke="#ffffff" stroke-width="1"/></g>`;
+    case "roar":
+      return `<g class="fxshot">${["M31 4 Q35 12 31 20", "M36 1 Q42 12 36 23", "M41 -2 Q49 12 41 26"].map((d) => `<path d="${d}" fill="none" stroke="#bfe8ff" stroke-width="1.6"/>`).join("")}</g>`;
+    case "shield":
+      return `<path d="M-4 31 A22 24 0 0 1 36 31 Z" fill="#7fd0ff" fill-opacity=".22" stroke="#bfe8ff" stroke-width="1.6"/>` + spark(30, 6, "#e6f6ff", "tw1");
+    case "light":
+      return `<g class="tw1">${rect2(2, -14, 28, 45, "#ffe27a")}</g><g class="tw2">${rect2(8, -14, 16, 45, "#fff6c0")}</g>`;
     case "dust":
       return `<g class="fxdust">${rect2(-4, 29, 2, 2, "#9aa0c8")}${rect2(-9, 27, 2, 2, "#9aa0c8")}${rect2(-2, 25, 2, 2, "#9aa0c8")}</g>`;
   }
@@ -6145,6 +6185,7 @@ var SHARED_CSS = [
   // 고유 행동의 곁 효과
   ".fxup{animation:fxup 1.5s ease-out infinite}.fxup2{animation:fxup 1.5s ease-out infinite;animation-delay:.75s}",
   "@keyframes fxup{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(0,-8px)}}",
+  ".fxf{animation:on2 0.3s step-end infinite}.fxshot{animation:fxshot 0.9s ease-out infinite}@keyframes fxshot{0%{opacity:0;transform:translate(-6px,0)}30%{opacity:1}100%{opacity:0;transform:translate(10px,0)}}",
   ".fxb{animation:on2 0.4s step-end infinite}",
   ".fxdust{animation:fxdust 0.8s ease-out infinite}@keyframes fxdust{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-6px,-3px)}}",
   ".wv{animation:wv 1.2s step-end infinite}@keyframes wv{0%{transform:translate(0,0)}50%{transform:translate(2px,0)}}",
@@ -6177,7 +6218,7 @@ function renderProfileCard(input) {
     else if (step.k === "sig") {
       if (sigs.length === 0)
         continue;
-      const plan = signaturePlan(sigs[step.i % sigs.length]);
+      const plan = signaturePlan(sigs[step.i % sigs.length], pet.speciesId);
       push(step, plan.sec);
       const dir = step.dir ?? 1;
       const off = Math.max(...plan.beats.map((b) => Math.abs(b.move?.dx1 ?? 0))) * dir;
@@ -6193,7 +6234,7 @@ function renderProfileCard(input) {
     return hit.length === 0 ? null : { from: hit[0].start, to: hit[hit.length - 1].start + hit[hit.length - 1].dur };
   };
   const used = /* @__PURE__ */ new Set(["idleA", "idleB", "walk1", "walk2", "walk3", "walk4", "sitA", "sitB", "sleepA", "sleepB"]);
-  const plans = slots.flatMap((s) => s.step.k === "sig" ? [signaturePlan(sigs[s.step.i % sigs.length])] : []);
+  const plans = slots.flatMap((s) => s.step.k === "sig" ? [signaturePlan(sigs[s.step.i % sigs.length], pet.speciesId)] : []);
   for (const plan of plans)
     for (const b of plan.beats)
       for (const f of b.frames)
@@ -6245,7 +6286,7 @@ function renderProfileCard(input) {
       const zs = step.k === "sleep" ? `<text class="zz" x="${CELL - 6}" y="12" font-size="9" font-weight="700" fill="${COLORS.violet}">Z</text><text class="zz zz2" x="${CELL}" y="4" font-size="7" font-weight="700" fill="${COLORS.violet}">z</text>` : "";
       petSvg.push(`<g transform="translate(${step.at[0]},${standY(step.at)})"><g class="${cls}"><g${flipAttr(!!step.flip)}>${altFrames(names, step.k === "sleep" ? 2.4 : 1.2)}</g>${propAt(!!step.flip)}${zs}</g></g>`);
     } else if (step.k === "sig") {
-      const plan = signaturePlan(sigs[step.i % sigs.length]);
+      const plan = signaturePlan(sigs[step.i % sigs.length], pet.speciesId);
       const dir = step.dir ?? 1;
       const beatSvg = plan.beats.map((b, k) => {
         const bc = `${cls}_${k}`;

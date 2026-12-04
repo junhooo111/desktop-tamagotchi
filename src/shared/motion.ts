@@ -37,7 +37,8 @@ export type Mode =
 /**
  * 놀이의 종류. hop·roll·look 은 모든 종이 하고, 나머지는 종마다 고유한 행동이다(signatures.ts).
  * call 소리 내기 · slide 배로 미끄러지기 · pounce 덮치기 · bound 크게 뛰며 나아가기 · spin 빙글빙글 · shake 몸 털기 ·
- * munch 열매 먹기 · leaf 잎사귀 먹기 · float 물에 둥둥 · display 반짝이며 뽐내기 · hide 몸 말기 · wallow 뒹굴기
+ * munch 열매 먹기 · leaf 잎사귀 먹기 · float 물에 둥둥 · display 반짝이며 뽐내기 · hide 몸 말기 · wallow 뒹굴기 ·
+ * special 전설·히든 종만의 특수 행동(불 뿜기·무지개·번개 등, 효과는 종마다 다르고 몸 밖 넓은 곳까지 그린다)
  */
 export type PlayKind =
   | 'hop'
@@ -54,11 +55,15 @@ export type PlayKind =
   | 'float'
   | 'display'
   | 'hide'
-  | 'wallow';
+  | 'wallow'
+  | 'special';
 
 /** 덮치기: 한 번에 걸리는 시간, 그중 웅크려 노리는 비율(나머지는 도약). 모습(animation)과 이동(behavior)이 함께 쓴다. */
 export const POUNCE_MS = 1_400;
 export const POUNCE_WIND = 0.6;
+/** 특수 행동: 한 번에 걸리는 시간, 그중 기를 모으는 앞부분 비율(나머지는 기술을 펼친다) */
+export const SPECIAL_MS = 3_800;
+export const SPECIAL_WIND = 0.2;
 /** 크게 뛰며 나아가기: 한 번 뛰는 시간 */
 export const BOUND_MS = 700;
 

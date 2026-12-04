@@ -1,6 +1,6 @@
 {
   "name": "desktop-tamagotchi",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "바탕화면에 띄워 두고 키우는 도트 데스크톱 펫. 내가 만드는 웹 화면도 살펴 줘요.",
   "private": true,
   "type": "module",
