@@ -10,6 +10,7 @@ import { Pet } from './components/Pet';
 import * as act from './lib/actions';
 import { fetchFriends, fetchMyCollection, type FriendRow, type MyCollection } from './lib/data';
 import { go } from './lib/router';
+import { PetManager } from './pages-manage';
 
 const rarityOf = (v: string): Rarity => (isRarity(v) ? v : 'common');
 const STAGE_NAME = { egg: '알', baby: '새끼', adult: '성체', legend: '전설' } as const;
@@ -18,7 +19,7 @@ const stageOfXp = (id: SpeciesId, xp: number): keyof typeof STAGE_NAME => stageO
 const fmtTime = (ms: number): string => new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** 한 번에 하나의 안내 문구(성공은 초록, 실패는 빨강) */
-function useNotice(): { notice: { ok: boolean; text: string } | null; say: (ok: boolean, text: string) => void } {
+export function useNotice(): { notice: { ok: boolean; text: string } | null; say: (ok: boolean, text: string) => void } {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -28,7 +29,7 @@ function useNotice(): { notice: { ok: boolean; text: string } | null; say: (ok: 
   return { notice, say: (ok, text) => setNotice({ ok, text }) };
 }
 
-function Notice({ notice }: { notice: { ok: boolean; text: string } | null }) {
+export function Notice({ notice }: { notice: { ok: boolean; text: string } | null }) {
   return notice ? (
     <p className={`notice ${notice.ok ? 'ok' : 'bad'}`} role="status">
       {notice.text}
@@ -37,7 +38,7 @@ function Notice({ notice }: { notice: { ok: boolean; text: string } | null }) {
 }
 
 /** 서버를 부르는 동안 버튼을 잠근다 */
-function useBusy(): [boolean, <T>(run: () => Promise<T>) => Promise<T | undefined>] {
+export function useBusy(): [boolean, <T>(run: () => Promise<T>) => Promise<T | undefined>] {
   const [busy, setBusy] = useState(false);
   const wrap = useCallback(async <T,>(run: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true);
@@ -183,6 +184,8 @@ export function PlayCollection() {
           })}
         </div>
       </section>
+
+      <PetManager />
 
       <section>
         <h2>뽑기 기록</h2>

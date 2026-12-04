@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { NeedLogin, Profile, Ranking } from './pages';
 import { Market, PlayCollection, PlayFriends } from './pages-play';
 import { MyPet } from './pages-pet';
+import { MyCard } from './pages-card';
 import { Home } from './pages-home';
 import { APP_NAME } from './brand';
 import { go, useRoute } from './lib/router';
@@ -27,6 +28,7 @@ const NAV: Array<[string, string]> = [
   ['/', '홈'],
   ['/pet', '내 펫'],
   ['/me', '내 컬렉션'],
+  ['/card', '프로필 카드'],
   ['/market', '경매장'],
   ['/friends', '친구'],
   ['/ranking', '랭킹'],
@@ -48,6 +50,7 @@ export function App() {
   else if (route.name === 'friends') page = <PlayFriends />;
   else if (route.name === 'market') page = <Market />;
   else if (route.name === 'pet') page = <MyPet />;
+  else if (route.name === 'card') page = <MyCard />;
   else page = <Ranking />;
 
   return (

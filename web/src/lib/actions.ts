@@ -100,3 +100,39 @@ const demoMarket: MarketData = {
     { kind: 'prop', item_id: 'kite', rarity: 'rare', tradable: true, listing_id: 'c9', price: 200 },
   ],
 };
+
+// ---- 프로필 카드 배경(앱의 꾸미기 창과 같은 서버 함수) ----
+export interface BackgroundState { owned: string[]; selected: string; price: number; coins: number }
+export async function fetchBackgrounds(): Promise<Result<BackgroundState>> {
+  if (isDemo()) return { ok: true, data: { owned: ['city'], selected: 'night', price: 500, coins: 1240 } };
+  const [mine, p] = await Promise.all([supabase.rpc('my_card_backgrounds'), supabase.from('profiles').select('coins')]);
+  if (mine.error) return { ok: false, message: friendlyError(mine.error.message) };
+  const d = (mine.data ?? {}) as { owned?: unknown; selected?: unknown; price?: unknown };
+  return { ok: true, data: { owned: Array.isArray(d.owned) ? d.owned.filter((x): x is string => typeof x === 'string') : [], selected: typeof d.selected === 'string' ? d.selected : 'night', price: typeof d.price === 'number' ? d.price : 500, coins: p.data?.[0]?.coins ?? 0 } };
+}
+export const buyBackground = (bg: string): Promise<Result<unknown>> => call('buy_card_background', { p_bg: bg });
+export const setBackground = (bg: string): Promise<Result<unknown>> => call('set_card_background', { p_bg: bg });
+
+// ---- 내 동물 관리: 닉네임·잠금·대표 지정(앱의 내 동물 목록과 같은 서버 함수) ----
+export interface ManagedPet { pet_id: string; species_id: string; species_name: string; rarity: string; level: number; xp: number; equipped: boolean; listing_id: string | null; locked: boolean; name: string | null }
+export async function fetchManagedPets(): Promise<Result<ManagedPet[]>> {
+  if (isDemo()) return { ok: true, data: [
+    { pet_id: 'p1', species_id: 'fox', species_name: '여우', rarity: 'common', level: 8, xp: 520, equipped: true, listing_id: null, locked: true, name: '여름이' },
+    { pet_id: 'p2', species_id: 'cat', species_name: '고양이', rarity: 'common', level: 3, xp: 160, equipped: false, listing_id: null, locked: false, name: null },
+  ] };
+  const r = await supabase.rpc('my_pets');
+  if (r.error) return { ok: false, message: friendlyError(r.error.message) };
+  return { ok: true, data: (r.data ?? []) as ManagedPet[] };
+}
+export const setPetName = (petId: string, name: string): Promise<Result<string>> => call('pet_set_name', { p_pet: petId, p_name: name }, name);
+export const setPetLocked = (petId: string, locked: boolean): Promise<Result<boolean>> => call('pet_set_locked', { p_pet: petId, p_locked: locked }, locked);
+export const equipPet = (petId: string): Promise<Result<null>> => call('equip_pet', { p_pet_id: petId });
+
+// ---- 랭킹 공개 여부 ----
+export async function fetchRankingVisible(): Promise<boolean | null> {
+  if (isDemo()) return true;
+  const r = await supabase.from('profiles').select('show_in_ranking');
+  const v = r.data?.[0]?.show_in_ranking;
+  return r.error || typeof v !== 'boolean' ? null : v;
+}
+export const setRankingVisible = (visible: boolean): Promise<Result<null>> => call('set_ranking_visibility', { p_visible: visible });

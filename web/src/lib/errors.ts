@@ -22,6 +22,10 @@ export function friendlyError(message: string): string {
   if (/not_tradable/.test(message)) return '업적으로도 열 수 있는 꾸미기는 팔거나 선물할 수 없어요';
   if (/not_yours/.test(message)) return '내가 가진 꾸미기가 아니에요';
   if (/already_owned/.test(message)) return '이미 가진 꾸미기예요';
+  if (/pet_is_listed/.test(message)) return '경매장에 올라간 동물은 대표로 정할 수 없어요';
+  if (/pet_away/.test(message)) return '펫 시터에 맡겨 둔 동안에는 바꿀 수 없어요';
+  if (/invalid_background|unknown_background/.test(message)) return '없는 배경이에요';
+  if (/not_owned/.test(message)) return '아직 사지 않은 배경이에요';
   if (/not_authenticated/.test(message)) return '로그인이 끝나지 않았어요. 다시 로그인해 주세요';
   if (/fetch|network|timeout/i.test(message)) return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요';
   return '서버에서 처리하지 못했어요: ' + message.slice(0, 80);

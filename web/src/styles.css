@@ -163,3 +163,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .history time { flex: none; min-width: 96px; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .history-kind { flex: none; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.75rem; }
 .history-new { margin-left: auto; color: #c4382a; font-size: 0.75rem; font-weight: 800; }
+.bgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.bg { border: 1px solid var(--line); border-bottom: 4px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+.bg.on { border-bottom-color: var(--accent); }
+.bg img { display: block; width: 100%; height: auto; }
+.bg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.embed { width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 0.8rem monospace; }

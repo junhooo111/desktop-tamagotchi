@@ -7,6 +7,7 @@ import { CosmeticCard, GradeTag } from './components/Cosmetic';
 import { Pet } from './components/Pet';
 import { METRICS, fetchFriends, fetchLeaderboard, fetchMyCollection, fetchPublicProfile, type FriendRow, type Metric, type MyCollection, type PublicProfile, type RankRow } from './lib/data';
 import { go } from './lib/router';
+import { RankingVisibility } from './pages-manage';
 import { signInWithGithub } from './lib/supabase';
 
 /** 불러오는 중·실패 같은 상태를 한 군데에서 보여 준다 */
@@ -101,6 +102,7 @@ export function Ranking() {
           ))}
         </ol>
       )}
+      <RankingVisibility />
       <p className="muted">설정에서 랭킹 공개를 끈 사람은 보이지 않아요. 등급은 {Object.values(RARITY_NAME).join(' · ')} 순서예요.</p>
     </>
   );

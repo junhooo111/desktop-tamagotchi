@@ -30,6 +30,15 @@ export async function fetchPublicProfile(login: string): Promise<PublicProfile> 
   return { found: true, login: row.github_login ?? login, speciesId: row.species_id ?? null, xp: row.xp ?? 0, speciesCount: row.species_count ?? 0, cardSvg: svg, ...(row.extras ? { extras: row.extras } : {}) };
 }
 
+/** 내 프로필 카드의 원본 행(배경을 바꿔 미리 그려 보려고 쓴다). 못 읽으면 null */
+export async function fetchMyCardRow(): Promise<(CardRow & { github_login?: string }) | null> {
+  if (isDemo()) return { found: true, github_login: 'demo-user', species_id: 'fox', xp: 520, species_count: 6, extras: { name: '여름이' } };
+  const login = (await supabase.from('profiles').select('github_login')).data?.[0]?.github_login as string | undefined;
+  if (!login) return null;
+  const { data, error } = await supabase.rpc('public_card_data', { p_login: login });
+  return error || !data || (data as { found?: boolean }).found !== true ? null : (data as CardRow);
+}
+
 export interface MyCollection {
   login: string | null;
   tickets: number;
