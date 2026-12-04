@@ -834,3 +834,4 @@
 - 서버 `0056_packs.sql`: `packs`(출시 시각·활성·팩별 최소 앱 버전), `species`·`cosmetic_items` 의 `pack_id`(기존 전부 base), `pack_pity`, `pack_state()`, `gacha_pull`·`gacha_cosmetic` 의 `p_pack`(기본 base). 기본 팩 천장은 `profiles.pity` 를 그대로 쓰고 다른 팩만 `pack_pity`. `0057_fusion_packs.sql`: 조합 결과 풀을 열린 팩으로 제한(`_pack_open`), `p_client_version` 인자. 시험 `packs.test.ts`·`fusion-packs.test.ts`.
 - 앱 `src/shared/packs.ts`, `server-game.ts` 의 뽑기(`pack`)·조합(`p_client_version`) 호출, 웹 조합 호출도 버전을 보낸다. 팩은 base 하나뿐이라 사용자에게 달라진 것은 없다.
 - 남은 것: 뽑기 창의 팩 선택 UI(팩이 둘 이상일 때만 보임), 팩별 확률표, 바다 팩 콘텐츠. 마이그레이션은 릴리스 때 `db push` 로 올린다(아직 배포하지 않음).
+- 뽑기 창 팩 선택: 서버 `pack_state` 로 열린 팩을 받아(`serverGame.packState`) 둘 이상일 때만 위쪽에 탭이 나온다(하나뿐이면 아무것도 안 그림). 고른 팩 id 를 `collection:pull-*` 로 보내고 메인이 열린 팩인지 다시 검증한다. 다른 팩은 확률표 대신 그 팩의 전설 천장(50회 기준 남은 횟수)을 보여 주고 꾸미기 남은 종 수는 숨긴다. 팩별 확률표는 바다 팩 때. 로그인하지 않았거나 서버가 pack_state 를 모르면 팩 없이 지금처럼 동작한다.

@@ -5,7 +5,7 @@
  *   * 뽑기·꾸미기 뽑기·출석·뽑기권 획득은 서버 함수로 보낸다. 서버에 닿지 않으면 뽑기는 하지 않고(안내), 획득은 대기열에 두었다가 다시 보낸다(열쇠가 있어서 두 번 받지 않는다).
  *   * 서버의 뽑기권·천장·가진 동물·꾸미기를 앱의 컬렉션에 덮어쓴다. 동물의 돌봄 상태(배고픔 등)와 이름은 앱에 있는 그대로 둔다.
  */
-import { packParam } from '../shared/packs.js';
+import { packParam, sanitizePacks, type PackChoice } from '../shared/packs.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RpcResult } from './account-sync.js';
@@ -431,6 +431,12 @@ export class ServerGame {
       this.state = { ...this.state, equippedPetId: petId, equippedSpecies: sp };
     }
     return true;
+  }
+
+  /** 이 앱이 쓸 수 있는 팩(출시 전·버전 미달은 서버가 뺀다). 서버가 아직 모르는 함수이거나 닿지 않으면 null. */
+  async packState(): Promise<PackChoice[] | null> {
+    const r = await this.rpc.call<unknown>('pack_state', { p_client_version: this.clientVersion });
+    return r.error || !Array.isArray(r.data) ? null : sanitizePacks(r.data);
   }
 
   async pullSpecies(pack?: string): Promise<{ ok: true; result: PullResult } | { ok: false; message: string }> {

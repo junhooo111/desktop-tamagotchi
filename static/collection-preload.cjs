@@ -5,8 +5,8 @@ contextBridge.exposeInMainWorld('collectionApi', {
   // 지금 쓸 언어('ko' | 'en'). 메인이 설정과 PC 언어·지역으로 정한다.
   lang: () => ipcRenderer.invoke('lang:get'),
   get: () => ipcRenderer.invoke('collection:get'),
-  pullSpecies: () => ipcRenderer.invoke('collection:pull-species'),
-  pullCosmetic: () => ipcRenderer.invoke('collection:pull-cosmetic'),
+  pullSpecies: (pack) => ipcRenderer.invoke('collection:pull-species', pack),
+  pullCosmetic: (pack) => ipcRenderer.invoke('collection:pull-cosmetic', pack),
   // 어떤 동물이든 메인 프로세스가 가진 동물인지 다시 검증한다.
   switchTo: (id) => ipcRenderer.invoke('collection:switch', id),
   setLocked: (id, locked) => ipcRenderer.invoke('collection:set-locked', id, locked),

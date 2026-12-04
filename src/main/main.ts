@@ -150,6 +150,7 @@ import { newsLocal, newsText, pickNews, type NewsItem } from '../shared/news.js'
 import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from '../shared/menu.js';
 import { buildStatus } from '../shared/status.js';
 import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
+import { BASE_PACK, type PackChoice } from '../shared/packs.js';
 import { addPull, historyRows } from '../shared/pull-history.js';
 import { passiveOf } from '../shared/passive.js';
 import { PET_SITTING_ENABLED, diffSittings, elapsedText, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
@@ -2027,6 +2028,12 @@ async function syncPetProgress(): Promise<void> {
   if (done !== null) for (const [id, xp] of Object.entries(items)) reportedXp.set(id, xp);
 }
 
+/** 서버가 열어 준 팩(마지막으로 받은 것). 뽑기 창을 열 때 새로 받는다. */
+let packChoices: PackChoice[] = [];
+
+/** 화면이 보낸 팩 id 를 믿지 않고, 지금 열린 팩일 때만 쓴다(아니면 기본 팩). */
+const validPack = (p: unknown): string => (typeof p === 'string' && packChoices.some((c) => c.id === p) ? p : BASE_PACK);
+
 function collectionData() {
   const history = historyRows(collection.history, (r) => {
     if (r.kind === 'species') return isSpeciesId(r.id) ? getSpecies(r.id).name : null;
@@ -2036,7 +2043,7 @@ function collectionData() {
   const view = buildCollectionView(collection, cosmeticLeft());
   // 키우는 동물의 꾸미기는 설정이 가장 최신이다(개체에 저장되는 것은 동물을 바꿀 때)
   const pets = view.pets.map((p) => (p.active ? { ...p, look: lookFromSettings(settings) } : p));
-  return { ...view, pets, history, coupons: serverGame?.state?.xpCoupons ?? 0 };
+  return { ...view, pets, history, coupons: serverGame?.state?.xpCoupons ?? 0, ...(packChoices.length > 1 ? { packs: packChoices } : {}) };
 }
 
 /** 뽑을 때마다 뽑기 기록에 한 줄 남긴다(앱·웹 컬렉션의 "뽑기 기록"). */
@@ -2045,10 +2052,10 @@ function recordPull(kind: 'species' | 'cosmetic', id: string, rarity: string, is
 }
 
 /** 동물 뽑기: 로그인(서버 기준)이면 서버가 뽑고 결과만 앱에 반영한다. 서버에 닿지 않으면 뽑지 않고 안내한다. */
-async function doPullSpecies() {
+async function doPullSpecies(pack?: unknown) {
   if (auth?.user && serverGame) {
     if (!serverGame.ready) return { ok: false as const, message: L('아직 서버와 연결되지 않았어요. 잠시 뒤에 다시 해 주세요', 'Not connected to the server yet. Please try again shortly'), view: collectionData() };
-    const r = await serverGame.pullSpecies();
+    const r = await serverGame.pullSpecies(validPack(pack));
     if (!r.ok) return { ok: false as const, message: r.message, view: collectionData() };
     collection = syncActive(collection, applyElapsedInPlace(), settings.petName);
     const applied = applyServerPull(collection, r.result, Date.now());
@@ -2090,10 +2097,10 @@ function doPullSpeciesLocal() {
 }
 
 /** 꾸미기 뽑기: 로그인(서버 기준)이면 서버가 뽑는다. */
-async function doPullCosmetic() {
+async function doPullCosmetic(pack?: unknown) {
   if (auth?.user && serverGame) {
     if (!serverGame.ready) return { ok: false as const, message: L('아직 서버와 연결되지 않았어요. 잠시 뒤에 다시 해 주세요', 'Not connected to the server yet. Please try again shortly'), view: collectionData() };
-    const r = await serverGame.pullCosmetic();
+    const r = await serverGame.pullCosmetic(validPack(pack));
     if (!r.ok) return { ok: false as const, message: r.message, view: collectionData() };
     const { kind, itemId } = r.result;
     collection = {
@@ -3153,9 +3160,13 @@ function setupIpc(): void {
   ipcMain.on('gift:open', (event) => {
     if (giftWin && !giftWin.isDestroyed() && event.sender === giftWin.webContents) resolveGift();
   });
-  ipcMain.handle('collection:get', () => collectionData());
-  ipcMain.handle('collection:pull-species', () => doPullSpecies());
-  ipcMain.handle('collection:pull-cosmetic', () => doPullCosmetic());
+  ipcMain.handle('collection:get', async () => {
+    if (auth?.user && serverGame?.ready) packChoices = (await serverGame.packState()) ?? packChoices;
+    else packChoices = [];
+    return collectionData();
+  });
+  ipcMain.handle('collection:pull-species', (_e, pack: unknown) => doPullSpecies(pack));
+  ipcMain.handle('collection:pull-cosmetic', (_e, pack: unknown) => doPullCosmetic(pack));
   ipcMain.handle('collection:switch', (_event, id: unknown) => {
     if (typeof id !== 'string' || !collection.pets[id]) return { ok: false, message: L('알 수 없는 동물이에요', 'Unknown animal'), view: collectionData() };
     const r = switchPet(id);

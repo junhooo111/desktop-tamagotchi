@@ -41,8 +41,8 @@ type PullResult =
 interface CollectionApi {
   get(): Promise<CollectionView>;
   lang?(): Promise<Lang>;
-  pullSpecies(): Promise<PullResult>;
-  pullCosmetic(): Promise<PullResult>;
+  pullSpecies(pack?: string): Promise<PullResult>;
+  pullCosmetic(pack?: string): Promise<PullResult>;
   switchTo(id: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   setLocked?(id: string, locked: boolean): Promise<{ ok: boolean; message: string; view: CollectionView }>;
   rename?(id: string, name: string): Promise<{ ok: boolean; message: string; view: CollectionView }>;
@@ -504,15 +504,57 @@ async function toggleLock(e: PetEntry): Promise<void> {
   setText('switch-note', r.message);
 }
 
+/** 고른 팩. 열려 있는 팩이 아니게 되면(닫힘·로그아웃) 기본 팩으로 돌아간다. */
+let selectedPack = 'base';
+const packsOf = (): NonNullable<CollectionView['packs']> => data.packs ?? [];
+const currentPack = (): string => (packsOf().some((p) => p.id === selectedPack) ? selectedPack : 'base');
+/** 팩 천장: 동물 50번·꾸미기 25번(서버 gacha_* 와 같은 값) */
+const PACK_PITY_LIMIT = 50;
+
+function renderPacks(): void {
+  if (!has('packs')) return;
+  const box = $('packs');
+  const list = packsOf();
+  box.hidden = list.length < 2; // 팩이 하나뿐이면 선택 자체를 그리지 않는다
+  box.textContent = '';
+  if (list.length < 2) return;
+  const cur = currentPack();
+  for (const p of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(p.id === cur));
+    b.textContent = p.name;
+    b.disabled = busy;
+    b.addEventListener('click', () => {
+      if (busy || p.id === selectedPack) return;
+      selectedPack = p.id;
+      render();
+    });
+    box.append(b);
+  }
+}
+
 function renderGacha(): void {
   if (!has('pull-species')) return;
+  renderPacks();
   const species = $<HTMLButtonElement>('pull-species');
   species.textContent = `동물 뽑기 (${data.cost.species}장)`;
   species.disabled = busy || data.tickets < data.cost.species;
   const cosmetic = $<HTMLButtonElement>('pull-cosmetic');
-  cosmetic.textContent = data.cosmeticLeft > 0 ? `꾸미기 뽑기 (${data.cost.cosmetic}장 · 남은 ${data.cosmeticLeft}종)` : '꾸미기를 모두 모았어요';
-  cosmetic.disabled = busy || data.tickets < data.cost.cosmetic || data.cosmeticLeft === 0;
+  const other = currentPack() !== 'base';
+  cosmetic.textContent = other ? `꾸미기 뽑기 (${data.cost.cosmetic}장)` : data.cosmeticLeft > 0 ? `꾸미기 뽑기 (${data.cost.cosmetic}장 · 남은 ${data.cosmeticLeft}종)` : '꾸미기를 모두 모았어요';
+  cosmetic.disabled = busy || data.tickets < data.cost.cosmetic || (!other && data.cosmeticLeft === 0);
   const en = currentUiLang() === 'en';
+  if (other) {
+    // 다른 팩: 확률표는 팩마다 달라서 서버가 정한 천장만 알려 준다
+    const p = packsOf().find((x) => x.id === currentPack());
+    $('chances').textContent = en ? 'Duplicates gain XP, same as the base pack.' : '이미 가진 동물이 나오면 그 동물이 경험치를 받아요.';
+    $('pity').textContent = en
+      ? `Legendary is guaranteed within ${Math.max(0, PACK_PITY_LIMIT - (p?.pity ?? 0))} pulls in this pack.`
+      : `이 팩에서 전설이 안 나오면 ${Math.max(0, PACK_PITY_LIMIT - (p?.pity ?? 0))}번 안에 반드시 나와요.`;
+    return;
+  }
   const pct = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(n < 1 ? 2 : 1));
   const chances = $('chances');
   chances.textContent = '';
@@ -602,7 +644,7 @@ async function pull(kind: 'species' | 'cosmetic'): Promise<void> {
   $('result-text').textContent = '뽑는 중…';
   const egg = spriteSet('rabbit', 'egg');
   drawSprite($<HTMLCanvasElement>('result-canvas'), egg.frames.idleA, egg.palette, 4);
-  const result = await (kind === 'species' ? window.collectionApi.pullSpecies() : window.collectionApi.pullCosmetic());
+  const result = await (kind === 'species' ? window.collectionApi.pullSpecies(currentPack()) : window.collectionApi.pullCosmetic(currentPack()));
   if (result.ok) {
     box.classList.remove('shaking');
     $('result-text').textContent = '';

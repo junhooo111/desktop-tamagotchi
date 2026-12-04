@@ -20,6 +20,26 @@ h2 {
   font-size: 14px;
 }
 
+.packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.packs button {
+  padding: 4px 10px;
+  border: 1px solid #c9b79f;
+  border-radius: 14px;
+  background: #fffaf2;
+  color: #5a4a3a;
+  font-size: 12px;
+  cursor: pointer;
+}
+.packs button[aria-selected='true'] {
+  background: #ffdca8;
+  border-color: #e0a45a;
+  font-weight: 700;
+}
 .hint {
   margin: 2px 0 6px;
   color: #7a6a5a;

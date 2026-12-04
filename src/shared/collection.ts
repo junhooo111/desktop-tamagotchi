@@ -8,6 +8,7 @@
  * 순수 함수라서 시계·파일·난수를 밖에서 받아 테스트한다. 저장은 main/collection-store.ts 가 맡는다.
  */
 import type { Accessory, SpeciesId, Variant } from './species.js';
+import type { PackChoice } from './packs.js';
 import { GRADE_PERCENT, PITY_RESETS_ON, RARITIES, type Rarity } from './rarity.js';
 import { COSMETIC_PITY, cosmeticRarity } from './cosmetics.js';
 import { EFFECTS, NECKS, type Effect, type Neck } from './art/extras.js';
@@ -479,6 +480,8 @@ export interface CollectionView {
   history?: HistoryRow[];
   /** 가진 경험치 쿠폰 수(서버가 알려 준다. 로그인하지 않았거나 모르면 0) */
   coupons?: number;
+  /** 뽑을 수 있는 팩(둘 이상일 때만 채운다. 하나뿐이면 팩 선택을 그리지 않는다) */
+  packs?: PackChoice[];
   /** 등급별 확률: 동물이 있는 등급만, 낮은 등급부터 */
   chances: Array<{ rarity: Rarity; count: number; each: number; total: number }>;
 }

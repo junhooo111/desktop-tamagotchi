@@ -32,3 +32,27 @@ export const packName = (id: string, en = false): string => {
 
 /** 서버 호출에 실을 팩 인자. 기본 팩은 생략해서 옛 서버와도 그대로 맞는다. */
 export const packParam = (pack?: string): { p_pack?: string } => (pack && pack !== BASE_PACK ? { p_pack: pack } : {});
+
+/** 뽑기 창이 그리는 팩 한 칸(서버 pack_state 의 한 줄). pity 는 동물, cosmeticPity 는 꾸미기 천장 카운트. */
+export interface PackChoice {
+  id: string;
+  name: string;
+  pity: number;
+  cosmeticPity: number;
+}
+
+/** 서버가 준 pack_state 를 걸러서 정리한다. 모양이 틀린 줄은 버리고, 기본 팩이 없으면 맨 앞에 채운다. */
+export function sanitizePacks(raw: unknown): PackChoice[] {
+  const out: PackChoice[] = [];
+  if (Array.isArray(raw)) {
+    for (const r of raw) {
+      if (typeof r !== 'object' || r === null) continue;
+      const o = r as Record<string, unknown>;
+      if (typeof o['id'] !== 'string' || typeof o['name'] !== 'string' || out.some((p) => p.id === o['id'])) continue;
+      const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+      out.push({ id: o['id'], name: o['name'], pity: n(o['pity']), cosmeticPity: n(o['cosmetic_pity']) });
+    }
+  }
+  if (!out.some((p) => p.id === BASE_PACK)) out.unshift({ id: BASE_PACK, name: packName(BASE_PACK), pity: 0, cosmeticPity: 0 });
+  return out;
+}

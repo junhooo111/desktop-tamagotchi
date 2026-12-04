@@ -18,3 +18,14 @@ describe('packs', () => {
     expect(packParam('ocean')).toEqual({ p_pack: 'ocean' });
   });
 });
+
+describe('sanitizePacks', () => {
+  it('서버 줄을 걸러서 정리하고 기본 팩이 없으면 앞에 채운다', async () => {
+    const { sanitizePacks } = await import('./packs.js');
+    expect(sanitizePacks(null)).toEqual([{ id: 'base', name: '기본 팩', pity: 0, cosmeticPity: 0 }]);
+    const out = sanitizePacks([{ id: 'ocean', name: '바다 팩', pity: 7, cosmetic_pity: 2 }, { id: 'ocean', name: '중복' }, { id: 1 }, null, { id: 'bad', name: 'x', pity: -3 }]);
+    expect(out.map((p) => p.id)).toEqual(['base', 'ocean', 'bad']);
+    expect(out[1]).toEqual({ id: 'ocean', name: '바다 팩', pity: 7, cosmeticPity: 2 });
+    expect(out[2]!.pity).toBe(0);
+  });
+});

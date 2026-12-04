@@ -110,6 +110,36 @@ describe('뽑기·컬렉션 창', () => {
     expect(el('pull-cosmetic').textContent).toContain('모두');
   });
 
+  it('팩이 하나뿐이면 팩 선택을 그리지 않는다', async () => {
+    await open(view(base(5)));
+    expect(el('packs').hidden).toBe(true);
+    expect(el('packs').children.length).toBe(0);
+  });
+
+  it('팩이 둘 이상이면 선택이 나오고, 고른 팩으로 뽑으며 그 팩의 천장을 보여 준다', async () => {
+    const packs = [
+      { id: 'base', name: '기본 팩', pity: 3, cosmeticPity: 0 },
+      { id: 'ocean', name: '바다 팩', pity: 20, cosmeticPity: 0 },
+    ];
+    const { api } = await open({ ...view(base(9)), packs });
+    expect(el('packs').hidden).toBe(false);
+    const tabs = [...el('packs').querySelectorAll('button')];
+    expect(tabs.map((b) => b.textContent)).toEqual(['기본 팩', '바다 팩']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    api.pullSpecies.mockResolvedValue({ ok: false, message: '실패', view: { ...view(base(9)), packs } });
+    el('pull-species').click();
+    await flush();
+    expect(api.pullSpecies).toHaveBeenLastCalledWith('base');
+    el('packs').querySelectorAll('button')[1]!.click();
+    await flush();
+    expect(el('packs').querySelectorAll('button')[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(el('pity').textContent).toContain('30번'); // 50 - 20
+    expect(el('pull-cosmetic').textContent).not.toContain('남은');
+    el('pull-species').click();
+    await flush();
+    expect(api.pullSpecies).toHaveBeenLastCalledWith('ocean');
+  });
+
   it('동물 뽑기: 누르면 연출을 하고, 결과(새 동물)와 늘어난 목록을 보여 준다', async () => {
     const after = pullSpecies(base(3), 2, () => 0.75).collection;
     const { api } = await open(view(base(3)));
