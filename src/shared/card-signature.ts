@@ -8,7 +8,7 @@
 import type { PlayKind } from './motion.js';
 import type { FrameName } from './art/frames.js';
 
-export type SigFx = 'notes' | 'berry' | 'leaf' | 'sparkle' | 'waves' | 'dust' | 'fire' | 'fireball' | 'rainbow' | 'foxfire' | 'wind' | 'bolt' | 'roar' | 'shield' | 'light';
+export type SigFx = 'notes' | 'berry' | 'leaf' | 'sparkle' | 'waves' | 'dust' | 'fire' | 'fireball' | 'rainbow' | 'foxfire' | 'wind' | 'bolt' | 'roar' | 'shield' | 'light' | 'song' | 'vortex' | 'wave' | 'splash' | 'storm' | 'bubbles' | 'geyser' | 'chomp' | 'spiral';
 
 /** 전설·히든 종의 특수 행동 효과(앱의 renderer/special-fx.ts 와 같은 기술) */
 export const SPECIAL_FX: Readonly<Record<string, SigFx>> = {
@@ -21,6 +21,15 @@ export const SPECIAL_FX: Readonly<Record<string, SigFx>> = {
   whitetiger: 'roar',
   tortoise: 'shield',
   qilin: 'light',
+  whale: 'song',
+  kraken: 'vortex',
+  seadragon: 'wave',
+  orca: 'splash',
+  leviathan: 'storm',
+  hippocampus: 'bubbles',
+  aspidochelon: 'geyser',
+  megalodon: 'chomp',
+  ammonite: 'spiral',
 };
 
 export interface Beat {

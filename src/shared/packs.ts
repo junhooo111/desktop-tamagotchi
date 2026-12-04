@@ -15,10 +15,54 @@ export interface PackInfo {
 }
 
 /** 앱이 아는 팩. 서버가 열어 준 팩만 화면에 나오므로 여기 있어도 닫혀 있으면 보이지 않는다. */
-export const PACKS: readonly PackInfo[] = [{ id: BASE_PACK, name: '기본 팩', nameEn: 'Base pack' }];
+export const PACKS: readonly PackInfo[] = [
+  { id: BASE_PACK, name: '기본 팩', nameEn: 'Base pack' },
+  { id: 'ocean', name: '바다 팩', nameEn: 'Ocean pack' },
+];
 
-/** 기본 팩이 아닌 동물의 소속(종 id → 팩 id). 지금은 없다. */
-export const PACK_OF_SPECIES: Readonly<Record<string, string>> = {};
+/** 기본 팩이 아닌 동물의 소속(종 id → 팩 id). 바다 팩은 아직 닫혀 있다(서버 packs.active=false). */
+export const PACK_OF_SPECIES: Readonly<Record<string, string>> = {
+  turtle: 'ocean',
+  penguin: 'ocean',
+  gull: 'ocean',
+  crab: 'ocean',
+  hermitcrab: 'ocean',
+  seal: 'ocean',
+  pelican: 'ocean',
+  sealion: 'ocean',
+  marineiguana: 'ocean',
+  albatross: 'ocean',
+  walrus: 'ocean',
+  smallfish: 'ocean',
+  starfish: 'ocean',
+  seahorse: 'ocean',
+  squid: 'ocean',
+  pufferfish: 'ocean',
+  clownfish: 'ocean',
+  shrimp: 'ocean',
+  urchin: 'ocean',
+  stingray: 'ocean',
+  dumbo: 'ocean',
+  jellyfish: 'ocean',
+  crayfish: 'ocean',
+  lionfish: 'ocean',
+  anglerfish: 'ocean',
+  dolphin: 'ocean',
+  shark: 'ocean',
+  manta: 'ocean',
+  narwhal: 'ocean',
+  bluering: 'ocean',
+  axolotl: 'ocean',
+  whale: 'ocean',
+  kraken: 'ocean',
+  seadragon: 'ocean',
+  orca: 'ocean',
+  leviathan: 'ocean',
+  hippocampus: 'ocean',
+  aspidochelon: 'ocean',
+  megalodon: 'ocean',
+  ammonite: 'ocean',
+};
 /** 기본 팩이 아닌 꾸미기의 소속(꾸미기 id → 팩 id). 지금은 없다. */
 export const PACK_OF_COSMETIC: Readonly<Record<string, string>> = {};
 

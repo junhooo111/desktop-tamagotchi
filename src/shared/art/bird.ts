@@ -23,6 +23,8 @@ export interface BirdSpec {
   coloredHead?: boolean;
   /** 공작의 펼친 꼬리 부채(눈 무늬가 있다) */
   fan?: boolean;
+  /** 부리 모양: long 은 길고 끝이 굽은 부리(앨버트로스), pouch 는 아래에 주머니가 달린 큰 부리(펠리컨) */
+  bill?: 'long' | 'pouch';
   /** 길게 휘날리는 꼬리 깃 셋(주작) */
   plume?: boolean;
 }
@@ -100,10 +102,21 @@ function drawEye(g: Grid, ex0: number, ey0: number, kind: EyePose): void {
 /** 부리: 닫힌 부리 하나 또는, 벌린 부리 둘(사이에 혀). 오리는 넓적하다. */
 function drawBeak(g: Grid, r: Rig, bx: number, by: number, open: boolean): void {
   const wide = r.spec.kind === 'duck';
-  const len = (wide ? 5 : 4) * Math.max(r.size, 0.85);
-  const hgt = (wide ? 4 : 3.6) * Math.max(r.size, 0.85);
+  const bill = r.spec.bill;
+  const grow = bill === 'pouch' ? 2.4 : bill === 'long' ? 1.7 : 1;
+  const len = (wide ? 5 : 4) * Math.max(r.size, 0.85) * grow;
+  const hgt = (wide ? 4 : 3.6) * Math.max(r.size, 0.85) * (bill === 'pouch' ? 0.7 : 1);
+  if (bill === 'pouch') {
+    // 펠리컨: 길고 납작한 윗부리 + 그 아래로 불룩 늘어진 턱 주머니(입을 벌리면 주머니가 더 벌어진다)
+    const drop = open ? 3.4 : 2.2;
+    part(g, (t) => ellipse(t, bx + len * 0.42, by + hgt * 0.55 + drop * 0.5, len * 0.46, hgt * 0.5 + drop, 'P'), { outline: 'k' });
+    part(g, (t) => triangle(t, bx, by - hgt / 2, bx, by + hgt / 2, bx + len, by + hgt * 0.1, 'p'), { outline: 'k', shade: SHADE });
+    return;
+  }
   if (!open) {
     part(g, (t) => triangle(t, bx, by - hgt / 2, bx, by + hgt / 2, bx + len, by + hgt * 0.15, 'p'), { outline: 'k', shade: SHADE });
+    // 앨버트로스의 끝이 굽은 부리
+    if (bill === 'long') part(g, (t) => rect(t, bx + len - 1, by + hgt * 0.15, 2, 2, 'p'), { outline: 'k' });
     return;
   }
   part(g, (t) => triangle(t, bx, by - hgt / 2 - 0.4, bx, by + 0.4, bx + len, by - hgt * 0.1, 'p'), { outline: 'k', shade: SHADE });

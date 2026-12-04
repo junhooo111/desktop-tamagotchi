@@ -24,7 +24,7 @@ export interface SpecialInput {
 }
 
 /** 이 종에 특수 효과가 있는가 */
-export const SPECIAL_SPECIES = ['dragon', 'unicorn', 'kumiho', 'griffin', 'azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin'] as const;
+export const SPECIAL_SPECIES = ['dragon', 'unicorn', 'kumiho', 'griffin', 'azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin', 'whale', 'kraken', 'seadragon', 'orca', 'leviathan', 'hippocampus', 'aspidochelon', 'megalodon', 'ammonite'] as const;
 
 /** 효과를 몸 뒤(true)·앞(false)에 그리는 종 */
 const BACK: Record<string, boolean> = { unicorn: true, qilin: true, tortoise: true };
@@ -309,6 +309,168 @@ function auspicious(f: Frame): void {
   }
 }
 
+
+const WATER = ['#ffffff', '#cdeeff', '#8fd4ff', '#4fa8e8', '#2f6fc0'];
+const INK = ['#f0b0e0', '#b46ad0', '#8a3fa8', '#5a2278'];
+
+/** 흰수염고래: 입에서 노래 파문이 번지고, 등에서 물기둥이 솟았다 떨어진다 */
+function whaleSong(f: Frame): void {
+  for (let i = 0; i < 4; i++) {
+    const a = (((f.age / 900 + i / 4) % 1) + 1) % 1;
+    const r = f.u * 3 + a * f.size * 1.1;
+    const half = 0.9;
+    for (let k = 0; k <= 20; k++) {
+      const ang = -half + (k / 20) * half * 2;
+      block(f, f.mx + f.dir * Math.cos(ang) * r, f.my + Math.sin(ang) * r, f.u * (2.6 - a * 1.4), k % 2 ? '#cdeeff' : '#ffd34a', 1 - a);
+    }
+  }
+  const sx = f.cx - f.dir * f.size * 0.06;
+  for (let i = 0; i < 18; i++) {
+    const t = (((f.age / 1100 + i / 18) % 1) + 1) % 1;
+    const x = sx + (rnd(i) - 0.5) * t * f.size * 0.5;
+    const y = f.my - f.u * 2 - Math.sin(t * Math.PI) * f.size * 0.5 + t * t * f.size * 0.18;
+    block(f, x, y, f.u * (2.2 + rnd(i + 5) * 1.4), lerpColor(WATER, 0.1 + t * 0.5), Math.sin(t * Math.PI) * 0.95 + 0.05);
+  }
+}
+
+/** 크라켄: 발밑에서 먹물 소용돌이가 돌고 물방울이 빨려 올라간다 */
+function krakenVortex(f: Frame): void {
+  const grow = clamp01(f.q * 3);
+  for (let i = 0; i < 46; i++) {
+    const turn = f.age / 700 + i / 46;
+    const ang = turn * Math.PI * 2;
+    const k = (i % 12) / 12;
+    const r = f.size * (0.12 + 0.5 * k) * grow;
+    block(f, f.cx + Math.cos(ang * (1 + k)) * r, f.gy - f.u * 2 + Math.sin(ang * (1 + k)) * r * 0.2 - k * f.u * 3, f.u * (3.4 - k * 1.8), lerpColor(INK, 1 - k), 0.9 - k * 0.3);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (((f.age / 1200 + i / 14) % 1) + 1) % 1;
+    const ang = rnd(i) * Math.PI * 2 + a * 5;
+    const r = f.size * 0.32 * (1 - a * 0.7) * grow;
+    block(f, f.cx + Math.cos(ang) * r, f.gy - a * f.size * 0.9, f.u * (1.6 + rnd(i + 2) * 1.6), i % 3 ? '#f0b0e0' : '#ffe84a', Math.sin(a * Math.PI));
+  }
+}
+
+/** 해룡: 큰 파도가 솟아 몸 앞을 훑고 지나가며 물거품이 튄다 */
+function tsunami(f: Frame): void {
+  const grow = clamp01(f.q * 2.4);
+  const half = f.size * 0.72;
+  const step = f.u * 2;
+  for (let x = -half; x <= half; x += step) {
+    const crest = f.size * 0.5 * grow * (0.6 + 0.4 * Math.sin(x / (f.u * 7) + f.age / 220));
+    for (let y = 0; y < crest; y += step) {
+      const depth = y / Math.max(1, crest);
+      block(f, f.cx + x, f.gy - y, step, lerpColor(WATER, 0.75 - depth * 0.6), 0.5 + 0.2 * (1 - depth));
+    }
+    if (crest > f.u * 3) block(f, f.cx + x, f.gy - crest, step * 1.2, '#ffffff', 0.95);
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (((f.age / 800 + i / 16) % 1) + 1) % 1;
+    block(f, f.cx + (rnd(i) - 0.5) * half * 2, f.gy - f.size * 0.5 * grow - a * f.size * 0.25, f.u * 1.8, i % 2 ? '#ffffff' : '#cdeeff', 1 - a);
+  }
+}
+
+/** 범고래: 땅(물) 위로 힘차게 솟구쳐 물보라가 사방으로 튀고 파문이 번진다 */
+function orcaSplash(f: Frame): void {
+  for (let i = 0; i < 30; i++) {
+    const t = (((f.age / 1000 + i / 30) % 1) + 1) % 1;
+    const dir = (rnd(i) - 0.5) * 1.6;
+    const v = f.size * (0.45 + 0.35 * rnd(i + 7));
+    const x = f.cx + dir * t * f.size * 0.55;
+    const y = f.gy - (v * t - t * t * v * 0.95);
+    block(f, x, y, f.u * (2.4 + rnd(i + 3) * 1.6), lerpColor(WATER, 0.1 + t * 0.5), Math.min(1, (1 - t) * 1.6));
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (((f.age / 900 + i / 3) % 1) + 1) % 1;
+    f.c.globalAlpha = (1 - a) * 0.8 * f.env;
+    f.c.strokeStyle = i % 2 ? '#8fd4ff' : '#ffffff';
+    f.c.lineWidth = f.u * 1.4;
+    f.c.beginPath();
+    f.c.ellipse(f.cx, f.gy - f.u, f.size * (0.2 + a * 0.5), f.u * (2 + a * 4), 0, 0, Math.PI * 2);
+    f.c.stroke();
+  }
+}
+
+/** 리바이어던: 먹구름이 끼고 붉은 번개가 내리꽂히며 포효 파문이 번진다 */
+function abyssStorm(f: Frame): void {
+  const grow = clamp01(f.q * 3);
+  for (let i = 0; i < 26; i++) {
+    const x = f.cx + (rnd(i) - 0.5) * f.size * 1.2;
+    block(f, x, f.gy - f.size * 1.05 + Math.sin(f.age / 400 + i) * f.u, f.u * (5 + rnd(i + 4) * 4), i % 2 ? '#3a3f5a' : '#2a2d44', 0.85 * grow);
+  }
+  for (let b = 0; b < 3; b++) {
+    const on = Math.floor(f.age / 140 + b * 3) % 6 < 2;
+    if (!on) continue;
+    let x = f.cx + (b - 1) * f.size * 0.36;
+    for (let k = 0; k < 14; k++) {
+      x += (rnd(b * 20 + k) - 0.5) * f.u * 5;
+      const y = f.gy - f.size * 1.0 + k * (f.size * 0.07);
+      block(f, x, y, f.u * 2.6, '#ff6a6a');
+      block(f, x, y, f.u * 1.2, '#ffffff');
+    }
+  }
+}
+
+/** 히포캄푸스: 무지갯빛 거품이 몰려 올라가고 물살 자국이 뒤로 흐른다 */
+function bubbleRush(f: Frame): void {
+  const COL = ['#ff9fd0', '#ffe9a0', '#b8ffd0', '#9fe8ff', '#d0b8ff'];
+  for (let i = 0; i < 24; i++) {
+    const a = (((f.age / 1300 + i / 24) % 1) + 1) % 1;
+    const x = f.cx + (rnd(i) - 0.5) * f.size * 1.1 + Math.sin(a * 9 + i) * f.u * 2;
+    const y = f.gy - a * f.size * 1.2;
+    block(f, x, y, f.u * (2.4 + rnd(i + 3) * 2.8), COL[i % COL.length] as string, Math.sin(a * Math.PI) * 0.9);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (((f.age / 700 + i / 12) % 1) + 1) % 1;
+    block(f, f.cx - f.dir * a * f.size * 0.9, f.cy + (rnd(i + 8) - 0.5) * f.size * 0.3, f.u * 2, '#e6f6ff', 1 - a);
+  }
+}
+
+/** 아스피도켈론: 양옆에서 간헐천이 솟구치고 금빛 물방울이 흩날린다 */
+function geyser(f: Frame): void {
+  const grow = clamp01(f.q * 2.5);
+  for (const side of [-1, 1]) {
+    const x0 = f.cx + side * f.size * 0.42;
+    for (let k = 0; k < 18; k++) {
+      const a = k / 18;
+      block(f, x0 + Math.sin(f.age / 120 + k) * f.u * 0.6, f.gy - a * f.size * 0.85 * grow, f.u * (3.2 - a * 1.6), lerpColor(WATER, a * 0.8), 0.9 - a * 0.3);
+    }
+    for (let i = 0; i < 10; i++) {
+      const t = (((f.age / 900 + i / 10 + (side > 0 ? 0.3 : 0)) % 1) + 1) % 1;
+      block(f, x0 + side * t * f.size * 0.25, f.gy - f.size * 0.85 * grow + Math.sin(t * Math.PI) * f.size * 0.2 - t * f.u * 2, f.u * 2, i % 2 ? '#ffd34a' : '#ffffff', 1 - t);
+    }
+  }
+}
+
+/** 메갈로돈: 입 앞에서 거대한 턱이 벌어졌다 덥석 닫힌다 */
+function chomp(f: Frame): void {
+  const open = 0.5 + 0.5 * Math.sin(f.age / 120);
+  const gap = f.u * (3 + open * 9);
+  const x0 = f.mx + f.dir * f.u * 3;
+  // 입 속 어둠
+  for (let k = 0; k < 6; k++) block(f, x0 + f.dir * k * f.u * 3, f.my, gap * 1.6, '#3a0f14', 0.75);
+  // 위·아래 이빨(한 칸씩 띄워 뾰족한 톱니로 보이게)
+  for (let k = 0; k < 6; k++) {
+    const x = x0 + f.dir * k * f.u * 3;
+    for (const s of [-1, 1]) {
+      const y0 = f.my + s * gap * 0.8;
+      block(f, x, y0, f.u * 2.6, '#ffffff');
+      block(f, x, y0 - s * f.u * 2, f.u * 1.6, '#ffffff');
+    }
+  }
+}
+
+/** 암모나이트: 금빛 나선이 몸을 감고 돌며 빛가루가 퍼진다 */
+function spiralLight(f: Frame): void {
+  const grow = clamp01(f.q * 3);
+  for (let i = 0; i < 34; i++) {
+    const k = i / 34;
+    const ang = k * Math.PI * 5 + f.age / 600;
+    const r = f.size * (0.1 + 0.52 * k) * grow;
+    block(f, f.cx + Math.cos(ang) * r, f.cy + Math.sin(ang) * r * 0.85, f.u * (1.2 + k * 1.4), i % 3 ? '#ffd34a' : '#fff3b0', 0.45 + 0.55 * k);
+  }
+}
+
 /** 종별 특수 효과를 그린다. 특수 행동 중이 아니거나 효과가 없는 종이면 아무것도 하지 않는다. */
 export function drawSpecial(c: CanvasRenderingContext2D, input: SpecialInput, layer: Layer): void {
   const { speciesId, p, rect, unit, figure, flip } = input;
@@ -369,6 +531,33 @@ export function drawSpecial(c: CanvasRenderingContext2D, input: SpecialInput, la
       break;
     case 'qilin':
       if (p >= SPECIAL_WIND) auspicious(f);
+      break;
+    case 'whale':
+      if (p >= SPECIAL_WIND) whaleSong(f);
+      break;
+    case 'kraken':
+      if (p >= SPECIAL_WIND) krakenVortex(f);
+      break;
+    case 'seadragon':
+      if (p >= SPECIAL_WIND) tsunami(f);
+      break;
+    case 'orca':
+      if (p >= SPECIAL_WIND) orcaSplash(f);
+      break;
+    case 'leviathan':
+      if (p >= SPECIAL_WIND) abyssStorm(f);
+      break;
+    case 'hippocampus':
+      if (p >= SPECIAL_WIND) bubbleRush(f);
+      break;
+    case 'aspidochelon':
+      if (p >= SPECIAL_WIND) geyser(f);
+      break;
+    case 'megalodon':
+      if (p >= SPECIAL_WIND) chomp(f);
+      break;
+    case 'ammonite':
+      if (p >= SPECIAL_WIND) spiralLight(f);
       break;
   }
   c.restore();

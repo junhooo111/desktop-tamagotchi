@@ -3,6 +3,10 @@ import { COST, DAILY_TICKETS, LEGEND_PITY, WELCOME_TICKETS, percentEach } from '
 import { GRADE_PERCENT, RARITIES } from '../../src/shared/rarity.js';
 import { COSMETIC_ITEMS, COSMETIC_PITY } from '../../src/shared/cosmetics.js';
 import { SPECIES } from '../../src/shared/species.js';
+import { BASE_PACK, packOfSpecies } from '../../src/shared/packs.js';
+
+/** 서버 비교는 열려 있는 기본 팩 기준(바다 팩 종은 닫혀 있다) */
+const BASE = SPECIES.filter((s) => packOfSpecies(s.id) === BASE_PACK);
 import { admin, as, coinsOf, createDb, errorOf, givePet, ledgerMismatches, setTickets, signUp, ticketMismatches, ticketsOf, type Db } from './helpers.js';
 
 let db: Db;
@@ -112,12 +116,12 @@ describe('동물 뽑기 (gacha_pull) — 앱 규칙(src/shared/collection.ts)과
       'select public.gacha_pull() as r')).rows[0]!.r);
 
   it('서버의 동물 42종과 가입 선물·확률이 앱의 값과 같다', async () => {
-    const rows = (await db.query<{ id: string; rarity: string; gacha_weight: number }>('select id, rarity, gacha_weight from public.species order by id')).rows;
-    expect(rows.map((r) => r.id).sort()).toEqual(SPECIES.map((s) => s.id).sort());
-    for (const s of SPECIES) expect(rows.find((r) => r.id === s.id)?.rarity, s.id).toBe(s.rarity);
+    const rows = (await db.query<{ id: string; rarity: string; gacha_weight: number }>('select id, rarity, gacha_weight from public.species where pack_id = $1 order by id', [BASE_PACK])).rows;
+    expect(rows.map((r) => r.id).sort()).toEqual(BASE.map((s) => s.id).sort());
+    for (const s of BASE) expect(rows.find((r) => r.id === s.id)?.rarity, s.id).toBe(s.rarity);
     const total = rows.reduce((n, r) => n + r.gacha_weight, 0);
     // 종마다 확률이 앱의 표(등급 합계를 종이 똑같이 나눔)와 같다
-    for (const s of SPECIES) expect(((rows.find((r) => r.id === s.id)?.gacha_weight ?? 0) / total) * 100, s.id).toBeCloseTo(percentEach(s.rarity), 5);
+    for (const s of BASE) expect(((rows.find((r) => r.id === s.id)?.gacha_weight ?? 0) / total) * 100, s.id).toBeCloseTo(percentEach(s.rarity), 5);
     // 등급 합계는 앱의 GRADE_PERCENT 와 같다
     for (const g of RARITIES) expect(rows.filter((r) => r.rarity === g).reduce((n, r) => n + (r.gacha_weight / total) * 100, 0), g).toBeCloseTo(GRADE_PERCENT[g], 5);
     const u = await signUp(db, 'rules');

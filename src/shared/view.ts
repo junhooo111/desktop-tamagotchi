@@ -1,4 +1,5 @@
 /** 메인 프로세스가 렌더러(펫 화면)에 넘기는 값. 타입만 있어서 브라우저에서도 안전하다. */
+import type { WaterOverlay } from './water.js';
 import type { Dir, Mode, PlayKind, Surface } from './motion.js';
 import type { Mood, Stage } from './pet.js';
 import type { Accessory, SpeciesId, Variant } from './species.js';
@@ -29,6 +30,12 @@ export interface PetView {
   prop?: Prop;
   /** 더러워서 냄새가 난다(청결이 낮다) */
   dirty?: boolean;
+  /** 연못이 이 창과 겹치면 그 자리(창 좌표). 물에 잠긴 몸에 물색을 덧칠한다. 연못이 없으면 없다. */
+  water?: WaterOverlay;
+  /** 몸이 물에 잠겨 있다(수면에서 둥실둥실 떠다닌다) */
+  wet?: boolean;
+  /** 물에서 사는 동물이 연못을 나서 벽을 타거나 매달릴 때 두르는 몸을 감싼 물방울 */
+  waterBody?: 'bubble';
   /** 친구에게 맡겨져 여행 중이면 펫 대신 팻말을 그린다(who 는 돌보는 친구). 없으면 평소처럼 펫을 그린다. */
   away?: { who: string };
   /** 내 펫 옆을 따라다니는 친구의 펫(절반 크기). 없으면 그리지 않는다. */

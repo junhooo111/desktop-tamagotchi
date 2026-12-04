@@ -79,6 +79,14 @@ export interface QuadSpec {
   tailBend?: { angle: number; curl: number };
   /** 틀에 맞추는 값(정하지 않으면 어른은 ADULT_FIT): 크기 배율과 가로 이동 */
   fit?: { size: number; shift: number };
+  /** 지느러미 다리(바다표범·바다사자·바다코끼리): 다리가 짧고 넓적하며 끝이 앞으로 뻗은 지느러미 모양 */
+  flippers?: boolean;
+  /** 등딱지 모양: 기본은 거북 돔, spiral 은 소라게의 소용돌이 껍데기, crab 은 납작하고 넓은 게딱지 */
+  shellStyle?: 'spiral' | 'crab';
+  /** 위로 치켜든 커다란 집게 한 쌍(게) */
+  claws?: boolean;
+  /** 입 아래로 내려온 한 쌍의 엄니(바다코끼리) */
+  tusks?: boolean;
   /** 꼬리를 칠하는 색 문자(기본 f=털색). 몸과 구분되는 꼬리(다람쥐)는 a 같은 무늬색을 쓴다 */
   tailColor?: string;
 }
@@ -138,11 +146,11 @@ function drawLeg(
   far: boolean,
   crouch: number,
 ): void {
-  const stub = r.spec.legScale ?? (r.spec.shell ? 0.8 : 1);
+  const stub = r.spec.legScale ?? (r.spec.shell ? 0.8 : r.spec.flippers ? 0.5 : 1);
   const left = Math.round(r.X(x) + l.dx * r.size);
   const top = Math.round(GROUND - (GROUND - r.Y(topY) - crouch * r.size) * r.legMod * stub);
   const bottom = GROUND - Math.round(l.lift * r.size);
-  const width = Math.max(2, Math.round(w * r.size * (r.spec.shell ? 1.25 : 1)));
+  const width = Math.max(2, Math.round(w * r.size * (r.spec.shell ? 1.25 : r.spec.flippers ? 1.5 : 1)));
   const h = Math.max(1, bottom - top + 1);
   part(
     g,
@@ -150,7 +158,7 @@ function drawLeg(
       const shade = far && r.spec.legScale === undefined;
       const c = r.spec.darkLegs ? (shade ? 'A' : 'a') : shade ? 'F' : 'f';
       rect(t, left, top, width, h, c);
-      rect(t, left + width, bottom, 1, 1, c); // 발끝이 앞으로 살짝 나온다
+      rect(t, left + width, bottom, r.spec.flippers ? 3 : 1, r.spec.flippers ? 2 : 1, c); // 발끝이 앞으로 살짝 나온다(지느러미는 길고 납작하게)
       if (r.spec.socks && h > 3) rect(t, left, bottom - 1, width + 1, 2, far ? 'B' : 'b'); // 양말
       if (r.spec.hooves && h > 3) rect(t, left, bottom - 1, width + 1, 2, far ? 'A' : 'a'); // 발굽
     },
@@ -416,11 +424,41 @@ function drawHead(g: Grid, r: Rig, pose: Pose, hc: HeadDims): void {
   drawNeckAccessory(g, spec.neck, head);
   drawHeadAccessory(g, spec.accessory, head, [{ x: eyeX, y: eyeY }]);
 
+  if (spec.tusks) {
+    // 입 아래로 내려온 엄니 한 쌍(밝은 배색 + 윤곽)
+    for (const dx of [-3, 0]) {
+      part(g, (t) => rect(t, noseX + dx, noseY + 3, 2, 5, 'b'), { outline: 'k' });
+    }
+  }
   if (spec.whiskers) {
     // 짧은 수염 두 가닥(코를 가리지 않게 코보다 뒤쪽 볼에서 시작)
     line(g, noseX - 3, noseY + 3, noseX, noseY + 4, 'k');
     line(g, noseX - 3, noseY + 1, noseX - 1, noseY - 1, 'k');
   }
+}
+
+/** 게의 집게: 등딱지 앞 양옆에서 팔이 뻗어 올라가 끝이 벌어진 큰 집게로 끝난다. 앞다리를 들썩이면 집게도 위아래로 까딱인다. */
+function drawClaws(g: Grid, r: Rig, pose: Pose): void {
+  const s = pose.stretch;
+  const claw = (x: number, y: number, lift: number): void => {
+    const cx = r.X(x + s * 1.2);
+    const cy = r.Y(y) - lift * r.size;
+    const base = { x: r.X(SHELL.cx + SHELL.rx - 2 + s * 1.2), y: r.Y(SHELL.top + 6) };
+    part(
+      g,
+      (t) => {
+        line(t, base.x, base.y, cx, cy + 2, 'a', 2.4);
+        ellipse(t, cx, cy, 4.4 * r.size, 3.8 * r.size, 'f');
+        // 집게 사이 홈
+        const nx = Math.round(cx + 1);
+        const ny = Math.round(cy - 3.8 * r.size);
+        for (let i = 0; i < 4; i++) (t[ny + i] as string[] | undefined)?.splice(nx, 1, '.');
+      },
+      { outline: 'k', shade: SHADE },
+    );
+  };
+  claw(26, 10.6, pose.legs.fn.lift);
+  claw(16.4, 9.8, pose.legs.ff.lift);
 }
 
 /** 거북 등딱지의 설계 공간 치수: 높이가 폭의 절반쯤 되는 둥근 돔 */
@@ -441,6 +479,27 @@ function drawShell(g: Grid, r: Rig, pose: Pose): void {
     (t) => {
       ellipse(t, cx, base, rx, h, 'a');
       for (let y = base + 1; y < t.length; y++) (t[y] as string[]).fill('.'); // 돔 아래쪽은 잘라 낸다
+      if (r.spec.shellStyle === 'spiral') {
+        // 소라게 껍데기: 안쪽으로 감기는 소용돌이 띠(바깥에서 안으로 어두운 띠와 밝은 띠가 번갈아)
+        const sx = cx - rx * 0.12;
+        const sy = top + h * 0.6;
+        markEllipse(t, sx, sy, rx * 0.78, h * 0.62, 'A');
+        markEllipse(t, sx + rx * 0.04, sy, rx * 0.58, h * 0.46, 'a');
+        markEllipse(t, sx + rx * 0.08, sy, rx * 0.4, h * 0.3, 'A');
+        markEllipse(t, sx + rx * 0.12, sy, rx * 0.2, h * 0.15, 'a');
+        markEllipse(t, cx - rx * 0.5, top + h * 0.3, rx * 0.18, h * 0.12, 'h');
+        mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, 'b');
+        return;
+      }
+      if (r.spec.shellStyle === 'crab') {
+        // 게딱지: 납작하고 넓은 돔 + 위쪽 점무늬
+        markEllipse(t, cx - rx * 0.35, top + h * 0.3, rx * 0.2, h * 0.14, 'h');
+        mark(t, Math.round(cx + rx * 0.1), Math.round(top + h * 0.45), 2, 2, 'A');
+        mark(t, Math.round(cx - rx * 0.3), Math.round(top + h * 0.62), 2, 2, 'A');
+        mark(t, Math.round(cx + rx * 0.45), Math.round(top + h * 0.62), 2, 2, 'A');
+        mark(t, Math.round(cx - rx), base - 1, Math.round(rx * 2) + 1, 2, 'b');
+        return;
+      }
       // 등갑 이음선: 세 장으로 나뉜 등딱지(양옆 선은 아래로 갈수록 벌어진다)
       const u = blank();
       line(u, cx - rx * 0.3, top + h * 0.1, cx - rx * 0.44, base - 2, 'A', 2);
@@ -513,6 +572,7 @@ function standing(r: Rig, pose: Pose): Grid {
     part(g, (t) => ellipse(t, rb.X(SHELL.cx + SHELL.rx - 1.2 + s * 1.2), rb.Y(hd.cy + 1.2), 3.6 * r.size, 2.6 * r.size * r.headMod, 'f'), { outline: 'k', shade: SHADE });
   }
   drawBody(g, rb, pose);
+  if (spec.claws) drawClaws(g, rb, pose);
   drawBackWings(g, wingKind(spec), r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
   drawBackCrest(g, spec.crest, r.X(BODY.cx - s * 1.2) - 1, rb.Y(BODY.cy) - BODY.ry * m.ry * r.size + 1, r.size);
   if (spec.haunch) {

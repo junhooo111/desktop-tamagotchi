@@ -151,7 +151,8 @@ import { newsLocal, newsText, pickNews, type NewsItem } from '../shared/news.js'
 import { toNativeTemplate, type MenuItem, type MenuModel, type NativeItem } from '../shared/menu.js';
 import { buildStatus } from '../shared/status.js';
 import { FRIEND_GIFT_XP, giftSentText } from '../shared/friend-gift.js';
-import { BASE_PACK, type PackChoice } from '../shared/packs.js';
+import { BASE_PACK, packOfSpecies, type PackChoice } from '../shared/packs.js';
+import { WAVE_PAD, habitatOf, isWet, poolRect, type WaterRect } from '../shared/water.js';
 import { addPull, historyRows } from '../shared/pull-history.js';
 import { passiveOf } from '../shared/passive.js';
 import { PET_SITTING_ENABLED, diffSittings, elapsedText, eventText, isOpen, rewardReady, type CareKind, type SittingStatus, type SittingView } from '../shared/sitting.js';
@@ -206,6 +207,9 @@ if (SMOKE) {
 }
 
 let win: BrowserWindow | null = null;
+/** 연못 물 창(물과 상관있는 동물을 키울 때만 있다)과 지금 놓인 연못 자리 */
+let waterWin: BrowserWindow | null = null;
+let currentPool: WaterRect | null = null;
 let tray: Tray | null = null;
 let demoServer: DemoServer | null = null;
 let pet: PetState;
@@ -282,9 +286,10 @@ let lastTipAt = Date.now();
 /** 지식 말풍선이 화면 밖으로 잘리지 않도록 옆으로 미는 거리 */
 let tipShift = 0;
 
-/** 처음 시작할 때 받는 동물(히든은 나오지 않는다) */
+/** 처음 시작할 때 받는 동물(히든·다른 팩 동물은 나오지 않는다) */
 const randomSpecies = (): SpeciesId => {
-  const pick = COMMON_SPECIES[Math.floor(Math.random() * COMMON_SPECIES.length)];
+  const starters = COMMON_SPECIES.filter((s) => packOfSpecies(s.id) === BASE_PACK);
+  const pick = starters[Math.floor(Math.random() * starters.length)];
   return (pick ?? SPECIES[0]!).id;
 };
 
@@ -339,6 +344,23 @@ const companionMate = createCompanion({
 const refreshCompanion = (): Promise<void> => companionMate.refresh();
 const companionLoop = (): Promise<void> => companionMate.loop();
 
+/** 펫 창이 물 덧칠을 그릴 정보(연못이 있을 때만). 창 위치는 placeWindow 와 같은 식이다. */
+function waterView(): Pick<PetView, 'water' | 'wet' | 'waterBody'> {
+  const pool = currentPool;
+  if (!pool) return {};
+  // 물에서 사는 동물이 연못을 나서 벽을 타거나 마우스에 매달릴 때는 자기 물방울을 두르고 다닌다(그동안은 그 물방울이 몸의 물이다)
+  const outing =
+    habitatOf(pet.speciesId) === 'water' &&
+    (['climb', 'slip', 'hang'].includes(behavior.mode) || (['walk', 'run'].includes(behavior.mode) && (behavior.then === 'climb' || behavior.then === 'hang')));
+  const winX = Math.round(behavior.x - (WINDOW.width - petSize) / 2);
+  const winY = Math.round(behavior.y - (WINDOW.height - petSize));
+  return {
+    water: { x0: pool.x - winX, x1: pool.x + pool.width - winX, line: pool.y - winY, bottom: pool.y + pool.height - winY },
+    wet: outing || isWet(pool, behavior.x, behavior.y, petSize),
+    ...(outing ? { waterBody: 'bubble' as const } : {}),
+  };
+}
+
 function currentView(): PetView {
   return {
     speciesId: pet.speciesId,
@@ -358,6 +380,7 @@ function currentView(): PetView {
     effect: settings.effect,
     prop: settings.prop,
     dirty: isDirty(pet),
+    ...waterView(),
     ...(awaySitting() ? { away: { who: awaySitting()?.sitter_login ?? '' } } : {}),
     ...(companionMate.view() ? { companion: companionMate.view() } : {}),
   };
@@ -769,6 +792,8 @@ function stepContext(now: number, dtMs: number): StepContext {
     traits: traitsOf(pet.speciesId, effectiveStage(stageOf(pet), settings.displayStage)),
     // 종마다 고유한 행동(펭귄 미끄러지기·앵무새 노래 …)
     signatures: signaturesOf(pet.speciesId, stageOf(pet)),
+    // 물에서 살거나 물과 뭍을 오가는 종에게만 연못이 있다
+    pool: currentPool,
   };
 }
 
@@ -2949,6 +2974,52 @@ function placeWindow(): void {
   });
 }
 
+/** 지금 키우는 동물에게 필요한 연못 자리(필요 없으면 null): 물에서 살거나 오가는 종에게만 있다. 알·친구 집에 맡긴 동안·설정에서 끈 경우는 없다 */
+function computePool(): WaterRect | null {
+  if (!settings.showWater || awaySitting() || stageOf(pet) === 'egg' || habitatOf(pet.speciesId) === 'land') return null;
+  return poolRect(screen.getPrimaryDisplay().workArea, petSize);
+}
+
+/** 연못 물 창을 필요할 때 만들고, 자리가 바뀌면 옮기고, 필요 없어지면 닫는다. 펫 창보다 아래에 깔린다. */
+function syncWater(): void {
+  const pool = computePool();
+  currentPool = pool;
+  if (!pool) {
+    if (waterWin && !waterWin.isDestroyed()) waterWin.close();
+    waterWin = null;
+    return;
+  }
+  const bounds = { x: pool.x, y: pool.y - WAVE_PAD, width: pool.width, height: pool.height + WAVE_PAD };
+  if (waterWin && !waterWin.isDestroyed()) {
+    const b = waterWin.getBounds();
+    if (b.x !== bounds.x || b.y !== bounds.y || b.width !== bounds.width || b.height !== bounds.height) waterWin.setBounds(bounds);
+    return;
+  }
+  const w = new BrowserWindow({
+    ...bounds,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    movable: false,
+    hasShadow: false,
+    skipTaskbar: true,
+    focusable: false,
+    show: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  w.setAlwaysOnTop(true, 'screen-saver');
+  w.setIgnoreMouseEvents(true); // 물은 그림일 뿐이라 클릭이 그대로 아래 창으로 간다
+  w.once('ready-to-show', () => {
+    w.showInactive();
+    win?.moveTop(); // 물은 펫 뒤에 깔려야 한다(펫 창이 위)
+  });
+  w.on('closed', () => {
+    if (waterWin === w) waterWin = null;
+  });
+  void w.loadFile(path.join(projectRoot, 'static', 'water.html'));
+  waterWin = w;
+}
+
 function createWindow(): BrowserWindow {
   const w = new BrowserWindow({
     ...WINDOW,
@@ -3062,6 +3133,7 @@ function tick(lastAt: number): number {
     behavior = resize(behavior, petSize, size);
     petSize = size;
   }
+  syncWater();
 
   if (drag) {
     behavior = { ...behavior, x: cursor.x - drag.offsetX, y: cursor.y - drag.offsetY };

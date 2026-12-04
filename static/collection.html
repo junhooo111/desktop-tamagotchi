@@ -16,8 +16,15 @@
         <strong id="tickets"></strong>
       </div>
 
-      <section class="gacha">
+      <section class="gacha" id="gacha" data-pack="base">
         <div id="packs" class="packs" role="tablist" hidden></div>
+        <div id="showcase" class="showcase" hidden>
+          <div id="showcase-stage" class="showcase-stage"></div>
+          <details id="showcase-list" class="showcase-list" open>
+            <summary id="showcase-summary"></summary>
+            <div id="showcase-grid" class="showcase-grid"></div>
+          </details>
+        </div>
         <div class="buttons">
           <button id="pull-species" type="button"></button>
           <button id="pull-cosmetic" type="button"></button>
@@ -31,7 +38,10 @@
           <div class="marker"></div>
           <div class="strip" id="strip"></div>
         </div>
-        <div class="aura-wrap"><canvas id="result-canvas" width="128" height="128" aria-label="뽑은 결과"></canvas></div>
+        <div class="aura-wrap" id="egg-wrap">
+          <canvas id="result-canvas" width="128" height="128" aria-label="뽑은 결과"></canvas>
+          <canvas id="crack-canvas" width="128" height="128" aria-hidden="true" hidden></canvas>
+        </div>
         <p id="result-text" role="status"></p>
       </section>
 

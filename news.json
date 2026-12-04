@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "v0.39.0-ocean-pack",
+      "date": "2026-12-04",
+      "title": "바다 팩 등장! 동물 40종이 새로 왔어요",
+      "body": "바다 동물 40종을 뽑을 수 있는 바다 팩이 열렸어요. 뽑기에서 팩을 고르고, 알을 눌러 열면 룰렛이 돌아요(알의 광채로 등급을 어렴풋이 알 수 있어요). 큰 업데이트 기념으로 뽑기권 10장을 드려요!",
+      "en": {
+        "title": "The Ocean pack is here! 40 new animals",
+        "body": "Pull 40 sea animals from the new Ocean pack. Pick a pack, tap the egg to open it (its glow hints at the grade), then the roulette spins. To celebrate this big update, you get 10 tickets!"
+      },
+      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.39.0"
+    },
+    {
       "id": "v0.38.0-login-cosmetics-fix",
       "date": "2026-12-04",
       "title": "로그인 때 꾸미기가 사라지던 문제 수정",
@@ -318,17 +329,6 @@
         "body": "When a friend gifts you a ticket, your pet brings a gift box. Pull history and best levels now show in the app and on the web."
       },
       "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.8"
-    },
-    {
-      "id": "v0.20.7-moving-effects",
-      "date": "2026-11-30",
-      "title": "꾸미기 효과가 움직여요",
-      "body": "눈송이·반짝이·하트·음표·불꽃 효과가 깜빡깜빡 움직여요. 눈송이는 내려오고 하트는 떠올라요.",
-      "en": {
-        "title": "Decoration effects now move",
-        "body": "Snow, sparkles, hearts, notes and flames now twinkle. Snow drifts down and hearts float up."
-      },
-      "url": "https://github.com/junhooo111/dotchi-pet/releases/tag/v0.20.7"
     }
   ]
 }

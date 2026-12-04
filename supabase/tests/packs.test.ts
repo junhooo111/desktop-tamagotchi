@@ -5,6 +5,7 @@ let db: Db;
 beforeAll(async () => {
   db = await createDb();
   // 시험용 팩: 열려 있고, 동물 3종(일반·전설·히든 없음)과 꾸미기 2종(일반·전설)이 있다
+  await admin(db, "update public.packs set active = false where id = 'ocean'"); // 실제 바다 팩은 이 시험의 팩 목록에서 뺀다
   await admin(db, "insert into public.packs (id, name, kind, sort) values ('sea', '바다 팩', 'theme', 1)");
   await admin(db, "insert into public.species (id, name, rarity, gacha_weight, pack_id) values ('sea_a', '시험 일반', 'common', 10, 'sea'), ('sea_b', '시험 전설', 'legend', 1, 'sea')");
   await admin(db, "insert into public.cosmetic_items (kind, item_id, rarity, gacha, pack_id) values ('accessory', 'sea_hat', 'common', true, 'sea'), ('accessory', 'sea_crown', 'legend', true, 'sea')");
@@ -25,7 +26,7 @@ const packPity = async (u: string, pack: string, kind: string): Promise<number |
 
 describe('테마 팩 기반', () => {
   it('기존 동물·꾸미기는 모두 기본 팩이다', async () => {
-    const r = await db.query<{ n: number }>("select count(*)::int as n from public.species where pack_id <> 'base' and id not like 'sea_%'");
+    const r = await db.query<{ n: number }>("select count(*)::int as n from public.species where pack_id not in ('base', 'ocean') and id not like 'sea_%'");
     expect(r.rows[0]!.n).toBe(0);
     const c = await db.query<{ n: number }>("select count(*)::int as n from public.cosmetic_items where pack_id <> 'base' and item_id not like 'sea_%'");
     expect(c.rows[0]!.n).toBe(0);

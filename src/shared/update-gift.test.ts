@@ -67,13 +67,13 @@ describe('버전 비교', () => {
   });
 });
 
-describe('이번 업데이트(보너스 버전)만 5장', () => {
-  it('보너스 버전으로 올라오면 기본 2장에 3장을 더한 5장을 준다', () => {
+describe('이번 업데이트(보너스 버전)만 10장', () => {
+  it('보너스 버전으로 올라오면 기본 2장 대신 10장을 준다', () => {
     expect(updateGiftFor(BONUS_UPDATE_VERSION)).toBe(BONUS_UPDATE_GIFT_TICKETS);
-    expect(BONUS_UPDATE_GIFT_TICKETS).toBe(UPDATE_GIFT_TICKETS + 3);
+    expect(BONUS_UPDATE_GIFT_TICKETS).toBe(10);
     const r = claimUpdateGift(withVersion('0.37.0'), BONUS_UPDATE_VERSION);
-    expect(r.tickets).toBe(5);
-    expect(r.collection.tickets).toBe(start().tickets + 5);
+    expect(r.tickets).toBe(10);
+    expect(r.collection.tickets).toBe(start().tickets + 10);
   });
   it('다른 버전은 그대로 2장이다', () => {
     expect(updateGiftFor('0.38.1')).toBe(2);

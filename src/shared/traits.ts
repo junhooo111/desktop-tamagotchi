@@ -6,6 +6,7 @@
  * 이 값은 보기에만 영향을 주고 경험치·보상 같은 게임 규칙에는 쓰이지 않는다.
  */
 import { hasLegendForm, type SpeciesId, type SpriteStage } from './species.js';
+import { habitatOf, type Habitat } from './water.js';
 
 export interface MoveTraits {
   /** 걷기 속도 배율 */
@@ -18,6 +19,8 @@ export interface MoveTraits {
   energy: number;
   /** 지금 모습(단계)에서 날 수 있는가 */
   canFly: boolean;
+  /** 서식지(없으면 뭍). water 는 연못 안에서만 살고 both 는 뭍과 연못을 오간다(water.ts) */
+  habitat?: Habitat;
 }
 
 /** 배율이 모두 1 인 평균 움직임(알이거나 모를 때) */
@@ -65,6 +68,44 @@ export const BASE_TRAITS: Readonly<Record<SpeciesId, Base>> = {
   mouse: T(1.1, 1.5, 1.6), // 작고 재빠르며 부산하다
   goat: T(1, 1.5, 1.2), // 가볍게 뛰어다니는 편
   tiger: T(1.1, 1.9, 0.9), // 평소엔 느긋하다가 뛰면 빠르다
+  gull: T(0.9, 1.3, 1.3, 1.1), // 부산하게 총총, 날면 빠르다
+  crab: T(0.8, 1.4, 1.1), // 옆으로 재빠르게 종종
+  hermitcrab: T(0.4, 0.5, 0.5), // 껍데기가 무거워 느릿느릿
+  seal: T(0.6, 0.8, 0.6), // 뭍에서는 뒤뚱뒤뚱 느리다
+  pelican: T(0.7, 0.9, 0.7, 0.9), // 묵직해서 느긋하다
+  sealion: T(0.8, 1.1, 1.1), // 지느러미로 제법 빨리 나아간다
+  marineiguana: T(0.6, 0.8, 0.5), // 햇볕 쬐며 느긋하다
+  albatross: T(0.8, 1, 0.6, 1.3), // 땅에선 어색하지만 하늘에선 가장 빠르다
+  walrus: T(0.5, 0.6, 0.4), // 덩치가 커서 가장 느긋하다
+  smallfish: T(1.1, 1.5, 1.5), // 재빠르게 헤엄친다
+  starfish: T(0.3, 0.4, 0.3), // 바닥을 아주 느리게 기어간다
+  seahorse: T(0.5, 0.7, 0.6), // 느긋하게 떠다닌다
+  squid: T(1.0, 1.6, 1.2), // 먹물을 뿜으며 빠르다
+  pufferfish: T(0.6, 0.9, 0.7), // 뒤뚱뒤뚱
+  clownfish: T(1.0, 1.4, 1.3), // 말미잘 곁을 부산하게
+  shrimp: T(0.9, 1.5, 1.2), // 뒤로 튀어 오른다
+  urchin: T(0.3, 0.4, 0.3), // 바닥에 붙어 거의 안 움직인다
+  stingray: T(0.8, 1.2, 0.7), // 펄럭이며 미끄러진다
+  dumbo: T(0.7, 0.9, 0.8), // 귀를 팔랑이며 천천히
+  jellyfish: T(0.5, 0.6, 0.6), // 둥둥 떠다닌다
+  crayfish: T(0.8, 1.3, 0.9), // 집게발 들고 바닥을 걷는다
+  lionfish: T(0.7, 1.0, 0.8), // 우아하게 느릿느릿
+  anglerfish: T(0.5, 0.7, 0.4), // 가만히 기다리는 사냥꾼
+  dolphin: T(1.3, 1.9, 1.4), // 신나게 헤엄치며 뛰어오른다
+  shark: T(1.0, 1.5, 0.9), // 쉬지 않고 돈다
+  manta: T(0.7, 1.1, 0.7), // 날개를 펄럭이며 미끄러진다
+  narwhal: T(0.6, 0.8, 0.6), // 뿔을 내밀고 느긋하게
+  bluering: T(0.6, 0.8, 0.7), // 조용히 바닥을 기어 다닌다
+  axolotl: T(0.5, 0.6, 0.6), // 느릿느릿 웃으며 걷는다
+  whale: T(0.4, 0.7, 0.4), // 덩치가 커서 유유히 나아간다
+  kraken: T(0.8, 1.2, 0.9), // 촉수로 꿈틀꿈틀
+  seadragon: T(1.0, 1.6, 1.1), // 물결을 타고 미끄러진다
+  orca: T(1.3, 1.9, 1.3), // 빠르고 당당하게
+  leviathan: T(0.9, 1.4, 1.0), // 거대한 몸으로 꿈틀꿈틀
+  hippocampus: T(1.3, 1.9, 1.3), // 물결 위를 질주한다
+  aspidochelon: T(0.3, 0.5, 0.3), // 섬을 지고 아주 느리게
+  megalodon: T(1.2, 1.8, 1.1), // 먹잇감을 노리며 힘차게
+  ammonite: T(0.5, 0.7, 0.5), // 껍데기를 이고 느긋하게
   wolf: T(1.2, 1.7, 1.2),
   kangaroo: T(1.2, 1.8, 1.4),
   horse: T(1.4, 2, 1.3),
@@ -80,7 +121,7 @@ export const BASE_TRAITS: Readonly<Record<SpeciesId, Base>> = {
 };
 
 /** 새끼 때부터 자라서 날 수 있는 새와 날개 달린 동물(공작·펭귄·병아리는 못 난다) */
-export const FLYERS: ReadonlySet<SpeciesId> = new Set<SpeciesId>(['duck', 'owl', 'parrot', 'phoenix', 'griffin', 'dragon']);
+export const FLYERS: ReadonlySet<SpeciesId> = new Set<SpeciesId>(['duck', 'owl', 'parrot', 'phoenix', 'griffin', 'dragon', 'gull', 'pelican', 'albatross']);
 
 /**
  * 이 종이 이 단계에서 날 수 있는가: 알과 새끼는 못 난다. 자란 뒤에는 날 수 있는 새·용이 날고,
@@ -95,5 +136,5 @@ export function canFly(id: SpeciesId, stage: SpriteStage): boolean {
 export function traitsOf(id: SpeciesId, stage: SpriteStage): MoveTraits {
   if (stage === 'egg') return DEFAULT_TRAITS;
   const b = BASE_TRAITS[id];
-  return { walk: b.walk, run: b.run, fly: b.fly ?? 1, energy: b.energy, canFly: canFly(id, stage) };
+  return { walk: b.walk, run: b.run, fly: b.fly ?? 1, energy: b.energy, canFly: canFly(id, stage), habitat: habitatOf(id) };
 }

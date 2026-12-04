@@ -18,7 +18,7 @@ It grows from egg to baby, adult and legend; the gacha roulette spins and stops;
 <p align="center"><img src="docs/images/gif/growth.gif" width="520" alt="Egg, baby, adult and legend stages" /></p>
 <p align="center"><img src="docs/images/gif/gacha.gif" width="400" alt="The gacha roulette spinning and stopping" /> <img src="docs/images/gif/wardrobe.gif" width="360" alt="Trying on cosmetics one by one" /></p>
 
-> 🐣 **v0.38.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
+> 🐣 **v0.39.0** · Windows 10/11 · macOS (preview) · Free (MIT) · [Get the latest version](https://github.com/junhooo111/dotchi-pet/releases/latest)
 
 <p align="center">
   <a href="https://dotchi-pet.vercel.app"><img src="docs/images/site-rainbow.svg" width="560" alt="Find us on the web — dotchi-pet.vercel.app" /></a>
@@ -56,7 +56,7 @@ Log in with your GitHub account and **your pet moves on your GitHub profile.** I
 | | |
 |---|---|
 | What it is | A pet that wanders the screen, hangs from your mouse, and climbs walls. It starts as an egg and grows into a baby, then an adult. Each animal moves at its own pace (a turtle is slow and laid-back, a horse is fast), and birds and winged animals really fly (peacocks, penguins and chicks cannot). Every animal also has its own signature moves (penguins belly-slide, parrots sing) |
-| Collecting | Collect 42 animals through gacha in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). A roulette spins and stops on your pull (5 hidden animals keep even their names secret) |
+| Collecting | Collect 80 animals through gacha from the **Base pack** and the **Ocean pack** (40 each), in 6 rarity grades (Common, Uncommon, Rare, Special, Legendary, Hidden). An egg appears first; tap it and it cracks open, then a roulette spins and stops on your pull (10 hidden animals keep even their names secret) |
 | Dressing up | 37 accessories, 12 neck items, 9 effects, 22 props and 7 colors (74 of them come from cosmetic gacha) in 6 rarity grades (headwear and neck items are redrawn at the same pixel size as the animals, and legendary cosmetics (wings, flame and sun crowns, gold and diamond necklaces, the gold color) each animate when worn), earned through achievements or gacha. A closet-style screen lets you try them on |
 | Together | Add friends by GitHub username, wave and gift tickets to raise your **friendship level**, and both of you get tickets at every level-up. Buy and sell pets in the auction house, and **hand your pet over to a friend** while you are away |
 | Platforms | **Windows 10/11 (64-bit)**, macOS (preview) |
@@ -149,24 +149,25 @@ An animal from gacha comes out as a **baby**, not an egg. Rank colors change eve
 
 Right-click → **`🎟 Gacha…`** (pulling only) and **`My pets…`** (see and switch your animals) are separate windows. Animals come **only from gacha**. Pulled animals gather in `My pets` and you **take out one** to raise; the others have their time stopped. Animals you have met are recorded in `Codex & records…` and **stay there even after you sell them or use them for fusion or feeding.**
 
-### The roulette
+### The egg and the roulette
 
-When you pull an animal or a cosmetic, a strip of cells **spins sideways.** It slows down, hesitates between two cells for a moment, then settles on one (about 5 seconds).
+When you pull an animal or a cosmetic, an **egg appears first.** Tap it and it cracks open, then a strip of cells **spins sideways.** It slows down, hesitates between two cells for a moment, then settles on one (about 5 seconds).
 
+- The egg's **glow** hints at the grade: a plain egg means Common or better, **blue** Rare or better, **purple** Special or better, **orange** Legendary or better, and **rainbow** a guaranteed Hidden. It is not limited to that grade: a higher one can come out at a low chance (the glow is never higher than the result).
 - The result is **decided first by the server according to the odds**; the roulette only shows it landing in the center.
 - Passing cells are not `???` but **slightly darkened animals**, and they glow in their grade color (Common white, Uncommon green, Rare blue, Special purple, Legendary orange, Hidden rainbow), so you can see high grades flying by.
 - The result reads like **"Fox appeared! (Common)"** with the grade name in color. Hidden shimmers in rainbow.
 - With Windows "Animation effects" turned off, the roulette finishes almost at once.
 
-### 42 animals in 6 grades
+### 80 animals in 6 grades
 
-Every animal has a **grade**, and each grade has its own odds; animals inside the same grade share it equally. Hidden animals keep their looks and names secret until you pull them (shown as `???`).
+Animals are split into the **Base pack (40)** and the **Ocean pack (40)**; pick a pack at the top of the gacha window (its representative animals act out their own behaviors and the pack's animal list is shown). Every animal has a **grade**, and each grade has its own odds; animals inside the same grade share it equally. Hidden animals keep their looks and names secret until you pull them (shown as `???`). The pictures below are the Base pack.
 
 <img src="docs/images/grades/common-en.svg" height="22" alt="Common">
 
-|  |  |  |  |  |  |  |  |
-|---|---|---|---|---|---|---|---|
-| <img src="docs/images/animals/rabbit.svg" width="56" alt="Rabbit"><br>Rabbit | <img src="docs/images/animals/cat.svg" width="56" alt="Cat"><br>Cat | <img src="docs/images/animals/dog.svg" width="56" alt="Puppy"><br>Puppy | <img src="docs/images/animals/turtle.svg" width="56" alt="Turtle"><br>Turtle | <img src="docs/images/animals/chick.svg" width="56" alt="Chick"><br>Chick | <img src="docs/images/animals/duck.svg" width="56" alt="Duck"><br>Duck | <img src="docs/images/animals/fox.svg" width="56" alt="Fox"><br>Fox | <img src="docs/images/animals/mouse.svg" width="56" alt="Mouse"><br>Mouse |
+| | | | | | | |
+|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/rabbit.svg" width="56" alt="Rabbit"><br>Rabbit | <img src="docs/images/animals/cat.svg" width="56" alt="Cat"><br>Cat | <img src="docs/images/animals/dog.svg" width="56" alt="Puppy"><br>Puppy | <img src="docs/images/animals/chick.svg" width="56" alt="Chick"><br>Chick | <img src="docs/images/animals/duck.svg" width="56" alt="Duck"><br>Duck | <img src="docs/images/animals/fox.svg" width="56" alt="Fox"><br>Fox | <img src="docs/images/animals/mouse.svg" width="56" alt="Mouse"><br>Mouse |
 
 <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon">
 
@@ -182,9 +183,9 @@ Every animal has a **grade**, and each grade has its own odds; animals inside th
 
 <img src="docs/images/grades/special-en.svg" height="22" alt="Special">
 
-|  |  |  |  |  |  |  |  |  |
-|---|---|---|---|---|---|---|---|---|
-| <img src="docs/images/animals/panda.svg" width="56" alt="Panda"><br>Panda | <img src="docs/images/animals/penguin.svg" width="56" alt="Penguin"><br>Penguin | <img src="docs/images/animals/redpanda.svg" width="56" alt="Red panda"><br>Red panda | <img src="docs/images/animals/arcticfox.svg" width="56" alt="Arctic fox"><br>Arctic fox | <img src="docs/images/animals/peacock.svg" width="56" alt="Peacock"><br>Peacock | <img src="docs/images/animals/lion.svg" width="56" alt="Lion"><br>Lion | <img src="docs/images/animals/koala.svg" width="56" alt="Koala"><br>Koala | <img src="docs/images/animals/kangaroo.svg" width="56" alt="Kangaroo"><br>Kangaroo | <img src="docs/images/animals/tiger.svg" width="56" alt="Tiger"><br>Tiger |
+| | | | | | | | |
+|---|---|---|---|---|---|---|---|
+| <img src="docs/images/animals/panda.svg" width="56" alt="Panda"><br>Panda | <img src="docs/images/animals/redpanda.svg" width="56" alt="Red panda"><br>Red panda | <img src="docs/images/animals/arcticfox.svg" width="56" alt="Arctic fox"><br>Arctic fox | <img src="docs/images/animals/peacock.svg" width="56" alt="Peacock"><br>Peacock | <img src="docs/images/animals/lion.svg" width="56" alt="Lion"><br>Lion | <img src="docs/images/animals/koala.svg" width="56" alt="Koala"><br>Koala | <img src="docs/images/animals/kangaroo.svg" width="56" alt="Kangaroo"><br>Kangaroo | <img src="docs/images/animals/tiger.svg" width="56" alt="Tiger"><br>Tiger |
 
 <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary">
 
@@ -194,18 +195,33 @@ Every animal has a **grade**, and each grade has its own odds; animals inside th
 
 <img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden">: 5 animals whose names and looks are secret <img src="docs/images/animals/hidden-1.svg" width="40" alt=""> <img src="docs/images/animals/hidden-2.svg" width="40" alt=""> <img src="docs/images/animals/hidden-3.svg" width="40" alt=""> <img src="docs/images/animals/hidden-4.svg" width="40" alt=""> <img src="docs/images/animals/hidden-5.svg" width="40" alt="">
 
+### Ocean pack (40)
+
+40 sea and shore animals (the turtle and the penguin live here too). Legendary and hidden ones evolve once more like the Base pack, get a glowing aura, and have their own special moves.
+
+| Grade | Animals |
+|---|---|
+| <img src="docs/images/grades/common-en.svg" height="22" alt="Common"> | Turtle, Seagull, Crab, Hermit crab, Small fish, Starfish, Seahorse |
+| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | Seal, Pelican, Squid, Pufferfish, Clownfish, Shrimp, Sea urchin, Stingray |
+| <img src="docs/images/grades/rare-en.svg" height="22" alt="Rare"> | Sea lion, Marine iguana, Albatross, Dumbo octopus, Jellyfish, Crayfish, Lionfish, Anglerfish |
+| <img src="docs/images/grades/special-en.svg" height="22" alt="Special"> | Penguin, Walrus, Dolphin, Shark, Manta ray, Narwhal, Blue-ringed octopus, Axolotl |
+| <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary"> | Blue whale, Kraken, Sea dragon, Orca |
+| <img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden"> | Leviathan, Hippocampus, Aspidochelon, Megalodon, Ammonite |
+
 ### Odds
+
+The odds are the same **in each pack**.
 
 | Grade (color) | Animals | Odds each | Grade total |
 |---|---|---|---|
 | <img src="docs/images/grades/common-en.svg" height="22" alt="Common"> | 7 | about 7.14% | 50% |
-| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | 7 | about 3.43% | 24% |
+| <img src="docs/images/grades/uncommon-en.svg" height="22" alt="Uncommon"> | 8 | 3% | 24% |
 | <img src="docs/images/grades/rare-en.svg" height="22" alt="Rare"> | 8 | about 1.88% | 15% |
 | <img src="docs/images/grades/special-en.svg" height="22" alt="Special"> | 8 | about 0.88% | 7% |
 | <img src="docs/images/grades/legend-en.svg" height="22" alt="Legendary"> | 4 | 0.75% | 3% |
 | <img src="docs/images/grades/hidden-en.svg" height="22" alt="Hidden"> | 5 | 0.2% | 1% |
 
-- **Pity**: if no Legendary appears, the 50th pull always gives one (Hidden has no pity and only comes at its low odds). The counter resets when a Legendary or Hidden appears. The gacha window shows how many pulls are left.
+- **Pity** (counted separately per pack): if no Legendary appears, the 50th pull always gives one (Hidden has no pity and only comes at its low odds). The counter resets when a Legendary or Hidden appears. The gacha window shows how many pulls are left.
 - Adding animals never changes a grade's total, only the per-animal odds inside that grade (for example Uncommon has 7 animals now, so each one is rarer than before).
 - **A duplicate** becomes a separate animal. Even within the same species, each one has its own XP, level and nickname.
 - An animal pull costs **3 tickets**; a cosmetic pull costs **2**. When logged in, the odds and results are decided by the **server**.

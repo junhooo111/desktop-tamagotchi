@@ -8,12 +8,20 @@
  * 순수 함수라서 시계·파일·난수를 밖에서 받아 테스트한다. 저장은 main/collection-store.ts 가 맡는다.
  */
 import type { Accessory, SpeciesId, Variant } from './species.js';
-import type { PackChoice } from './packs.js';
+import { BASE_PACK, packOfSpecies, type PackChoice } from './packs.js';
 import { GRADE_PERCENT, PITY_RESETS_ON, RARITIES, type Rarity } from './rarity.js';
 import { COSMETIC_PITY, cosmeticRarity } from './cosmetics.js';
 import { EFFECTS, NECKS, type Effect, type Neck } from './art/extras.js';
 import { PROPS, type Prop } from './art/props.js';
-import { LEGEND_SPECIES, SPECIES, isSpeciesId, speciesOf } from './species.js';
+import { LEGEND_SPECIES as ALL_LEGEND, SPECIES as ALL_SPECIES, isSpeciesId, type Species } from './species.js';
+
+/**
+ * 도감·뽑기 확률·천장은 지금 열려 있는 기본 팩 동물만 센다. 다른 팩(바다 등)은 열릴 때 팩별로 보여 주도록 따로 만든다.
+ * (팩 종은 SPECIES 에는 있지만 서버가 내주지 않는 동안 도감 분모·확률에 끼면 안 된다.)
+ */
+const SPECIES: readonly Species[] = ALL_SPECIES.filter((s) => packOfSpecies(s.id) === BASE_PACK);
+const LEGEND_SPECIES: readonly Species[] = ALL_LEGEND.filter((s) => packOfSpecies(s.id) === BASE_PACK);
+const speciesOf = (rarity: Rarity): readonly Species[] => SPECIES.filter((s) => s.rarity === rarity);
 import { HATCH_XP, createPet, levelOf, stageOf, type PetState, type Stage } from './pet.js';
 import { sanitizePetName } from './settings.js';
 import { VERSION_PATTERN, isNewerVersion } from './version.js';
@@ -35,6 +43,11 @@ export const UPTIME_MS_PER_TICKET = UPTIME_HOURS_PER_TICKET * 3_600_000;
 export const UPTIME_TICKETS_PER_DAY = 1;
 /** 새 버전으로 업데이트해서 처음 켤 때마다 받는 뽑기권(계속 써 준 사용자에게 주는 선물) */
 export const UPDATE_GIFT_TICKETS = 2;
+/** 이 버전으로 올라올 때만 선물을 늘린다(v0.39.0 바다 팩 대형 업데이트 기념: 10장). 버전이 바뀌면 같이 고친다. */
+export const BONUS_UPDATE_VERSION = '0.39.0';
+export const BONUS_UPDATE_GIFT_TICKETS = 10;
+/** 이 버전으로 업데이트했을 때 받는 선물 장수 */
+export const updateGiftFor = (version: string): number => (version === BONUS_UPDATE_VERSION ? BONUS_UPDATE_GIFT_TICKETS : UPDATE_GIFT_TICKETS);
 /** 쓰다듬기·밥·놀기·씻기·산책을 이만큼 하면 뽑기권 1장 */
 export const CARE_PER_TICKET = 25;
 /** (옛 규칙) 이미 가진 동물이 또 나오면 그 종이 받던 경험치. 이제 중복은 별개의 개체라서 주지 않는다. */
@@ -43,11 +56,6 @@ export const DUPLICATE_XP = 30;
 export const LEGEND_PITY = 50;
 /** 뽑아서 얻은 동물이 처음 가지는 경험치(바로 새끼로 나온다) */
 export const PULLED_START_XP = HATCH_XP;
-/** 이 버전으로 올라올 때만 선물을 늘린다(꾸미기 사라짐 제보 감사 선물: 기본 2장 + 3장 = 5장). 버전이 바뀌면 같이 고친다. */
-export const BONUS_UPDATE_VERSION = '0.38.0';
-export const BONUS_UPDATE_GIFT_TICKETS = 5;
-/** 이 버전으로 업데이트했을 때 받는 선물 장수 */
-export const updateGiftFor = (version: string): number => (version === BONUS_UPDATE_VERSION ? BONUS_UPDATE_GIFT_TICKETS : UPDATE_GIFT_TICKETS);
 
 /** 그 등급의 동물 한 종이 나올 확률(%). 등급 합계를 종이 똑같이 나눈다. 그 등급에 동물이 없으면 0. */
 export const percentEach = (rarity: Rarity): number => {
@@ -515,7 +523,7 @@ export function buildCollectionView(c: Collection, cosmeticLeft: number): Collec
     };
   });
   const pets: PetEntry[] = list.map((o) => {
-    const sp = SPECIES.find((s) => s.id === o.pet.speciesId)!;
+    const sp = ALL_SPECIES.find((s) => s.id === o.pet.speciesId)!;
     return {
       petId: o.id,
       id: sp.id,

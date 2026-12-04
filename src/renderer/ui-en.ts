@@ -32,6 +32,8 @@ export const UI_EN: Record<string, string> = {
   '익명 오류 보내기': 'Send anonymous error reports',
   '앱에 문제가 생기면 오류 종류와 횟수를 익명으로 보내기': 'When the app has a problem, send the error type and count anonymously',
   '기본은 꺼져 있어요. 켜면 "어떤 종류의 오류가 몇 번 났는지"와 앱 버전·운영체제 종류만 보내요. 이름·계정·경로·오류 내용·화면은 보내지 않아서 누가 보냈는지 알 수 없어요.': 'Off by default. When on, only the error type, how many times, the app version and OS type are sent. No name, account, path, error text or screen contents, so nobody can tell who sent it.',
+  '물에서 사는 동물에게 연못 보여 주기': 'Show a pond for animals that live in water',
+  '바다 동물을 키울 때 화면 아래쪽에 연못이 생겨요. 끄면 물 없이 뭍에서만 지내요.': 'A pond appears at the bottom of the screen when you raise a sea animal. When off, they stay on land without water.',
   '친구 창에서 고른 친구의 펫을 내 펫 옆에 보여 주기': 'Show the pet of the friend I picked next to my pet',
   '끄면 친구 펫이 사라지고 동행 보너스도 멈춰요. 친구 동의는 필요 없고, 친구 펫의 종류·레벨·꾸민 모습만 읽어 와요.': 'Turning it off hides the friend pet and stops the companion bonus. No consent is needed from the friend; only the pet species, level and look are read.',
   '이 저장소의 공지 파일(news.json)을 1시간마다 읽어 옵니다. 읽기만 하고 내 정보는 보내지 않아요.': "Reads this repository's news file (news.json) every hour. It only reads and sends none of your information.",
@@ -149,6 +151,7 @@ export const UI_EN: Record<string, string> = {
   꺼내기: 'Take out',
   '꾸미기를 모두 모았어요': 'You have every cosmetic',
   '뽑는 중…': 'Pulling…',
+  '알을 눌러 열어 보세요!': 'Tap the egg to open it!',
   // 검사 결과
   '검사 결과': 'Inspection results',
   '무시한 문제': 'Ignored problems',

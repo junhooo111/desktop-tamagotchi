@@ -108,6 +108,7 @@ function render(): void {
   $<HTMLInputElement>('autoUpdate').checked = current.autoUpdate;
   $<HTMLInputElement>('showNews').checked = current.showNews;
   $<HTMLInputElement>('showCompanion').checked = current.showCompanion;
+  $<HTMLInputElement>('showWater').checked = current.showWater;
   $<HTMLInputElement>('errorReports').checked = current.errorReports;
   // 검사를 껐으면 주기 선택은 의미가 없다.
   for (const b of $('scanSeconds').querySelectorAll('button')) (b as HTMLButtonElement).disabled = !current.inspectEnabled;
@@ -145,6 +146,7 @@ async function start(): Promise<void> {
   $<HTMLInputElement>('showNews').addEventListener('change', (e) => void change({ showNews: (e.target as HTMLInputElement).checked }));
   $<HTMLInputElement>('errorReports').addEventListener('change', (e) => void change({ errorReports: (e.target as HTMLInputElement).checked }));
   $<HTMLInputElement>('showCompanion').addEventListener('change', (e) => void change({ showCompanion: (e.target as HTMLInputElement).checked }));
+  $<HTMLInputElement>('showWater').addEventListener('change', (e) => void change({ showWater: (e.target as HTMLInputElement).checked }));
   $('rules-all-on').addEventListener('click', () => void change({ disabledRules: [] }));
   $('check-update').addEventListener('click', () => {
     setStatus('확인하는 중…');

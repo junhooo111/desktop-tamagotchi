@@ -15,6 +15,8 @@ export interface MotionView {
   since: number;
   /** 날 수 있는 모습인가(날개 달린 종). 떨어질 때 허둥대지 않고 날개를 펴서 내려온다. */
   flies?: boolean;
+  /** 몸이 물에 잠겨 있다(연못). 땅에 서 있는 대신 수면에서 둥실둥실 떠다닌다. */
+  wet?: boolean;
 }
 
 /** 몸 밖에 덧그리는 효과: 음표(소리) · 반짝임(뽐내기) · 빙판과 얼음 조각(미끄러지기) · 잎사귀(먹기) */
@@ -72,7 +74,19 @@ const pick = <T>(cycle: readonly T[], now: number, stepMs: number): T =>
 
 const opposite = (d: Dir): Dir => (d === 'left' ? 'right' : d === 'right' ? 'left' : d === 'up' ? 'down' : 'up');
 
+/** 물에 잠겨 있을 때 둥실둥실 떠다니는 자세(걷기·뛰기는 헤엄, 가만히·앉기·졸기·자기는 물 위에 떠 있기) */
+const FLOATING: readonly Mode[] = ['idle', 'sit', 'walk', 'run', 'doze', 'sleep', 'happy', 'eat', 'wash'];
+
 export function resolvePose(v: MotionView, now: number): Pose {
+  const pose = landPose(v, now);
+  if (!v.wet || !FLOATING.includes(v.mode)) return pose;
+  const swimming = v.mode === 'walk' || v.mode === 'run';
+  // 파도에 맞춰 위아래로 흔들린다(헤엄칠 때는 조금 더 빠르게)
+  const bob = Math.round(Math.sin(now / (swimming ? 260 : 520)));
+  return { ...pose, dy: pose.dy + bob };
+}
+
+function landPose(v: MotionView, now: number): Pose {
   const age = Math.max(0, now - v.since);
   const base = orientationOf(v.surface, v.dir);
   const make = (frame: FrameName, extra: Partial<Pose> = {}): Pose => ({

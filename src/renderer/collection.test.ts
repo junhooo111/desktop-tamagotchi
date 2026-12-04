@@ -19,7 +19,9 @@ const flush = async (ms = 0): Promise<void> => {
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 250; i++) {
     await new Promise((r) => setTimeout(r, 20));
-    if (el('reel').hidden && el('result-text').textContent !== '뽑는 중…' && !el('result').classList.contains('shaking') && el('result-text').textContent !== '') return;
+    // 알이 나오면(사용자가 눌러야 깨진다) 눌러 준다
+    if (el('result').classList.contains('egg-ready')) el('egg-wrap').click();
+    if (el('reel').hidden && !el('result').classList.contains('egg-ready') && !el('result').classList.contains('egg-cracking') && el('result-text').textContent !== '뽑는 중…' && !el('result').classList.contains('shaking') && el('result-text').textContent !== '') return;
   }
 };
 const base = (tickets: number): Collection => ({ ...startCollection({ ...createPet('cat', 1), xp: 300 }, 1), tickets });
@@ -68,10 +70,10 @@ describe('뽑기·컬렉션 창', () => {
   it('뽑기권, 가진 동물 수, 비용, 확률, 천장을 보여 준다', async () => {
     await open(view(base(5)));
     expect(el('tickets').textContent).toContain('5장');
-    expect(el('owned-count').textContent).toContain('1/42');
+    expect(el('owned-count').textContent).toContain('1/40');
     expect(el('pull-species').textContent).toContain('3장');
     expect(el('pull-cosmetic').textContent).toContain('2장');
-    expect(el('chances').textContent).toContain('일반 8종 각 6.3%');
+    expect(el('chances').textContent).toContain('일반 7종 각 7.1%');
     expect(el('chances').textContent).toContain('고급 8종 각 3%');
     expect(el('chances').textContent).toContain('히든 5종 각 0.20%');
     expect(el('chances').querySelectorAll('.grade')).toHaveLength(6);
@@ -124,7 +126,7 @@ describe('뽑기·컬렉션 창', () => {
     const { api } = await open({ ...view(base(9)), packs });
     expect(el('packs').hidden).toBe(false);
     const tabs = [...el('packs').querySelectorAll('button')];
-    expect(tabs.map((b) => b.textContent)).toEqual(['기본 팩', '바다 팩']);
+    expect(tabs.map((b) => b.querySelector('.pack-name')!.textContent)).toEqual(['기본 팩', '바다 팩']);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     api.pullSpecies.mockResolvedValue({ ok: false, message: '실패', view: { ...view(base(9)), packs } });
     el('pull-species').click();
@@ -166,14 +168,14 @@ describe('뽑기·컬렉션 창', () => {
     expect(el('pity').textContent).toContain('50번 안에');
     expect(el('pity').textContent).toContain('지금까지 0번');
     expect(el('tickets').textContent).toContain('7장');
-    expect(el('owned-count').textContent).toContain('1/42');
+    expect(el('owned-count').textContent).toContain('1/40');
     api.pullSpecies.mockResolvedValue({ ok: true, message: '부엉이(이)가 새로 왔어요!', id: 'owl', isNew: true, hidden: false, count: 1, view: view(after) });
     el('pull-species').click();
     await settle();
     expect(el('pity').textContent).toContain('49번 안에');
     expect(el('pity').textContent).toContain('지금까지 1번');
     expect(el('tickets').textContent).toContain('4장');
-    expect(el('owned-count').textContent).toContain('2/42');
+    expect(el('owned-count').textContent).toContain('2/40');
   });
 
   it('뽑는 중에 새로고침 신호가 와도 연출이 끝난 뒤 최신 값으로 다시 맞춘다', async () => {
@@ -259,7 +261,7 @@ describe('뽑기·컬렉션 창', () => {
       expect(cards()[0]).toBe(c.active);
       expect(cards().slice(1)).toEqual(['o2', 'o1']);
       expect(el('owned-count').textContent).toContain('3마리');
-      expect(el('owned-count').textContent).toContain('도감 2/42종');
+      expect(el('owned-count').textContent).toContain('도감 2/40종');
     });
 
     it('등급·잠금·검색으로 거르고 정렬을 바꾼다', async () => {
@@ -367,6 +369,8 @@ describe('뽑기 룰렛', () => {
     api.pullSpecies.mockResolvedValue({ ok: true, message: '부엉이(이)가 새로 왔어요!', id: 'owl', isNew: true, hidden: false, count: 1, view: view(after) });
     el('pull-species').click();
     await flush(100);
+    el('egg-wrap').click(); // 알을 눌러야 깨지고 룰렛이 돈다
+    await flush(300);
     expect(el('strip').children.length).toBeGreaterThan(10);
     expect(el('strip').querySelector('.final')).not.toBeNull();
     await settle();
@@ -381,6 +385,8 @@ describe('꾸미기 뽑기 결과의 등급', () => {
     api.pullCosmetic.mockResolvedValue({ ok: true, message: '', kind: 'accessory', itemId: 'witch', rarity: 'rare', view: view(base(3)) });
     el('pull-cosmetic').click();
     await flush(100);
+    el('egg-wrap').click();
+    await flush(300);
     const grades = new Set([...el('strip').querySelectorAll('.cell')].map((c) => [...c.classList].find((k) => ['common', 'uncommon', 'rare', 'special', 'legend', 'hidden', 'plain'].includes(k))));
     expect(grades.has('plain')).toBe(false); // 꾸미기도 등급 색으로 빛난다
     expect(el('strip').querySelector('.final')!.classList.contains('rare')).toBe(true);
@@ -396,5 +402,91 @@ describe('꾸미기 뽑기 결과의 등급', () => {
     await settle();
     expect(el('result').classList.contains('win-legend')).toBe(true);
     expect(el('result-text').textContent).toBe('날개를 얻었어요! (전설)');
+  });
+});
+
+describe('뽑기 알(광채 예고)', () => {
+  it('뽑으면 알이 먼저 나오고 룰렛은 돌지 않는다: 알을 눌러야 깨지며 룰렛이 돈다', async () => {
+    const after = pullSpecies(base(3), 2, () => 0.75).collection;
+    const { api } = await open(view(base(3)));
+    api.pullSpecies.mockResolvedValue({ ok: true, message: '', id: 'owl', rarity: 'uncommon', isNew: true, hidden: false, count: 1, view: view(after) });
+    el('pull-species').click();
+    await flush(50);
+    expect(el('result').classList.contains('egg-ready')).toBe(true);
+    expect(el('result').classList.contains('egg-plain')).toBe(true); // 고급은 평범한 알
+    expect(el('result-text').textContent).toBe('알을 눌러 열어 보세요!');
+    expect(el('reel').hidden).toBe(true);
+    expect(el('strip').children.length).toBe(0);
+    expect(el<HTMLButtonElement>('pull-species').disabled).toBe(true); // 알을 열기 전에는 또 뽑지 못한다
+    el('egg-wrap').click();
+    await settle();
+    expect(el('result').classList.contains('egg-ready')).toBe(false);
+    expect(el('result-text').textContent).toContain('부엉이');
+    expect(el<HTMLButtonElement>('pull-species').disabled).toBe(true); // 뽑기권 0장
+    expect(el('tickets').textContent).toContain('0장');
+  });
+
+  it('히든이 나오면 알은 무지개 광채로 시작한다(확정)', async () => {
+    const after = pullSpecies(base(3), 2, () => 0.995).collection;
+    const { api } = await open(view(base(3)));
+    api.pullSpecies.mockResolvedValue({ ok: true, message: '', id: 'tortoise', rarity: 'hidden', isNew: true, hidden: true, count: 1, view: view(after) });
+    el('pull-species').click();
+    await flush(50);
+    expect(el('result').classList.contains('egg-rainbow')).toBe(true);
+    el('egg-wrap').click();
+    await settle();
+    expect(el('result').classList.contains('win-hidden')).toBe(true);
+  });
+
+  it('뽑기에 실패하면 알을 보여 주지 않고 메시지만 보여 준다', async () => {
+    const { api } = await open(view(base(9)));
+    api.pullSpecies.mockResolvedValue({ ok: false, message: '실패', view: view(base(9)) });
+    el('pull-species').click();
+    await flush(50);
+    expect(el('result').classList.contains('egg-ready')).toBe(false);
+    expect(el('result-text').textContent).toBe('실패');
+  });
+
+  it('키보드(Enter)로도 알을 열 수 있다', async () => {
+    const after = pullSpecies(base(3), 2, () => 0.75).collection;
+    const { api } = await open(view(base(3)));
+    api.pullSpecies.mockResolvedValue({ ok: true, message: '', id: 'owl', rarity: 'common', isNew: true, hidden: false, count: 1, view: view(after) });
+    el('pull-species').click();
+    await flush(50);
+    el('egg-wrap').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(el('result-text').textContent).toContain('부엉이');
+  });
+});
+
+describe('팩 소개(대표 동물·목록)', () => {
+  const packs = [
+    { id: 'base', name: '기본 팩', pity: 0, cosmeticPity: 0 },
+    { id: 'ocean', name: '바다 팩', pity: 0, cosmeticPity: 0 },
+  ];
+
+  it('팩이 하나뿐이면 소개를 그리지 않고, 둘 이상이면 대표 동물과 등급별 목록을 보여 준다', async () => {
+    await open(view(base(5)));
+    expect(el('showcase').hidden).toBe(true);
+    await open({ ...view(base(5)), packs });
+    expect(el('showcase').hidden).toBe(false);
+    expect(el('showcase-stage').querySelectorAll('.rep').length).toBeGreaterThanOrEqual(4);
+    expect(el('showcase-summary').textContent).toMatch(/^이 팩의 동물 \(\d+종\)$/);
+    expect(el('showcase-grid').querySelectorAll('.sc-row').length).toBeGreaterThanOrEqual(5);
+    expect(el('showcase-grid').querySelector('.grade-hidden')).not.toBeNull();
+  });
+
+  it('팩을 바꾸면 그 팩의 대표 동물·목록으로 바뀐다(히든은 이름을 가린다)', async () => {
+    await open({ ...view(base(5)), packs });
+    const names = (): string[] => [...document.querySelectorAll('#showcase-stage .rep-name')].map((n) => n.textContent ?? '');
+    const before = names();
+    el('packs').querySelectorAll('button')[1]!.click();
+    await flush();
+    const after = names();
+    expect(after).not.toEqual(before);
+    expect(after).toContain('돌고래');
+    const hiddenTitles = [...document.querySelectorAll('#showcase-grid .sc-row')].pop()!.querySelectorAll<HTMLElement>('.sc-icon');
+    expect(hiddenTitles.length).toBe(5);
+    for (const c of hiddenTitles) expect(c.title).toBe('???');
   });
 });

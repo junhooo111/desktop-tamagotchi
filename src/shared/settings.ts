@@ -29,6 +29,8 @@ export interface Settings {
   showNews: boolean;
   /** 친구의 펫을 내 펫 옆에 보여 주는지(끄면 데리고 다니기가 멈추고 보너스도 없다) */
   showCompanion: boolean;
+  /** 물에서 사는 동물(바다 팩)을 키울 때 바탕화면 아래쪽에 연못을 보여 주는지(끄면 물 없이 뭍에서만 지낸다) */
+  showWater: boolean;
   /** 익명 오류 수집(오류 종류와 횟수만 보낸다). 기본은 꺼짐. */
   errorReports: boolean;
   /** 검사하지 않을 규칙(꺼 둔 규칙은 알리지 않는다) */
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoUpdate: true,
   showNews: true,
   showCompanion: true,
+  showWater: true,
   errorReports: false,
   disabledRules: [],
   ignored: [],
@@ -122,6 +125,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     autoUpdate: bool(r['autoUpdate'], DEFAULT_SETTINGS.autoUpdate),
     showNews: bool(r['showNews'], DEFAULT_SETTINGS.showNews),
     showCompanion: bool(r['showCompanion'], DEFAULT_SETTINGS.showCompanion),
+    showWater: bool(r['showWater'], DEFAULT_SETTINGS.showWater),
     errorReports: bool(r['errorReports'], DEFAULT_SETTINGS.errorReports),
     disabledRules: ruleList(r['disabledRules']),
     ignored: keyList(r['ignored']),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOf, SIZE } from './pixel.js';
+import { BASE_PACK, packOfSpecies } from './packs.js';
 import {
   COMMON_SPECIES,
   FRAME_NAMES,
@@ -25,10 +26,10 @@ const cases: [string, SpeciesId, SpriteStage][] = IDS.flatMap((id) =>
 const all: [string, SpeciesId, SpriteStage][] = [...cases, ['egg', 'cat', 'egg']];
 
 describe('종 목록', () => {
-  it('동물 42종이 등급별로 나뉘어 있다(일반 8·고급 8·희귀 8·특별 9·전설 4·히든 5)', () => {
-    expect(SPECIES.map((s) => s.name)).toEqual(['토끼', '고양이', '강아지', '거북이', '병아리', '오리', '여우', '쥐', '햄스터', '곰', '돼지', '다람쥐', '고슴도치', '사슴', '젖소', '염소', '부엉이', '양', '수달', '알파카', '앵무새', '너구리', '늑대', '말', '판다', '펭귄', '레서판다', '북극여우', '공작', '사자', '코알라', '캥거루', '호랑이', '용', '유니콘', '구미호', '그리핀', '청룡', '백호', '현무', '주작', '기린']);
-    expect(COMMON_SPECIES).toHaveLength(8);
-    expect(HIDDEN_SPECIES.map((s) => s.id)).toEqual(['azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin']);
+  it('동물 80종이 등급별로 나뉘어 있다(일반 14·고급 16·희귀 16·특별 16·전설 8·히든 10)', () => {
+    expect(SPECIES.map((s) => s.name)).toEqual(['토끼', '고양이', '강아지', '거북이', '병아리', '오리', '여우', '쥐', '햄스터', '곰', '돼지', '다람쥐', '고슴도치', '사슴', '젖소', '염소', '부엉이', '양', '수달', '알파카', '앵무새', '너구리', '늑대', '말', '판다', '펭귄', '레서판다', '북극여우', '공작', '사자', '코알라', '캥거루', '호랑이', '갈매기', '게', '소라게', '바다표범', '펠리컨', '바다사자', '바다이구아나', '앨버트로스', '바다코끼리', '꼬마물고기', '불가사리', '해마', '오징어', '복어', '흰동가리', '새우', '성게', '가오리', '우무문어', '해파리', '가재', '쏠배감펭', '아귀', '돌고래', '상어', '만타가오리', '일각고래', '푸른고리문어', '우파루파', '흰수염고래', '크라켄', '해룡', '범고래', '리바이어던', '히포캄푸스', '아스피도켈론', '메갈로돈', '암모나이트', '용', '유니콘', '구미호', '그리핀', '청룡', '백호', '현무', '주작', '기린']);
+    expect(COMMON_SPECIES).toHaveLength(14);
+    expect(HIDDEN_SPECIES.map((s) => s.id)).toEqual(['leviathan', 'hippocampus', 'aspidochelon', 'megalodon', 'ammonite', 'azure', 'whitetiger', 'tortoise', 'phoenix', 'qilin']);
     expect(isHiddenSpecies('azure')).toBe(true);
     expect(isHiddenSpecies('dragon')).toBe(false); // 용은 전설
     expect(isHiddenSpecies('cat')).toBe(false);
@@ -44,7 +45,7 @@ describe('종 목록', () => {
       const adult = spriteSet(s.id, 'adult');
       const legend = spriteSet(s.id, 'legend');
       expect(legend.frames.idleA, s.id).not.toEqual(adult.frames.idleA);
-      if (s.id !== 'whitetiger') expect(legend.frames.idleA.join(''), s.id).toContain('p'); // 금빛 날개·뿔 색(백호는 날개 대신 푸른 갈기)
+      if (s.id !== 'whitetiger' && packOfSpecies(s.id) === BASE_PACK) expect(legend.frames.idleA.join(''), s.id).toContain('p'); // 금빛 날개·뿔 색(백호는 날개 대신 푸른 갈기)
     }
     expect(spriteSet('cat', 'legend')).toBe(spriteSet('cat', 'adult'));
   });

@@ -131,6 +131,24 @@ function fxArt(fx: SigFx): string {
       return `<path d="M-4 31 A22 24 0 0 1 36 31 Z" fill="#7fd0ff" fill-opacity=".22" stroke="#bfe8ff" stroke-width="1.6"/>` + spark(30, 6, '#e6f6ff', 'tw1');
     case 'light':
       return `<g class="tw1">${rect(2, -14, 28, 45, '#ffe27a')}</g><g class="tw2">${rect(8, -14, 16, 45, '#fff6c0')}</g>`;
+    case 'song':
+      return `<g class="fxshot">${['M31 6 Q36 14 31 22', 'M36 3 Q43 14 36 25'].map((d, i) => `<path d="${d}" fill="none" stroke="${i ? '#ffd34a' : '#cdeeff'}" stroke-width="1.6"/>`).join('')}</g><g class="fxup">${rect(13, -3, 2, 3, '#cdeeff')}${rect(11, -7, 2, 2, '#8fd4ff')}${rect(16, -6, 2, 2, '#cdeeff')}</g>`;
+    case 'vortex':
+      return `<g class="wv"><ellipse cx="16" cy="30" rx="19" ry="4" fill="none" stroke="#b46ad0" stroke-width="1.6"/><ellipse cx="16" cy="30" rx="12" ry="2.6" fill="none" stroke="#f0b0e0" stroke-width="1.2"/></g>` + spark(4, 20, '#f0b0e0', 'tw1') + spark(29, 14, '#b46ad0', 'tw2');
+    case 'wave':
+      return `<g class="wv"><path d="M-8 33 Q0 19 8 25 T24 23 T40 20 V33 Z" fill="#4fa8e8" fill-opacity=".55"/>${rect(-2, 22, 4, 2, '#ffffff')}${rect(10, 22, 5, 2, '#e6f6ff')}${rect(24, 20, 5, 2, '#ffffff')}</g>`;
+    case 'splash':
+      return `<ellipse cx="16" cy="30" rx="17" ry="3" fill="none" stroke="#e6f6ff" stroke-width="1.4"/><g class="fxup">${rect(4, 22, 2, 3, '#cdeeff')}${rect(26, 20, 2, 3, '#8fd4ff')}${rect(15, 18, 2, 3, '#ffffff')}</g>` + spark(30, 8, '#ffffff', 'tw1');
+    case 'storm':
+      return `<g class="tw1"><path d="M30 -14 L26 -2 L32 -2 L27 14" fill="none" stroke="#ff6a6a" stroke-width="2.4"/><path d="M30 -14 L26 -2 L32 -2 L27 14" fill="none" stroke="#ffffff" stroke-width="1"/></g><g class="tw2"><path d="M6 -12 L3 0 L8 0 L4 12" fill="none" stroke="#ff6a6a" stroke-width="2"/></g>${rect(-2, -16, 36, 4, '#3a3f5a')}`;
+    case 'bubbles':
+      return `<g class="fxup">${[[4, 20, '#ff9fd0'], [27, 16, '#9fe8ff'], [14, 8, '#ffe9a0'], [22, 24, '#b8ffd0']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="${c}" stroke-width="1.2"/>`).join('')}</g>`;
+    case 'geyser':
+      return `<g class="fxup">${rect(-2, 8, 4, 22, '#8fd4ff')}${rect(-1, 6, 2, 3, '#ffffff')}${rect(30, 8, 4, 22, '#8fd4ff')}${rect(31, 6, 2, 3, '#ffffff')}</g>`;
+    case 'chomp':
+      return `<g class="fxshot">${[0, 1, 2].map((i) => `<path d="M${30 + i * 5} 6 l2.5 6 l2.5 -6 Z" fill="#ffffff"/><path d="M${30 + i * 5} 22 l2.5 -6 l2.5 6 Z" fill="#ffffff"/>`).join('')}</g>`;
+    case 'spiral':
+      return `<g class="tw1"><path d="M16 15 Q22 9 28 15 Q22 27 10 21 Q4 9 18 5" fill="none" stroke="#ffd34a" stroke-width="1.8"/></g>` + spark(30, 4, '#fff3b0', 'tw2');
     case 'dust':
       return `<g class="fxdust">${rect(-4, 29, 2, 2, '#9aa0c8')}${rect(-9, 27, 2, 2, '#9aa0c8')}${rect(-2, 25, 2, 2, '#9aa0c8')}</g>`;
   }

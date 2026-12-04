@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { nameEn } from './en-text.js';
 import { GRADE_PERCENT } from './rarity.js';
-import { SPECIES, rarityOf, spriteSet, speciesOf, type SpeciesId } from './species.js';
+import { SPECIES as ALL_SPECIES, rarityOf, spriteSet, speciesOf as allSpeciesOf, type SpeciesId } from './species.js';
+import { BASE_PACK, packOfSpecies } from './packs.js';
+
+/** 이 파일의 개수 검사는 지금 뽑을 수 있는 기본 팩 기준이다(바다 팩 종은 닫혀 있다). */
+const SPECIES = ALL_SPECIES.filter((s) => packOfSpecies(s.id) === BASE_PACK);
+const speciesOf = (r: Parameters<typeof allSpeciesOf>[0]) => allSpeciesOf(r).filter((s) => packOfSpecies(s.id) === BASE_PACK);
 
 /** 2026-12 에 더한 동물 8종: 고급 4·희귀 2·특별 2 */
 const ADDED: readonly [SpeciesId, string, string, 'uncommon' | 'rare' | 'special'][] = [
@@ -24,9 +29,9 @@ describe('동물 8종 추가(고급 4·희귀 2·특별 2)', () => {
     }
   });
 
-  it('등급별 종 수는 일반 8·고급 8·희귀 8·특별 9·전설 4·히든 5(42종, 바다 팩이 열리면 40종)이고, 고급 종당 확률이 일반보다 낮다', () => {
-    expect(['common', 'uncommon', 'rare', 'special', 'legend', 'hidden'].map((r) => speciesOf(r as 'common').length)).toEqual([8, 8, 8, 9, 4, 5]);
-    expect(SPECIES).toHaveLength(42);
+  it('등급별 종 수는 일반 7·고급 8·희귀 8·특별 8·전설 4·히든 5(기본 팩 40종, 바다 팩도 같다)이고, 고급 종당 확률이 일반보다 낮다', () => {
+    expect(['common', 'uncommon', 'rare', 'special', 'legend', 'hidden'].map((r) => speciesOf(r as 'common').length)).toEqual([7, 8, 8, 8, 4, 5]);
+    expect(SPECIES).toHaveLength(40);
     expect(GRADE_PERCENT.uncommon / speciesOf('uncommon').length).toBeLessThan(GRADE_PERCENT.common / speciesOf('common').length);
   });
 

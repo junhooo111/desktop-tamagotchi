@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COSMETIC_ITEMS } from './cosmetics.js';
-import { ACCESSORIES, EFFECTS, NECKS, PROPS, SPECIES, VARIANTS } from './species.js';
+import { ACCESSORIES, EFFECTS, NECKS, PROPS, SPECIES as ALL_SPECIES, VARIANTS } from './species.js';
+
+/** README 는 두 팩을 합친 전체 동물 수를 쓴다(기본 팩 + 바다 팩). */
+const SPECIES = ALL_SPECIES;
 
 const root = process.cwd();
 const read = (f: string): string => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');

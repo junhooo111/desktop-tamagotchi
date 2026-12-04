@@ -540,3 +540,83 @@ describe('종 고유 행동', () => {
     }
   });
 });
+
+describe('물(연못)', () => {
+  const pool = { x: 600, y: 700, width: 300, height: 100 }; // 화면 아래쪽(바닥은 800)
+  const T = (habitat: 'land' | 'both' | 'water') => ({ walk: 1, run: 1, fly: 1, energy: 1, canFly: false, habitat });
+  const water = (habitat: 'land' | 'both' | 'water', over: Partial<StepContext> = {}) => ctxOf({ pool, traits: T(habitat), ...over });
+  const inside = (s: BehaviorState) => s.x + SIZE / 2 >= pool.x && s.x + SIZE / 2 <= pool.x + pool.width && s.y + SIZE > pool.y;
+
+  it('물에서 사는 동물은 어떤 난수로 길을 골라도 평소엔 연못 안으로만 가고, 뭍에 있으면 연못으로 돌아간다', () => {
+    for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
+      const s = step(base({ x: 100, y: 100, mode: 'idle', until: 0 }), water('water', { rng: () => r }));
+      expect(s.mode).toBe('run');
+      expect(s.targetX + SIZE / 2).toBeGreaterThanOrEqual(pool.x);
+      expect(s.targetX + SIZE / 2).toBeLessThanOrEqual(pool.x + pool.width);
+      expect(s.targetY + SIZE).toBeGreaterThan(pool.y);
+    }
+  });
+
+  it('연못 안의 물 동물은 가끔 벽을 타러 나서고(물방울을 두른다), 그 밖의 새 길은 연못 안에서 고른다', () => {
+    const start = base({ x: 700, y: 720, mode: 'idle', until: 0 });
+    let climbs = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = step(start, water('water', { rng: seq(i / 200, ((i * 7) % 200) / 200, 0.5, 0.5) }));
+      if (s.then === 'climb') climbs++;
+      else if (s.mode === 'walk' || s.mode === 'run') {
+        expect(s.targetX + SIZE / 2).toBeGreaterThanOrEqual(pool.x);
+        expect(s.targetX + SIZE / 2).toBeLessThanOrEqual(pool.x + pool.width);
+        expect(s.targetY + SIZE).toBeGreaterThan(pool.y);
+      }
+    }
+    expect(climbs).toBeGreaterThan(0);
+  });
+
+  it('물 동물도 마우스를 오래 가만히 두면 매달리러 나서고, 마우스를 따라 산책하지는 않는다', () => {
+    const hang = step(base({ x: 700, y: 720, mode: 'idle', until: 100_000 }), water('water', { cursorIdleMs: HANG_AFTER_MS + 1 }));
+    expect(hang.then).toBe('hang');
+    const walk = step(base({ x: 700, y: 720, mode: 'idle', until: 100_000, strollUntil: 999_999 }), water('water', { now: 10_000 }));
+    expect(walk.mode).toBe('idle'); // 마우스 쪽으로 따라가지 않는다
+  });
+
+  it('뭍 동물에게는 연못이 없는 것과 똑같이 동작한다', () => {
+    for (let i = 0; i < 60; i++) {
+      const rng = () => ((i * 37) % 100) / 100;
+      const withPool = step(base({ x: 100, y: 100, mode: 'idle', until: 0 }), water('land', { rng: seq(rng(), 0.3, 0.3, 0.6) }));
+      const without = step(base({ x: 100, y: 100, mode: 'idle', until: 0 }), ctxOf({ traits: T('land'), rng: seq(rng(), 0.3, 0.3, 0.6) }));
+      expect(withPool).toEqual(without);
+    }
+  });
+
+  it('물과 뭍을 오가는 동물은 가끔 연못으로 가고, 수면에 뜨는 자리를 고른다', () => {
+    let visits = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = step(base({ x: 100, y: 100, mode: 'idle', until: 0 }), water('both', { rng: seq(i / 200, 0.5, 0.5, 0.5) }));
+      if (s.mode === 'walk' && inside({ ...s, x: s.targetX, y: s.targetY })) {
+        visits++;
+        expect(s.targetY).toBe(pool.y - SIZE * 0.68); // 수면에 뜬다
+      }
+    }
+    expect(visits).toBeGreaterThan(0);
+  });
+
+  it('연못 위로 떨어지면 기절하지 않고 오가는 동물은 수면에 뜨며, 물에서 사는 동물은 어디로 떨어져도 기절하지 않는다', () => {
+    const falling = base({ x: 700, y: 0, mode: 'fall', vy: 0, fallFrom: -400, since: 0 });
+    const run = (habitat: 'land' | 'both' | 'water', from = falling) => {
+      let s = from;
+      for (let i = 0; i < 400 && s.mode === 'fall'; i++) s = step(s, water(habitat, { dtMs: 33 }));
+      return s;
+    };
+    const fish = run('water');
+    expect(fish.mode).toBe('idle');
+    expect(fish.y + SIZE).toBeGreaterThanOrEqual(pool.y);
+    expect(fish.y + SIZE).toBeLessThan(pool.y + SIZE); // 바닥까지 가라앉지 않는다
+    const seal = run('both');
+    expect(seal.mode).toBe('idle');
+    expect(seal.y).toBe(pool.y - SIZE * 0.68);
+    // 연못이 아닌 곳으로 떨어지면 오가는 동물은 높이에 따라 기절하지만, 물방울을 두른 동물은 기절하지 않는다
+    const elsewhere = base({ x: 50, y: 0, mode: 'fall', vy: 0, fallFrom: -400, since: 0 });
+    expect(run('both', elsewhere).mode).toBe('dizzy');
+    expect(run('water', elsewhere).mode).toBe('idle');
+  });
+});

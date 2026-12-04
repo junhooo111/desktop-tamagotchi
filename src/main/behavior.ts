@@ -8,6 +8,7 @@
 import { POUNCE_MS, POUNCE_WIND, SPECIAL_MS, type Dir, type Mode, type PlayKind, type Surface } from '../shared/motion.js';
 import type { Stage } from '../shared/pet.js';
 import { DEFAULT_TRAITS, type MoveTraits } from '../shared/traits.js';
+import { floatY, type WaterRect } from '../shared/water.js';
 
 export interface Rect {
   x: number;
@@ -67,6 +68,8 @@ export interface StepContext {
   traits?: MoveTraits;
   /** 이 종 고유의 행동들(펭귄의 미끄러지기·앵무새의 노래 …). 없으면 공통 놀이만 한다. */
   signatures?: readonly PlayKind[];
+  /** 연못(물). 없으면 물이 없는 것처럼 지낸다. 서식지가 뭍인 종에게는 쓰이지 않는다. */
+  pool?: WaterRect | null;
 }
 
 /** 초당 이동 픽셀 */
@@ -77,6 +80,21 @@ export const GLIDE_VY = 140;
 const FLY_FROM = 3;
 
 const traitsOf = (ctx: StepContext): MoveTraits => ctx.traits ?? DEFAULT_TRAITS;
+
+// ---- 물(연못) ----
+/** 물에서 살거나(water) 오가는(both) 종에게만 연못이 있다. 뭍 동물이거나 연못이 없으면 null. */
+const poolOf = (ctx: StepContext): WaterRect | null => ((traitsOf(ctx).habitat ?? 'land') !== 'land' ? ctx.pool ?? null : null);
+const livesInWater = (ctx: StepContext): boolean => traitsOf(ctx).habitat === 'water' && poolOf(ctx) !== null;
+const centerIn = (pool: WaterRect, x: number, size: number): boolean => x + size / 2 >= pool.x && x + size / 2 <= pool.x + pool.width;
+const inPool = (pool: WaterRect, s: BehaviorState, size: number): boolean => centerIn(pool, s.x, size) && s.y + size > pool.y;
+
+/** 연못 안의 임의의 자리. 물에서 사는 종은 물속 어디든, 뭍에서 온 종은 수면에 뜬다. */
+function poolSpot(pool: WaterRect, size: number, rng: () => number, dive: boolean): { x: number; y: number } {
+  const x = pool.x + Math.round(rng() * Math.max(0, pool.width - size));
+  const top = floatY(pool, size);
+  const bottom = pool.y + pool.height - size;
+  return { x, y: dive ? top + Math.round(rng() * Math.max(0, bottom - top)) : top };
+}
 /** 활동성은 너무 극단적이지 않게 묶는다 */
 const energyOf = (ctx: StepContext): number => Math.min(2.5, Math.max(0.25, traitsOf(ctx).energy));
 /** 이동 방식별 초당 이동 픽셀(종별 배율을 곱한다) */
@@ -276,6 +294,11 @@ function randomPlay(rng: () => number, egg: boolean): PlayKind {
 }
 
 function startRoute(s: BehaviorState, ctx: StepContext, mode: 'walk' | 'run' | 'fly'): BehaviorState {
+  const pool = poolOf(ctx);
+  if (pool && livesInWater(ctx)) {
+    const at = poolSpot(pool, ctx.size, ctx.rng, true); // 물에서 사는 종은 평소 연못 안에서만 돌아다닌다
+    return startTravel(s, ctx, mode === 'fly' ? 'run' : mode, at.x, at.y, 'none');
+  }
   const spot = pickSpot(ctx.areas, ctx.size, ctx.rng, s.home);
   return spot ? startTravel(s, ctx, mode, spot.x, spot.y, 'none') : toIdle(s, ctx, 2_000, 4_000);
 }
@@ -554,6 +577,7 @@ function stepStroll(s: BehaviorState, ctx: StepContext): BehaviorState | null {
   }
   const FOLLOWING: readonly Mode[] = ['idle', 'walk', 'run', 'fly', 'sit', 'doze', 'sleep'];
   if (!FOLLOWING.includes(s.mode) || s.then !== 'none') return null;
+  if (livesInWater(ctx)) return null; // 물에서 사는 동물은 마우스를 따라 뭍으로 나오지 않는다(벽타기·매달리기만 물방울을 두르고 나선다)
   const left = ctx.cursor.x >= s.x + ctx.size / 2; // 마우스가 오른쪽에 있으면 그 왼쪽에, 아니면 오른쪽에 선다
   const tx = ctx.cursor.x - ctx.size / 2 + (left ? -1 : 1) * ctx.size * FOLLOW_GAP;
   const ty = ctx.cursor.y - ctx.size / 2;
@@ -583,6 +607,12 @@ function stepIdle(s: BehaviorState, ctx: StepContext): BehaviorState {
     const back = pickSpot(ctx.areas, ctx.size, ctx.rng, s.home);
     if (back) return startTravel(s, ctx, 'walk', back.x, back.y, 'none');
   }
+  // 물에서 사는 동물이 뭍에 있으면(끌려 나왔거나 벽타기·매달리기를 마쳤으면) 연못으로 돌아간다.
+  const pool = poolOf(ctx);
+  if (pool && livesInWater(ctx) && ctx.stage !== 'egg' && !inPool(pool, s, ctx.size)) {
+    const at = poolSpot(pool, ctx.size, ctx.rng, true);
+    return startTravel(s, ctx, 'run', at.x, at.y, 'none');
+  }
   const r = ctx.rng();
   if (ctx.stage === 'egg') {
     if (r < 0.6) return startRoute(s, ctx, 'walk');
@@ -601,7 +631,13 @@ function stepIdle(s: BehaviorState, ctx: StepContext): BehaviorState {
     // 이 종만의 행동(펭귄은 미끄러지고 앵무새는 노래한다)
     [(ctx.signatures?.length ?? 0) > 0 ? 12 * e : 0, () => startPlay(s, ctx, pickSignature(ctx) ?? 'hop')],
     // 날 수 있는 동물은 벽을 기어오르는 대신 날아다닌다
-    [(flies ? 3 : 13) * e, () => startWallRoute(s, ctx)],
+    // 물에서 사는 동물은 가끔만 연못을 나서서 물방울을 두르고 벽을 탄다
+    [(livesInWater(ctx) ? 3 : flies ? 3 : 13) * e, () => startWallRoute(s, ctx)],
+    // 물과 뭍을 오가는 동물은 가끔 연못으로 헤엄치러 간다
+    [pool && !livesInWater(ctx) ? 9 * e : 0, () => {
+      const at = poolSpot(pool as WaterRect, ctx.size, ctx.rng, false);
+      return startTravel(s, ctx, 'walk', at.x, at.y, 'none');
+    }],
     [flies ? 14 * e : 0, () => startRoute(s, ctx, 'fly')],
     [15 / e, () => toIdle(s, ctx, 2_000, 6_000)],
   ];
@@ -721,7 +757,18 @@ function stepHang(s: BehaviorState, ctx: StepContext): BehaviorState {
 function stepFall(s: BehaviorState, ctx: StepContext): BehaviorState {
   const area = currentArea(s, ctx);
   if (!area) return toIdle(s, ctx, 1_000, 2_500);
-  const ground = area.y + area.height - ctx.size;
+  let ground = area.y + area.height - ctx.size;
+  const pool = poolOf(ctx);
+  // 연못 위로 떨어지면 첨벙 — 수면에 떠서 기절하지 않는다. 물에서 사는 동물은 물방울이 감싸 주어 어디로 떨어져도 기절하지 않는다.
+  const splash = (pool !== null && centerIn(pool, s.x, ctx.size)) || traitsOf(ctx).habitat === 'water';
+  if (pool && centerIn(pool, s.x, ctx.size)) {
+    // 물에서 사는 동물은 물에 닿는 순간 그 자리에 뜨고, 뭍에서 온 동물은 수면에 뜬다
+    if (livesInWater(ctx)) {
+      if (s.y + ctx.size >= pool.y) return toIdle(s, ctx, 1_000, 2_500);
+    } else {
+      ground = Math.min(ground, floatY(pool, ctx.size));
+    }
+  }
   // 날 수 있는 동물은 날개를 펴서 천천히 내려오고, 아무리 높아도 기절하지 않는다.
   const tumbling = s.mode === 'tumble';
   const glide = traitsOf(ctx).canFly && !tumbling;
@@ -733,7 +780,7 @@ function stepFall(s: BehaviorState, ctx: StepContext): BehaviorState {
     // 날다 실수로 떨어졌으면 바닥에서 반드시 기절한다
     if (tumbling) return { ...s, x, y: ground, vy: 0, mode: 'dizzy', surface: 'floor', since: ctx.now, until: ctx.now + DIZZY_MS, then: 'none' };
     // 높은 데서 떨어졌으면 기절해서 헤롱헤롱한다.
-    if (!glide && ground - s.fallFrom >= FAINT_FALL_PX) {
+    if (!glide && !splash && ground - s.fallFrom >= FAINT_FALL_PX) {
       return { ...s, y: ground, vy: 0, mode: 'dizzy', surface: 'floor', since: ctx.now, until: ctx.now + DIZZY_MS, then: 'none' };
     }
     return toIdle({ ...s, y: ground }, ctx, 1_000, 2_500);

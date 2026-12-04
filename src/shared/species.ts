@@ -20,6 +20,7 @@ import { EGG_LOOK, eggFrames } from './art/egg.js';
 import { type Frames } from './art/frames.js';
 import { quadFrames, type Gait } from './art/quad-plan.js';
 import { type QuadSpec } from './art/quadruped.js';
+import { AMMONITE, ASPIDOCHELON, HIPPOCAMPUS, LEVIATHAN, MEGALODON, KRAKEN, ORCA, SEADRAGON, WHALE, ALBATROSS, ANGLER, AXOLOTL, BLUERING, DOLPHIN, MANTA, NARWHAL, SHARK, CRAB, CRAYFISH, CLOWNFISH, DUMBO, JELLY, LIONFISH, PUFFER, SEAHORSE, SHRIMP, SMALLFISH, SQUID, STARFISH, STINGRAY, URCHIN, GULL, HERMIT, IGUANA, PELICAN, SEAL, SEALION, WALRUS, handSpriteFrames, type HandSpec } from './art/ocean-hand.js';
 import { ALPACA, ARCTICFOX, AZURE, BEAR, CAT, COW, DEER, DOG, DRAGON, FOX, GOAT, HAMSTER, HEDGEHOG, HORSE, KANGAROO, KOALA, KUMIHO, LION, MOUSE, OTTER, PANDA, PIG, QILIN, RABBIT, RACCOON, REDPANDA, SHEEP, SQUIRREL, TIGER, TORTOISE, TURTLE, UNICORN, WHITETIGER, WOLF } from './art/quad-species.js';
 import { paletteOf, type Look } from './art/types.js';
 import { SIZE } from './pixel.js';
@@ -77,7 +78,47 @@ export type SpeciesId =
   // 2026-12 기본 팩 보충(거북이·펭귄이 바다 팩으로 옮겨 가는 자리): 일반 쥐·고급 염소·특별 호랑이
   | 'mouse'
   | 'goat'
-  | 'tiger';
+  | 'tiger'
+  // 2026-12 바다 팩(손그림 몸): 일반 3 · 고급 2 · 희귀 3 · 특별 1 — 팩이 열리기 전에는 서버가 내주지 않는다
+  | 'gull'
+  | 'crab'
+  | 'hermitcrab'
+  | 'seal'
+  | 'pelican'
+  | 'sealion'
+  | 'marineiguana'
+  | 'albatross'
+  | 'walrus'
+  // 2탄: 물속에서 헤엄치는 동물
+  | 'smallfish'
+  | 'starfish'
+  | 'seahorse'
+  | 'squid'
+  | 'pufferfish'
+  | 'clownfish'
+  | 'shrimp'
+  | 'urchin'
+  | 'stingray'
+  | 'dumbo'
+  | 'jellyfish'
+  | 'crayfish'
+  | 'lionfish'
+  | 'anglerfish'
+  | 'dolphin'
+  | 'shark'
+  | 'manta'
+  | 'narwhal'
+  | 'bluering'
+  | 'axolotl'
+  | 'whale'
+  | 'kraken'
+  | 'seadragon'
+  | 'orca'
+  | 'leviathan'
+  | 'hippocampus'
+  | 'aspidochelon'
+  | 'megalodon'
+  | 'ammonite';
 /** 전설(legend)은 히든 동물만 가는 성체 다음 단계다. 히든이 아닌 동물에게 요청하면 성체 그림을 쓴다. */
 export type SpriteStage = 'egg' | 'baby' | 'adult' | 'legend';
 
@@ -98,7 +139,8 @@ export interface Species {
 
 type Design =
   | { kind: 'quad'; spec: QuadSpec; gait: Gait; skin: string }
-  | { kind: 'bird'; spec: BirdSpec; skin: string };
+  | { kind: 'bird'; spec: BirdSpec; skin: string }
+  | { kind: 'hand'; spec: HandSpec; skin: string };
 
 const DESIGNS: Record<SpeciesId, Design> = {
   rabbit: { kind: 'quad', spec: RABBIT, gait: 'hop', skin: 'f' },
@@ -143,6 +185,44 @@ const DESIGNS: Record<SpeciesId, Design> = {
   mouse: { kind: 'quad', spec: MOUSE, gait: 'trot', skin: 'f' },
   goat: { kind: 'quad', spec: GOAT, gait: 'trot', skin: 'f' },
   tiger: { kind: 'quad', spec: TIGER, gait: 'trot', skin: 'f' },
+  gull: { kind: 'hand', spec: GULL, skin: 'f' },
+  crab: { kind: 'hand', spec: CRAB, skin: 'f' },
+  hermitcrab: { kind: 'hand', spec: HERMIT, skin: 'f' },
+  seal: { kind: 'hand', spec: SEAL, skin: 'f' },
+  pelican: { kind: 'hand', spec: PELICAN, skin: 'f' },
+  sealion: { kind: 'hand', spec: SEALION, skin: 'f' },
+  marineiguana: { kind: 'hand', spec: IGUANA, skin: 'f' },
+  albatross: { kind: 'hand', spec: ALBATROSS, skin: 'f' },
+  walrus: { kind: 'hand', spec: WALRUS, skin: 'f' },
+  smallfish: { kind: 'hand', spec: SMALLFISH, skin: 'f' },
+  starfish: { kind: 'hand', spec: STARFISH, skin: 'f' },
+  seahorse: { kind: 'hand', spec: SEAHORSE, skin: 'f' },
+  squid: { kind: 'hand', spec: SQUID, skin: 'f' },
+  pufferfish: { kind: 'hand', spec: PUFFER, skin: 'f' },
+  clownfish: { kind: 'hand', spec: CLOWNFISH, skin: 'f' },
+  shrimp: { kind: 'hand', spec: SHRIMP, skin: 'f' },
+  urchin: { kind: 'hand', spec: URCHIN, skin: 'f' },
+  stingray: { kind: 'hand', spec: STINGRAY, skin: 'f' },
+  dumbo: { kind: 'hand', spec: DUMBO, skin: 'f' },
+  jellyfish: { kind: 'hand', spec: JELLY, skin: 'f' },
+  crayfish: { kind: 'hand', spec: CRAYFISH, skin: 'f' },
+  lionfish: { kind: 'hand', spec: LIONFISH, skin: 'f' },
+  anglerfish: { kind: 'hand', spec: ANGLER, skin: 'f' },
+  dolphin: { kind: 'hand', spec: DOLPHIN, skin: 'f' },
+  shark: { kind: 'hand', spec: SHARK, skin: 'f' },
+  manta: { kind: 'hand', spec: MANTA, skin: 'f' },
+  narwhal: { kind: 'hand', spec: NARWHAL, skin: 'f' },
+  bluering: { kind: 'hand', spec: BLUERING, skin: 'f' },
+  axolotl: { kind: 'hand', spec: AXOLOTL, skin: 'f' },
+  whale: { kind: 'hand', spec: WHALE, skin: 'f' },
+  kraken: { kind: 'hand', spec: KRAKEN, skin: 'f' },
+  seadragon: { kind: 'hand', spec: SEADRAGON, skin: 'f' },
+  orca: { kind: 'hand', spec: ORCA, skin: 'f' },
+  leviathan: { kind: 'hand', spec: LEVIATHAN, skin: 'f' },
+  hippocampus: { kind: 'hand', spec: HIPPOCAMPUS, skin: 'f' },
+  aspidochelon: { kind: 'hand', spec: ASPIDOCHELON, skin: 'f' },
+  megalodon: { kind: 'hand', spec: MEGALODON, skin: 'f' },
+  ammonite: { kind: 'hand', spec: AMMONITE, skin: 'f' },
 };
 
 const R = (id: SpeciesId, name: string, rarity: Rarity): Species => ({ id, name, rarity });
@@ -181,6 +261,44 @@ export const SPECIES: readonly Species[] = [
   R('koala', '코알라', 'special'),
   R('kangaroo', '캥거루', 'special'),
   R('tiger', '호랑이', 'special'),
+  R('gull', '갈매기', 'common'),
+  R('crab', '게', 'common'),
+  R('hermitcrab', '소라게', 'common'),
+  R('seal', '바다표범', 'uncommon'),
+  R('pelican', '펠리컨', 'uncommon'),
+  R('sealion', '바다사자', 'rare'),
+  R('marineiguana', '바다이구아나', 'rare'),
+  R('albatross', '앨버트로스', 'rare'),
+  R('walrus', '바다코끼리', 'special'),
+  R('smallfish', '꼬마물고기', 'common'),
+  R('starfish', '불가사리', 'common'),
+  R('seahorse', '해마', 'common'),
+  R('squid', '오징어', 'uncommon'),
+  R('pufferfish', '복어', 'uncommon'),
+  R('clownfish', '흰동가리', 'uncommon'),
+  R('shrimp', '새우', 'uncommon'),
+  R('urchin', '성게', 'uncommon'),
+  R('stingray', '가오리', 'uncommon'),
+  R('dumbo', '우무문어', 'rare'),
+  R('jellyfish', '해파리', 'rare'),
+  R('crayfish', '가재', 'rare'),
+  R('lionfish', '쏠배감펭', 'rare'),
+  R('anglerfish', '아귀', 'rare'),
+  R('dolphin', '돌고래', 'special'),
+  R('shark', '상어', 'special'),
+  R('manta', '만타가오리', 'special'),
+  R('narwhal', '일각고래', 'special'),
+  R('bluering', '푸른고리문어', 'special'),
+  R('axolotl', '우파루파', 'special'),
+  R('whale', '흰수염고래', 'legend'),
+  R('kraken', '크라켄', 'legend'),
+  R('seadragon', '해룡', 'legend'),
+  R('orca', '범고래', 'legend'),
+  R('leviathan', '리바이어던', 'hidden'),
+  R('hippocampus', '히포캄푸스', 'hidden'),
+  R('aspidochelon', '아스피도켈론', 'hidden'),
+  R('megalodon', '메갈로돈', 'hidden'),
+  R('ammonite', '암모나이트', 'hidden'),
   R('dragon', '용', 'legend'),
   R('unicorn', '유니콘', 'legend'),
   R('kumiho', '구미호', 'legend'),
@@ -206,6 +324,8 @@ export const hasLegendForm = (id: SpeciesId): boolean => hasLegendFormRarity(rar
 
 /** 전설 단계: 몸에 금빛 날개가 돋고 불꽃 갈기가 난다(히든 동물만). */
 function legendDesign(d: Design, id?: SpeciesId): Design {
+  // 손그림 몸은 종마다 그린 전설 단계 그림이 있으면 그것을 쓴다(금빛 날개·갈기를 덧붙이는 코드는 쓰지 않는다)
+  if (d.kind === 'hand') return d.spec.legend === undefined ? d : { ...d, spec: { ...d.spec, look: d.spec.legend.look, art: d.spec.legend.art } };
   // 백호는 날개 대신, 푸른 영기가 불꽃처럼 일렁이는 갈기와 더 굵은 줄무늬를 두른다(호랑이에게 날개는 어울리지 않는다)
   if (id === 'whitetiger' && d.kind === 'quad') return { ...d, spec: { ...d.spec, look: { ...d.spec.look, inner: tone('#8fd4ff'), accent: tone('#2f3956') }, mane: 'flame' } };
   if (d.kind === 'bird') return { ...d, spec: { ...d.spec, bodyWings: true } };
@@ -232,7 +352,13 @@ export function spriteSet(id: SpeciesId, stage: SpriteStage, style: PetStyle = D
     const d = legend ? legendDesign(DESIGNS[id], id) : DESIGNS[id];
     const artStage = stage === 'baby' ? 'baby' : 'adult';
     const look = tintLook(d.spec.look, style.variant);
-    const frames = d.kind === 'quad' ? quadFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage, d.gait) : birdFrames({ ...d.spec, look, accessory: style.accessory, neck: style.neck ?? 'none' }, artStage);
+    const extra = { accessory: style.accessory, neck: style.neck ?? 'none' } as const;
+    const frames =
+      d.kind === 'quad'
+        ? quadFrames({ ...d.spec, look, ...extra }, artStage, d.gait)
+        : d.kind === 'bird'
+          ? birdFrames({ ...d.spec, look, ...extra }, artStage)
+          : handSpriteFrames({ ...d.spec, look }, artStage, extra);
     const chunked = chunkAll(frames);
     const phase = style.effectPhase ?? 0;
     const legendFx = hasLegendFx(style) ? (Object.fromEntries(Object.entries(chunked).map(([k, v]) => [k, applyLegendFx(v, style, phase)])) as Frames) : chunked;

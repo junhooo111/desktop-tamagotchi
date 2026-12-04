@@ -30,7 +30,10 @@ import { RARITY_NAME, RARITY_NAME_EN, isRarity, type Rarity } from '../shared/ra
 import type { CollectionEntry, CollectionView, PetEntry } from '../shared/collection.js';
 import { DEFAULT_PET_LIST, defaultDescFor, listPets, type LockFilter, type PetListOptions, type PetSortKey } from '../shared/pet-list.js';
 import { levelTier } from '../shared/pet.js';
-import { ACCESSORIES, VARIANTS, spriteSet, type Accessory, type SpeciesId, type Variant } from '../shared/species.js';
+import { eggTierOf, type EggTier } from '../shared/egg-tier.js';
+import { packOfSpecies } from '../shared/packs.js';
+import { SIGNATURE_LABEL, packSpeciesByRarity, showcaseKinds, showcaseMotion, showcaseOf, SHOWCASE_CYCLE, type ShowcaseMotion } from '../shared/pack-showcase.js';
+import { ACCESSORIES, SPECIES, VARIANTS, spriteSet, type Accessory, type SpeciesId, type Variant } from '../shared/species.js';
 
 type SpeciesPullResult = { ok: true; message: string; view: CollectionView; id: SpeciesId; rarity?: Rarity; isNew: boolean; hidden: boolean; count: number };
 type PullResult =
@@ -104,6 +107,9 @@ interface ReelItem {
   rarity: ReelRarity;
 }
 
+/** 룰렛 칸을 채울 동물(뽑는 팩의 동물) */
+type ReelEntry = Pick<CollectionEntry, 'id' | 'rarity'>;
+
 /** 룰렛에 지나가는 칸의 등급 비중(실제 확률이 아니라 "높은 등급도 어렴풋이 보이게" 부풀린 값) */
 const REEL_MIX: Array<[Rarity, number]> = [['common', 30], ['uncommon', 22], ['rare', 18], ['special', 14], ['legend', 9], ['hidden', 7]];
 
@@ -115,7 +121,7 @@ function speciesItem(e: { id: SpeciesId; rarity: Rarity }): ReelItem {
 }
 
 /** 등급 비중대로 등급을 하나 고르고, 그 등급의 동물 중 하나를 고른다(그 등급에 동물이 없으면 건너뛴다). */
-function randomFiller(entries: readonly CollectionEntry[]): { id: SpeciesId; rarity: Rarity } {
+function randomFiller(entries: readonly ReelEntry[]): { id: SpeciesId; rarity: Rarity } {
   const usable = REEL_MIX.filter(([r]) => entries.some((e) => e.rarity === r));
   let roll = Math.random() * usable.reduce((n, [, w]) => n + w, 0);
   for (const [r, w] of usable) {
@@ -131,7 +137,7 @@ function randomFiller(entries: readonly CollectionEntry[]): { id: SpeciesId; rar
  * 지나가는 칸은 "???" 가 아니라 살짝 어두운 동물 모습이다.
  * 가끔 결과 바로 옆에 전설·히든을 놓아 "아깝다" 느낌을 준다(결과에는 영향 없음).
  */
-export function buildReel(result: PullResult & { ok: true }, entries: readonly CollectionEntry[], activeStyle?: { id: SpeciesId; stage: 'baby' | 'adult' | 'legend' }): { items: ReelItem[]; final: number; side: 1 | -1 } {
+export function buildReel(result: PullResult & { ok: true }, entries: readonly ReelEntry[], activeStyle?: { id: SpeciesId; stage: 'baby' | 'adult' | 'legend' }): { items: ReelItem[]; final: number; side: 1 | -1 } {
   const final = CELLS - 8;
   /** 멈칫할 때 결과와 함께 걸쳐 보이는 이웃 칸이 있는 쪽 */
   const side: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
@@ -185,7 +191,9 @@ async function spinReel(result: PullResult & { ok: true }): Promise<void> {
   const strip = $('strip');
   const k = motionScale();
   const active = data.entries.find((e) => e.active);
-  const { items, final, side } = buildReel(result, data.entries, active ? { id: active.id, stage: active.stage === 'egg' ? 'baby' : active.stage } : undefined);
+  // 칸은 뽑는 팩의 동물로 채운다(바다 팩을 뽑는데 기본 팩 동물이 지나가면 어색하다)
+  const reelPool: readonly ReelEntry[] = currentPack() === 'base' ? data.entries : SPECIES.filter((x) => packOfSpecies(x.id) === currentPack()).map((x) => ({ id: x.id, rarity: x.rarity }));
+  const { items, final, side } = buildReel(result, reelPool.length > 0 ? reelPool : data.entries, active ? { id: active.id, stage: active.stage === 'egg' ? 'baby' : active.stage } : undefined);
   strip.textContent = '';
   items.forEach((it, i) => {
     const cell = document.createElement('div');
@@ -511,25 +519,159 @@ const currentPack = (): string => (packsOf().some((p) => p.id === selectedPack) 
 /** 팩 천장: 동물 50번·꾸미기 25번(서버 gacha_* 와 같은 값) */
 const PACK_PITY_LIMIT = 50;
 
+/** 대표 동물 한 마리의 움직임 상태 */
+interface Rep {
+  canvas: HTMLCanvasElement;
+  kindLabel: HTMLElement;
+  id: SpeciesId;
+  tick: number;
+}
+let reps: Rep[] = [];
+let showcaseTimer: ReturnType<typeof setInterval> | undefined;
+/** 지금 그려 둔 팩(같은 팩이면 다시 그리지 않아 움직임이 끊기지 않는다) */
+let showcasePack = '';
+
+/** 그림을 가로로 dx 칸 민다(빈 칸은 '.') */
+const shiftRows = (rows: readonly string[], dx: number): string[] => (dx === 0 ? [...rows] : rows.map((r) => (dx > 0 ? '.'.repeat(dx) + r.slice(0, r.length - dx) : r.slice(-dx) + '.'.repeat(-dx))));
+
+function paintRep(r: Rep): void {
+  const kinds = showcaseKinds(r.id);
+  // 두 바퀴마다 다음 행동으로 넘어간다(행동이 하나뿐이면 계속 그 행동)
+  const kind = kinds[Math.floor(r.tick / (SHOWCASE_CYCLE * 2)) % kinds.length]!;
+  const m: ShowcaseMotion = motionScale() < 1 ? { frame: 'idleA', dx: 0, dy: 0 } : showcaseMotion(kind, r.tick);
+  const set = spriteSet(r.id, 'adult');
+  drawSprite(r.canvas, shiftRows(set.frames[m.frame], m.dx), set.palette, 2, undefined, m.dy);
+  if (m.sparkle) {
+    const ctx = r.canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffe14a';
+      const t = r.tick % SHOWCASE_CYCLE;
+      for (const [x, y] of [[6, 10], [54, 14], [10, 50], [52, 46]] as const) if ((x + t) % 3 !== 0) ctx.fillRect(x, y + (t % 2) * 2, 3, 3);
+    }
+  }
+  const label = SIGNATURE_LABEL[kind];
+  r.kindLabel.textContent = label ? (currentUiLang() === 'en' ? label.en : label.ko) : '';
+}
+
+function startShowcaseLoop(): void {
+  if (showcaseTimer !== undefined) return;
+  showcaseTimer = setInterval(() => {
+    reps = reps.filter((r) => r.canvas.isConnected);
+    for (const r of reps) {
+      r.tick += 1;
+      paintRep(r);
+    }
+  }, 260);
+}
+
+/** 고른 팩의 소개: 대표 동물이 자기 행동으로 움직이고, 아래에 동물 목록(등급별)이 나온다. */
+function renderShowcase(packId: string, visible: boolean): void {
+  if (!has('showcase')) return;
+  const box = $('showcase');
+  box.hidden = !visible;
+  if (!visible || showcasePack === packId) return;
+  showcasePack = packId;
+  const en = currentUiLang() === 'en';
+  const stage = $('showcase-stage');
+  stage.textContent = '';
+  reps = [];
+  showcaseOf(packId).forEach((id, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'rep';
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ko = SPECIES.find((x) => x.id === id)?.name ?? id;
+    const name = document.createElement('span');
+    name.className = 'rep-name';
+    name.textContent = en ? nameEn(ko) : ko;
+    name.setAttribute('data-no-translate', '');
+    const kindLabel = document.createElement('span');
+    kindLabel.className = 'rep-kind';
+    kindLabel.setAttribute('data-no-translate', '');
+    cell.append(canvas, name, kindLabel);
+    stage.append(cell);
+    const rep: Rep = { canvas, kindLabel, id, tick: i * 3 }; // 서로 다른 박자로 움직인다
+    reps.push(rep);
+    paintRep(rep);
+  });
+  startShowcaseLoop();
+
+  const groups = packSpeciesByRarity(packId);
+  const total = groups.reduce((n, g) => n + g.species.length, 0);
+  $('showcase-summary').textContent = en ? `Animals in this pack (${total})` : `이 팩의 동물 (${total}종)`;
+  $('showcase-summary').setAttribute('data-no-translate', '');
+  const grid = $('showcase-grid');
+  grid.textContent = '';
+  for (const g of groups) {
+    const row = document.createElement('div');
+    row.className = 'sc-row';
+    const icons = document.createElement('div');
+    icons.className = 'sc-icons';
+    for (const sp of g.species) {
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 32;
+      c.className = 'sc-icon';
+      const set = spriteSet(sp.id, 'adult');
+      const hidden = g.rarity === 'hidden';
+      drawSprite(c, set.frames.idleA, set.palette, 1, hidden ? '#2b2f4d' : undefined);
+      c.title = hidden ? '???' : en ? nameEn(sp.name) : sp.name;
+      icons.append(c);
+    }
+    row.append(gradeSpan(g.rarity, 'grade grade-dark sc-grade'), icons);
+    grid.append(row);
+  }
+}
+
+/** 팩 카드의 그림(그 팩을 대표하는 동물) */
+const PACK_ICON: Record<string, SpeciesId> = { base: 'cat', ocean: 'clownfish' };
+
 function renderPacks(): void {
   if (!has('packs')) return;
   const box = $('packs');
   const list = packsOf();
+  const cur = currentPack();
+  if (has('gacha')) $('gacha').dataset['pack'] = cur; // 팩마다 배경 분위기가 달라진다
   box.hidden = list.length < 2; // 팩이 하나뿐이면 선택 자체를 그리지 않는다
   box.textContent = '';
+  renderShowcase(cur, list.length >= 2);
   if (list.length < 2) return;
-  const cur = currentPack();
   for (const p of list) {
     const b = document.createElement('button');
     b.type = 'button';
+    b.className = `pack-card pack-${p.id}`;
+    b.dataset['pack'] = p.id;
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(p.id === cur));
-    b.textContent = p.name;
+    const icon = document.createElement('canvas');
+    icon.className = 'pack-icon';
+    icon.width = 64;
+    icon.height = 64;
+    icon.setAttribute('aria-hidden', 'true');
+    const set = spriteSet(PACK_ICON[p.id] ?? 'rabbit', 'adult');
+    drawSprite(icon, set.frames.idleA, set.palette, 2);
+    const name = document.createElement('span');
+    name.className = 'pack-name';
+    name.textContent = p.name;
+    const count = SPECIES.filter((x) => packOfSpecies(x.id) === p.id).length;
+    const sub = document.createElement('span');
+    sub.className = 'pack-sub';
+    sub.textContent = currentUiLang() === 'en' ? `${count} animals` : `동물 ${count}종`;
+    b.append(icon, name, sub);
     b.disabled = busy;
     b.addEventListener('click', () => {
       if (busy || p.id === selectedPack) return;
       selectedPack = p.id;
       render();
+      if (has('gacha')) {
+        // 바뀐 팩의 안쪽이 살짝 미끄러지듯 나타난다
+        const stage = $('gacha');
+        stage.classList.remove('pack-swap');
+        void stage.offsetWidth;
+        stage.classList.add('pack-swap');
+      }
     });
     box.append(b);
   }
@@ -633,20 +775,124 @@ function showResult(result: PullResult): void {
   }
 }
 
+/** 결과의 등급(알의 광채를 정하는 데 쓴다) */
+function rarityOfPull(result: PullResult & { ok: true }): Rarity {
+  if ('id' in result) return result.rarity && isRarity(result.rarity) ? result.rarity : result.hidden ? 'hidden' : 'common';
+  return result.rarity ?? cosmeticRarity(result.kind, result.itemId);
+}
+
+const EGG_CLASSES = ['egg-ready', 'egg-plain', 'egg-blue', 'egg-purple', 'egg-orange', 'egg-rainbow', 'egg-cracking'];
+
+function drawEgg(): void {
+  const egg = spriteSet('rabbit', 'egg');
+  drawSprite($<HTMLCanvasElement>('result-canvas'), egg.frames.idleA, egg.palette, 4);
+}
+
+/** 알의 금(단계 1~3). 알 가운데에서 아래로 지그재그로 갈라진다. */
+const CRACK_STEPS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[16, 14], [15, 15], [16, 16], [17, 17]],
+  [[16, 18], [15, 19], [14, 20], [15, 21], [16, 22], [17, 23]],
+  [[17, 19], [18, 20], [19, 21], [14, 22], [13, 23], [12, 24], [17, 25], [18, 26], [16, 24], [15, 26]],
+];
+
+function drawCracks(level: number): void {
+  const canvas = $<HTMLCanvasElement>('crack-canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.hidden = level === 0;
+  for (let i = 0; i < Math.min(level, CRACK_STEPS.length); i++) {
+    for (const [x, y] of CRACK_STEPS[i]!) {
+      ctx.fillStyle = '#5a3b1c';
+      ctx.fillRect(x * 4, y * 4, 4, 4);
+      ctx.fillStyle = '#fff8d8';
+      ctx.fillRect(x * 4 + 1, y * 4 + 1, 2, 2);
+    }
+  }
+}
+
+/** 알 조각이 사방으로 튄다(몇 번 쓰고 사라지는 장식) */
+function burstShards(): void {
+  const wrap = $('egg-wrap');
+  for (let i = 0; i < 10; i++) {
+    const shard = document.createElement('span');
+    shard.className = 'shard';
+    const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.5;
+    const dist = 60 + Math.random() * 50;
+    shard.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+    shard.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist - 10)}px`);
+    shard.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
+    wrap.append(shard);
+    setTimeout(() => shard.remove(), 900);
+  }
+}
+
+/** 알이 나오고, 사용자가 누를 때까지 기다린다(키보드: Enter·Space) */
+function waitForEggClick(): Promise<void> {
+  const wrap = $('egg-wrap');
+  return new Promise((resolve) => {
+    wrap.setAttribute('role', 'button');
+    wrap.tabIndex = 0;
+    const done = (): void => {
+      wrap.removeEventListener('click', done);
+      wrap.removeEventListener('keydown', onKey);
+      wrap.removeAttribute('role');
+      wrap.removeAttribute('tabindex');
+      resolve();
+    };
+    const onKey = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        done();
+      }
+    };
+    wrap.addEventListener('click', done);
+    wrap.addEventListener('keydown', onKey);
+    wrap.focus({ preventScroll: true });
+  });
+}
+
+/** 알이 흔들리고 금이 가다가 깨진다. 끝나면 룰렛을 돌릴 차례다. */
+async function crackEgg(): Promise<void> {
+  const box = $('result');
+  const k = motionScale();
+  const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, Math.round(ms * k)));
+  box.classList.add('egg-cracking');
+  $('result-text').textContent = '';
+  drawCracks(1);
+  await wait(450);
+  drawCracks(2);
+  await wait(450);
+  drawCracks(3);
+  await wait(400);
+  burstShards();
+  box.classList.add('egg-burst');
+  $<HTMLCanvasElement>('result-canvas').hidden = true;
+  drawCracks(0);
+  await wait(350);
+  box.classList.remove('egg-burst', ...EGG_CLASSES);
+}
+
 async function pull(kind: 'species' | 'cosmetic'): Promise<void> {
   if (busy) return;
   busy = true;
   render();
   const box = $('result');
   box.hidden = false;
-  box.classList.remove('win-hidden', 'win-legend', 'win-special');
+  box.classList.remove('win-hidden', 'win-legend', 'win-special', ...EGG_CLASSES);
   box.classList.add('shaking');
+  $<HTMLCanvasElement>('result-canvas').hidden = false;
   $('result-text').textContent = '뽑는 중…';
-  const egg = spriteSet('rabbit', 'egg');
-  drawSprite($<HTMLCanvasElement>('result-canvas'), egg.frames.idleA, egg.palette, 4);
+  drawEgg();
   const result = await (kind === 'species' ? window.collectionApi.pullSpecies(currentPack()) : window.collectionApi.pullCosmetic(currentPack()));
   if (result.ok) {
+    // 알이 먼저 나온다: 광채로 결과 등급을 어렴풋이 알려 주고, 사용자가 눌러야 깨진다
+    const tier: EggTier = eggTierOf(rarityOfPull(result));
     box.classList.remove('shaking');
+    box.classList.add('egg-ready', `egg-${tier}`);
+    $('result-text').textContent = '알을 눌러 열어 보세요!';
+    await waitForEggClick();
+    await crackEgg();
     $('result-text').textContent = '';
     await spinReel(result);
   }

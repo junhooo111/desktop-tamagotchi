@@ -13,6 +13,8 @@ import { PROP_MOTION } from '../shared/art/props.js';
 import { drawProp, drawPropHalf, propSize } from './prop-draw.js';
 import { SPECIAL_MS } from '../shared/motion.js';
 import { drawSpecial } from './special-fx.js';
+import { WATER_ALPHA, WATER_RGB, waveHeight, type WaterOverlay } from '../shared/water.js';
+import { BUBBLE_PAD_CELLS, drawBubble } from './water-bubble.js';
 
 interface PetApi {
   getView(): Promise<PetView>;
@@ -192,7 +194,17 @@ function drawAura(rect: { x: number; y: number; size: number }, now: number): vo
 }
 
 /** 전설 단계 오라 색(기본 금빛, 백호는 푸른 영기) */
-const AURA_COLORS: Partial<Record<string, [string, string]>> = { whitetiger: ['#8fd4ff', '#e6f6ff'] };
+const AURA_COLORS: Partial<Record<string, [string, string]>> = {
+  whitetiger: ['#8fd4ff', '#e6f6ff'],
+  whale: ['#8fd4ff', '#e6f6ff'],
+  kraken: ['#b46ad0', '#f0b0e0'],
+  seadragon: ['#3ac8c0', '#b8ece4'],
+  leviathan: ['#e85a5a', '#ffd0d0'],
+  hippocampus: ['#6fe0d8', '#ffffff'],
+  aspidochelon: ['#8fd870', '#f0dfa0'],
+  megalodon: ['#e85a5a', '#ffffff'],
+  ammonite: ['#ffb040', '#ffe9b0'],
+};
 
 /**
  * 전설 단계의 오라: 몸 뒤에서 숨 쉬듯 커졌다 작아지는 빛무리와, 몸 둘레에서 불꽃처럼 피어올라 흩어지는 불씨.
@@ -285,6 +297,49 @@ function drawAway(v: PetView, now: number): void {
   figure = b ? { x0: rect.x + b.x0 * scale, y0: rect.y + b.y0 * scale, x1: rect.x + (b.x1 + 1) * scale, y1: rect.y + (b.y1 + 1) * scale } : null;
 }
 
+/** 물에 잠긴 몸: 수면 아래 부분에만(이미 그려진 펫 픽셀 위에만) 물색을 덧칠한다. 투명한 곳은 그대로 두어 아래 물 창이 보인다. */
+function tintSubmerged(w: WaterOverlay, now: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  const left = Math.max(0, Math.floor(w.x0));
+  const right = Math.min(canvas.width, Math.ceil(w.x1));
+  for (let x = left; x < right; x += 4) {
+    const top = w.line + waveHeight(x - w.x0, now);
+    const depth = Math.max(1, w.bottom - w.line);
+    // 깊을수록 진하게: 물 창의 몸통(수면 → 바닥 투명도)과 같은 값
+    const grad = ctx.createLinearGradient(0, top, 0, top + depth);
+    grad.addColorStop(0, `rgba(${WATER_RGB}, ${WATER_ALPHA.top})`);
+    grad.addColorStop(1, `rgba(${WATER_RGB}, ${WATER_ALPHA.bottom})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, top, 4, Math.max(0, canvas.height - top));
+  }
+  ctx.restore();
+}
+
+/** 수면에 걸친 몸 둘레의 물결 무늬: 밝은 수면선과 퍼져 나가는 파문 */
+function drawRipples(w: WaterOverlay, fig: { x0: number; x1: number; y0: number; y1: number }, now: number): void {
+  if (fig.y1 <= w.line + 2 || fig.y0 >= w.bottom) return; // 물에 닿지 않았다
+  const left = Math.max(Math.floor(fig.x0) - 14, Math.floor(w.x0));
+  const right = Math.min(Math.ceil(fig.x1) + 14, Math.ceil(w.x1));
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  for (let x = left; x < right; x += 4) {
+    const y = Math.round(w.line + waveHeight(x - w.x0, now));
+    ctx.fillRect(x, y - 1, 4, 2);
+  }
+  // 몸 양옆으로 번지는 파문(두 겹이 시간차를 두고 퍼진다)
+  const cx = (fig.x0 + fig.x1) / 2;
+  const half = (fig.x1 - fig.x0) / 2;
+  for (const offset of [0, 0.5]) {
+    const t = ((now / 1600 + offset) % 1 + 1) % 1;
+    const rx = half + 4 + t * 16;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - t) * 0.55})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, w.line + 1, rx, 3 + t * 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 function draw(now: number): void {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!view) return;
@@ -312,7 +367,9 @@ function draw(now: number): void {
   const offsetX = rect.x + pose.dx * scale;
   // 친구 펫이 다리에 매달리면 그 자리를 만들려고 펫을 위로 올린다(창은 같은 만큼 내려가 손 위치는 그대로다)
   const hangUp = view.mode === 'hang' && view.companion && view.surface !== 'wallL' && view.surface !== 'wallR' ? hangRoom(rect.size) : 0;
-  const offsetY = rect.y + (pose.dy + eggHop) * scale - hangUp;
+  // 물방울을 두르면 물방울 아래쪽이 창 밖으로 잘리지 않게 펫을 물방울 여백만큼 올린다
+  const bubbleLift = view.waterBody === 'bubble' ? BUBBLE_PAD_CELLS * scale : 0;
+  const offsetY = rect.y + (pose.dy + eggHop) * scale - hangUp - bubbleLift;
 
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
@@ -322,14 +379,16 @@ function draw(now: number): void {
       ctx.fillRect(offsetX + x * scale, offsetY + y * scale, scale, scale);
     });
   });
+  if (view.water) tintSubmerged(view.water, now);
 
   const b = boundsOf(rows);
   figure = b
     ? { x0: offsetX + b.x0 * scale, y0: offsetY + b.y0 * scale, x1: offsetX + (b.x1 + 1) * scale, y1: offsetY + (b.y1 + 1) * scale }
     : null;
+  if (figure && view.waterBody === 'bubble') drawBubble(ctx, figure, BUBBLE_PAD_CELLS * scale, now);
 
   const centerX = rect.x + rect.size / 2 + pose.dx * scale;
-  const top = figureTop(view);
+  const top = figureTop(view) - bubbleLift;
   if (pose.zzz) drawZzz({ x: rect.x, y: top, size: rect.size }, now);
   if (pose.alert) drawAlert(centerX, top, Math.floor(now / 300) % 2 === 0 ? 0 : -2);
   if (pose.hearts) drawHearts(centerX, top, now, scale);
@@ -341,6 +400,7 @@ function draw(now: number): void {
     const front = pose.orientation.flip ? figure.x0 - 5 * scale - 1 : figure.x1 + 1;
     drawGlyph(LEAF, Math.round(front), Math.round(rect.y + rect.size - 5 * scale - 1), scale, '#4fae5a');
   }
+  if (view.water && figure) drawRipples(view.water, figure, now);
   if (pose.dizzy) drawDizzy(centerX, top, now, scale);
   drawCompanion(view, pose, rect, scale, now);
   drawPropNear(view, pose, rect, scale, now);
